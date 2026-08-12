@@ -1,0 +1,524 @@
+import { useEffect, useRef, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { motion, AnimatePresence } from 'framer-motion'
+import { useAppStore } from '../store/useAppStore'
+import { findLessonAnySubject } from '../utils/course'
+import { primeCourseCache } from '../utils/courseCache'
+import { syncTelegramBackButton } from '../utils/telegram'
+import Icon from '../components/Icon'
+import Formula from '../components/Formula'
+import RewardModal from '../components/RewardModal'
+import StreakUpOverlay from '../components/StreakUpOverlay'
+import SectionCompleteModal from '../components/SectionCompleteModal'
+import PraiseOverlay from '../components/PraiseOverlay'
+import ConfirmExitModal from '../components/ConfirmExitModal'
+import AdModal from '../components/AdModal'
+import ChoiceTask from '../components/tasks/ChoiceTask'
+import InputTask from '../components/tasks/InputTask'
+import TrueFalseTask from '../components/tasks/TrueFalseTask'
+import MatchTask from '../components/tasks/MatchTask'
+
+const TASK_COMPONENTS = {
+  choice: ChoiceTask,
+  input: InputTask,
+  truefalse: TrueFalseTask,
+  match: MatchTask,
+}
+
+const MILESTONE_PHRASES = ['Отличная серия!', 'Так держать!', 'Ты в ударе!', 'Продолжай в том же духе!']
+const ENCOURAGE_PHRASES = [
+  'Не страшно — ошибки помогают учиться!',
+  'Бывает! Ещё одна попытка впереди.',
+  'Почти! Присмотрись повнимательнее в следующий раз.',
+  'Ничего, у тебя обязательно получится.',
+]
+
+export default function Lesson() {
+  const { lessonId } = useParams()
+  const navigate = useNavigate()
+  const [ready, setReady] = useState(false)
+  const [lessonInfo, setLessonInfo] = useState(() => findLessonAnySubject(lessonId))
+
+  // Если менеджер отредактировал этот курс через панель /admin — подгружаем
+  // актуальную версию из базы ДО того, как страница урока построит своё
+  // внутреннее состояние (очередь заданий и т.д.), иначе при прямом
+  // переходе по ссылке на урок (например, обновление страницы) можно
+  // увидеть старую/встроенную версию урока, пока запрос ещё летит
+  useEffect(() => {
+    let cancelled = false
+    setReady(false)
+    const probe = findLessonAnySubject(lessonId)
+    if (!probe?.subjectId) {
+      setLessonInfo(probe)
+      setReady(true)
+      return undefined
+    }
+    primeCourseCache(probe.subjectId).then(() => {
+      if (cancelled) return
+      setLessonInfo(findLessonAnySubject(lessonId))
+      setReady(true)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [lessonId])
+
+  if (!ready) return null // содержимое урока грузится — на этот момент обычно уже есть кэш с Dashboard, экран не мигает
+  if (!lessonInfo?.lesson) {
+    return (
+      <div className="p-6 text-center">
+        <p className="mb-4">Урок не найден</p>
+        <button onClick={() => navigate('/dashboard')} className="underline">Вернуться на главную</button>
+      </div>
+    )
+  }
+
+  // key={lessonId} гарантирует, что при переходе на другой урок (или после
+  // догрузки актуальной версии текущего) весь внутренний стейт (очередь
+  // заданий, попытки, счётчики) пересоздаётся с нуля, а не тянет старые
+  // значения из предыдущего рендера
+  return <LessonRunner key={lessonId} lesson={lessonInfo.lesson} subjectId={lessonInfo.subjectId} />
+}
+
+function LessonRunner({ lesson, subjectId }) {
+  const navigate = useNavigate()
+  const completeLesson = useAppStore((s) => s.completeLesson)
+  const lastLessonResult = useAppStore((s) => s.lastLessonResult)
+  const clearLessonResult = useAppStore((s) => s.clearLessonResult)
+  const sectionCompleteNotice = useAppStore((s) => s.sectionCompleteNotice)
+  const clearSectionCompleteNotice = useAppStore((s) => s.clearSectionCompleteNotice)
+  const setActiveGameSession = useAppStore((s) => s.setActiveGameSession)
+  const clearActiveGameSession = useAppStore((s) => s.clearActiveGameSession)
+  const spendEnergy = useAppStore((s) => s.spendEnergy)
+  const [showExitConfirm, setShowExitConfirm] = useState(false)
+  const [energyBlocked, setEnergyBlocked] = useState(false)
+  const energySpentRef = useRef(false)
+
+  // На бесплатном тарифе урок стоит 1 энергию — списываем один раз при
+  // открытии урока; если энергии не осталось, урок не начинается
+  useEffect(() => {
+    if (!lesson || energySpentRef.current) return
+    energySpentRef.current = true
+    const ok = spendEnergy()
+    if (!ok) setEnergyBlocked(true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lesson])
+
+  // Помечаем в сторе, что идёт "живой" урок — нужно для предупреждения при
+  // попытке уйти (клик по вкладке навигации и т.п.), плюс на время урока
+  // прячем нижнюю панель/боковую панель навигации целиком
+  useEffect(() => {
+    setActiveGameSession('lesson')
+    return () => clearActiveGameSession()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const requestExitLesson = () => setShowExitConfirm(true)
+  const confirmExitLesson = () => {
+    clearActiveGameSession()
+    navigate('/dashboard')
+  }
+
+  // Внутри Telegram Mini App показываем системную кнопку "Назад" вместо
+  // (или вместе с) нашей кнопкой закрытия
+  useEffect(() => {
+    return syncTelegramBackButton(true, requestExitLesson)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const [theoryIdx, setTheoryIdx] = useState(0)
+  const [phase, setPhase] = useState(lesson?.theory?.length ? 'theory' : 'tasks')
+
+  // Очередь заданий: id-шники в порядке прохождения. Задание, отвеченное
+  // неверно с первой попытки, отправляется в конец очереди (см. ТЗ)
+  const [queue, setQueue] = useState(() => lesson?.tasks.map((t) => t.id) ?? [])
+  const [solvedIds, setSolvedIds] = useState([])
+  const [attemptsMap, setAttemptsMap] = useState({}) // { taskId: number }
+  const [mistakesTotal, setMistakesTotal] = useState(0)
+  const [correctFirstTry, setCorrectFirstTry] = useState(0)
+  const [revealTask, setRevealTask] = useState(null) // задача, для которой показываем финальный ответ
+
+  // Ответ дан, но переход дальше ждёт нажатия кнопки "Далее" учеником
+  const [pendingCorrect, setPendingCorrect] = useState(null)
+  const [wrongPhrase, setWrongPhrase] = useState('')
+  const [correctStreak, setCorrectStreak] = useState(0)
+  const [milestone, setMilestone] = useState(null)
+
+  // Показываем награду по цепочке шагов: статистика урока → (если стрик
+  // увеличился) полноэкранная анимация стрика → (если этим уроком закрыт
+  // весь раздел) предложение пройти тест по разделу → (если на бесплатном
+  // тарифе подошла очередь) рекламный экран → назад на дорогу уроков
+  const [rewardStep, setRewardStep] = useState(null) // null | 'stats' | 'streak' | 'section' | 'ad'
+  const [pendingAd, setPendingAd] = useState(false)
+  const registerLessonForAds = useAppStore((s) => s.registerLessonForAds)
+
+  // Единая точка перехода к следующему шагу цепочки — так порядок шагов
+  // описан один раз, а не продублирован в обработчике каждого экрана
+  const advanceReward = (from) => {
+    if (from === 'stats' && lastLessonResult?.wasFirstToday) {
+      setRewardStep('streak')
+      return
+    }
+    if ((from === 'stats' || from === 'streak') && sectionCompleteNotice) {
+      setRewardStep('section')
+      return
+    }
+    if (from !== 'ad' && pendingAd) {
+      setRewardStep('ad')
+      return
+    }
+    clearLessonResult()
+    clearSectionCompleteNotice()
+    setRewardStep(null)
+    navigate('/dashboard')
+  }
+
+  const totalSteps = (lesson?.theory?.length ?? 0) + (lesson?.tasks?.length ?? 0)
+  const currentStepNum =
+    phase === 'theory' ? theoryIdx + 1 : (lesson?.theory?.length ?? 0) + solvedIds.length + 1
+
+  const activeTaskId = revealTask ? revealTask.id : queue[0]
+  const isQueueEmpty = queue.length === 0 && !revealTask
+
+  useEffect(() => {
+    if (lesson && phase === 'tasks' && isQueueEmpty && !lastLessonResult) {
+      completeLesson(lesson, { mistakes: mistakesTotal, correctFirstTry, totalTasks: lesson.tasks.length }, subjectId)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, isQueueEmpty, lesson])
+
+  useEffect(() => {
+    if (lastLessonResult) clearActiveGameSession()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lastLessonResult])
+
+  useEffect(() => {
+    if (lastLessonResult && !rewardStep) {
+      setRewardStep('stats')
+      setPendingAd(registerLessonForAds())
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lastLessonResult])
+
+  useEffect(() => {
+    if (!milestone) return
+    const t = setTimeout(() => setMilestone(null), 1200)
+    return () => clearTimeout(t)
+  }, [milestone])
+
+  // Каждые 3 верных ответа подряд — поддерживающая надпись. Побочный эффект
+  // вынесен в отдельный useEffect (а не внутрь функционального сеттера
+  // setCorrectStreak), иначе в StrictMode он срабатывал бы дважды и мог
+  // "мигать"
+  useEffect(() => {
+    if (correctStreak > 0 && correctStreak % 3 === 0) {
+      setMilestone(MILESTONE_PHRASES[Math.floor(Math.random() * MILESTONE_PHRASES.length)])
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [correctStreak])
+
+  // Задание отвечено — фиксируем результат, но НЕ двигаем очередь: ученик
+  // сам решает, когда идти дальше, нажимая кнопку "Далее"
+  const handleAnswer = (correct) => {
+    if (pendingCorrect !== null) return
+    setPendingCorrect(correct)
+    if (correct) {
+      if (attempts === 0) setCorrectFirstTry((c) => c + 1)
+      setCorrectStreak((s) => s + 1)
+    } else {
+      setCorrectStreak(0)
+      setMistakesTotal((m) => m + 1)
+      setWrongPhrase(ENCOURAGE_PHRASES[Math.floor(Math.random() * ENCOURAGE_PHRASES.length)])
+    }
+  }
+
+  // Клик по "Далее" после того, как ответ уже показан — вот тут очередь
+  // действительно двигается вперёд
+  const handleContinue = () => {
+    const taskId = activeTaskId
+    const correct = pendingCorrect
+    setPendingCorrect(null)
+
+    // Соотнесение не дублируем по кругу: ученик физически не может "сдать"
+    // это задание, пока не соединит все пары правильно — ошибки по ходу
+    // уже учтены в статистике урока, а само задание просто завершено
+    if (correct || activeTask?.type === 'match') {
+      setSolvedIds((s) => [...s, taskId])
+      setQueue((q) => q.slice(1))
+      return
+    }
+
+    const nextAttempts = attempts + 1
+    setAttemptsMap((a) => ({ ...a, [taskId]: nextAttempts }))
+
+    if (nextAttempts >= 3) {
+      // Третья ошибка — показываем правильный ответ и идём дальше
+      setQueue((q) => q.slice(1))
+      setRevealTask(lesson?.tasks.find((t) => t.id === taskId))
+    } else if (nextAttempts === 1) {
+      // Первая ошибка — переносим задание в конец очереди без подсказки
+      setQueue((q) => [...q.slice(1), taskId])
+    }
+    // Вторая ошибка — задание остаётся текущим, но теперь с подсказкой
+    // (перерисуется благодаря новому hintLevel)
+  }
+
+  const handleRevealContinue = () => {
+    setSolvedIds((s) => [...s, revealTask.id])
+    setRevealTask(null)
+  }
+
+  const advanceTheory = () => {
+    if (!lesson) return
+    if (theoryIdx + 1 < lesson.theory.length) setTheoryIdx((i) => i + 1)
+    else setPhase('tasks')
+  }
+
+  // Enter подтверждает текущее действие — так же, как клик по кнопке
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key !== 'Enter') return
+      if (phase === 'theory') {
+        advanceTheory()
+      } else if (revealTask) {
+        handleRevealContinue()
+      } else if (pendingCorrect !== null) {
+        handleContinue()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, revealTask, pendingCorrect, theoryIdx])
+
+  if (energyBlocked) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center px-6 text-center" style={{ background: 'var(--bg)' }}>
+        <div className="w-20 h-20 rounded-full flex items-center justify-center mb-5" style={{ background: 'rgba(255,176,32,0.12)' }}>
+          <Icon name="Zap" size={36} style={{ color: 'var(--amber)' }} />
+        </div>
+        <h2 className="font-display text-[20px] font-bold mb-2">Энергия закончилась</h2>
+        <p className="text-[13.5px] mb-6 max-w-[280px]" style={{ color: 'var(--ink-soft)' }}>
+          На бесплатном тарифе на урок тратится 1 энергия. Она восстановится через несколько часов — или оформи Премиум для безграничной энергии.
+        </p>
+        <button
+          onClick={() => navigate('/profile', { state: { openSubscription: true } })}
+          className="w-full max-w-[280px] py-3.5 rounded-2xl font-bold text-white mb-3"
+          style={{ background: 'linear-gradient(135deg, #FFB020, #FF7A45)' }}
+        >
+          Оформить Премиум
+        </button>
+        <button onClick={() => navigate('/dashboard')} className="text-[13px] font-semibold" style={{ color: 'var(--ink-soft)' }}>
+          Вернуться к урокам
+        </button>
+      </div>
+    )
+  }
+  const activeTask = lesson.tasks.find((t) => t.id === activeTaskId)
+  const attempts = attemptsMap[activeTaskId] || 0
+  const hintLevel = attempts >= 2 ? 2 : attempts >= 1 ? 1 : 0
+  const TaskComponent = activeTask ? TASK_COMPONENTS[activeTask.type] : null
+
+  const progressPct = Math.min(100, Math.round((currentStepNum / totalSteps) * 100))
+
+  return (
+    <div className="min-h-screen flex flex-col" style={{ background: 'var(--bg)' }}>
+      <PraiseOverlay text={milestone} />
+      <ConfirmExitModal open={showExitConfirm} onConfirm={confirmExitLesson} onCancel={() => setShowExitConfirm(false)} />
+
+      {/* Верхняя панель с прогрессом */}
+      <div className="px-4 pt-4 pb-2 flex items-center gap-3">
+        <button onClick={requestExitLesson} className="shrink-0">
+          <Icon name="X" size={22} style={{ color: 'var(--ink-soft)' }} />
+        </button>
+        <div className="flex-1 h-2.5 rounded-full overflow-hidden" style={{ background: 'var(--border)' }}>
+          <motion.div
+            className="h-full rounded-full"
+            style={{ background: 'var(--primary)' }}
+            animate={{ width: `${progressPct}%` }}
+            transition={{ duration: 0.4 }}
+          />
+        </div>
+        <span className="text-[12px] font-bold shrink-0" style={{ color: 'var(--ink-soft)' }}>
+          {Math.min(currentStepNum, totalSteps)} из {totalSteps}
+        </span>
+      </div>
+
+      <div className="flex-1 px-5 py-5">
+        <AnimatePresence mode="wait">
+          {phase === 'theory' && lesson.theory[theoryIdx] && (
+            <motion.div
+              key={`theory-${theoryIdx}`}
+              initial={{ opacity: 0, x: 24 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -24 }}
+              transition={{ duration: 0.25 }}
+            >
+              <div
+                className="w-14 h-14 rounded-2xl flex items-center justify-center mb-5"
+                style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))' }}
+              >
+                <Icon name="Sparkles" size={26} style={{ color: '#fff' }} />
+              </div>
+              <h2 className="font-display text-[22px] font-bold mb-3" style={{ color: 'var(--ink)' }}>
+                {lesson.theory[theoryIdx].heading}
+              </h2>
+              <p className="text-[15px] leading-relaxed mb-5" style={{ color: 'var(--ink-soft)' }}>
+                {lesson.theory[theoryIdx].text}
+              </p>
+              {(lesson.theory[theoryIdx].latex || lesson.theory[theoryIdx].formula) && (
+                <div
+                  className="rounded-2xl py-5 text-center"
+                  style={{ background: 'var(--surface-muted)' }}
+                >
+                  <Formula
+                    latex={lesson.theory[theoryIdx].latex}
+                    fallback={lesson.theory[theoryIdx].formula}
+                    size="lg"
+                    color="var(--primary)"
+                  />
+                </div>
+              )}
+            </motion.div>
+          )}
+
+          {phase === 'tasks' && revealTask && (
+            <motion.div
+              key={`reveal-${revealTask.id}`}
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -16 }}
+              transition={{ duration: 0.25 }}
+            >
+              <div className="flex items-center gap-2 mb-4">
+                <Icon name="X" size={18} style={{ color: 'var(--coral)' }} />
+                <span className="font-bold text-[14px]" style={{ color: 'var(--coral)' }}>Правильный ответ</span>
+              </div>
+              <p className="font-display text-[18px] font-bold mb-4">{revealTask.question}</p>
+              {revealTask.type === 'input' && (
+                <div className="rounded-2xl py-4 text-center font-mono-num text-[20px] font-bold mb-3" style={{ background: 'var(--surface-muted)', color: 'var(--mint)' }}>
+                  {revealTask.correct}
+                </div>
+              )}
+              {revealTask.type === 'choice' && (
+                <div className="rounded-2xl py-4 px-4 text-center font-bold mb-3" style={{ background: 'var(--surface-muted)', color: 'var(--mint)' }}>
+                  {revealTask.options[revealTask.correct]}
+                </div>
+              )}
+              {revealTask.type === 'truefalse' && (
+                <div className="rounded-2xl py-4 px-4 text-center font-bold mb-3" style={{ background: 'var(--surface-muted)', color: 'var(--mint)' }}>
+                  {revealTask.correct ? 'Верно' : 'Неверно'}
+                </div>
+              )}
+              {(revealTask.latex || revealTask.formula) && (
+                <div className="rounded-2xl py-3 text-center" style={{ background: 'rgba(79,93,255,0.08)' }}>
+                  <Formula latex={revealTask.latex} fallback={revealTask.formula} color="var(--primary)" />
+                </div>
+              )}
+              <button
+                onClick={handleRevealContinue}
+                className="w-full mt-5 py-3.5 rounded-2xl font-bold text-white"
+                style={{ background: 'var(--primary)' }}
+              >
+                Понятно, дальше
+              </button>
+            </motion.div>
+          )}
+
+          {phase === 'tasks' && !revealTask && activeTask && TaskComponent && (
+            <motion.div
+              key={`task-${activeTask.id}-${attempts}`}
+              initial={{ opacity: 0, x: 24 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -24 }}
+              transition={{ duration: 0.25 }}
+            >
+              <TaskComponent task={activeTask} hintLevel={hintLevel} onAnswer={handleAnswer} />
+
+              {pendingCorrect !== null && (
+                <>
+                  <motion.div
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="mt-4 p-3 rounded-2xl flex items-start gap-2"
+                    style={{
+                      background: pendingCorrect ? 'rgba(31,190,114,0.08)' : 'rgba(255,90,110,0.08)',
+                    }}
+                  >
+                    <Icon
+                      name={pendingCorrect ? 'Lightbulb' : 'Sparkles'}
+                      size={16}
+                      style={{ color: pendingCorrect ? 'var(--mint)' : 'var(--coral)' }}
+                      className="mt-0.5 shrink-0"
+                    />
+                    <p className="text-[13px]" style={{ color: pendingCorrect ? 'var(--ink)' : 'var(--ink-soft)' }}>
+                      {pendingCorrect
+                        ? activeTask?.hint || 'Верно! Так держать.'
+                        : wrongPhrase}
+                    </p>
+                  </motion.div>
+
+                  <motion.button
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    onClick={handleContinue}
+                    className="w-full mt-3 py-3.5 rounded-2xl font-bold text-white flex items-center justify-center gap-2"
+                    style={{ background: pendingCorrect ? 'var(--mint)' : 'var(--primary)' }}
+                  >
+                    {pendingCorrect ? 'Верно! Далее' : 'Далее'}
+                    <Icon name="ChevronRight" size={18} />
+                  </motion.button>
+                </>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+
+      {phase === 'theory' && (
+        <div className="px-5 pb-8">
+          <button
+            onClick={advanceTheory}
+            className="w-full py-3.5 rounded-2xl font-bold text-white"
+            style={{ background: 'var(--primary)' }}
+          >
+            Дальше
+          </button>
+        </div>
+      )}
+
+      {rewardStep === 'stats' && lastLessonResult && (
+        <RewardModal
+          result={lastLessonResult}
+          onContinue={() => advanceReward('stats')}
+        />
+      )}
+
+      {rewardStep === 'streak' && lastLessonResult && (
+        <StreakUpOverlay
+          streak={lastLessonResult.newStreak}
+          onDone={() => advanceReward('streak')}
+        />
+      )}
+
+      {rewardStep === 'section' && sectionCompleteNotice && (
+        <SectionCompleteModal
+          notice={sectionCompleteNotice}
+          onTakeTest={() => {
+            clearLessonResult()
+            clearSectionCompleteNotice()
+            setRewardStep(null)
+            navigate('/tests', { state: { openTestId: sectionCompleteNotice.testId } })
+          }}
+          onSkip={() => advanceReward('section')}
+        />
+      )}
+
+      {rewardStep === 'ad' && (
+        <AdModal
+          onClose={() => advanceReward('ad')}
+        />
+      )}
+    </div>
+  )
+}

@@ -1,0 +1,6 @@
+[
+  { "id": "math", "name": "Математика", "icon": "Calculator", "color": "#4F5DFF" },
+  { "id": "russian", "name": "Русский язык", "icon": "BookOpen", "color": "#22C55E" },
+  { "id": "physics", "name": "Физика", "icon": "Atom", "color": "#8B5CF6" },
+  { "id": "english", "name": "Английский", "icon": "Languages", "color": "#FFB020" }
+]

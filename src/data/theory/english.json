@@ -1,0 +1,36 @@
+{
+  "subject": "english",
+  "sections": [
+    {
+      "id": "th-grammar",
+      "title": "Grammar",
+      "emoji": "🇬🇧",
+      "notes": [
+        {
+          "id": "note-present-simple",
+          "title": "Present Simple",
+          "summary": "Регулярные действия и факты",
+          "content": [
+            {
+              "heading": "Когда используем",
+              "text": "Present Simple используется для регулярных действий, привычек и общеизвестных фактов."
+            },
+            {
+              "heading": "Форма глагола",
+              "text": "С he/she/it к глаголу добавляется -s или -es. С остальными местоимениями глагол не меняется."
+            }
+          ],
+          "example": {
+            "condition": "Составьте отрицательное предложение: She (not/like) tea.",
+            "steps": [
+              "С «she» используем вспомогательный глагол does.",
+              "Отрицание образуем с помощью doesn't + базовая форма глагола.",
+              "Получаем: She doesn't like tea."
+            ],
+            "answer": "She doesn't like tea."
+          }
+        }
+      ]
+    }
+  ]
+}

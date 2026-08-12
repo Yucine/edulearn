@@ -1,0 +1,66 @@
+import { getCourse, COURSES_BY_SUBJECT } from '../data/courses'
+import { getCachedCourse } from './courseCache'
+
+// Если менеджер отредактировал курс через панель /admin, актуальная версия
+// подгружается из базы в courseCache (см. Dashboard.jsx/Lesson.jsx, где
+// вызывается primeCourseCache) — здесь просто проверяем, есть ли она уже,
+// и если нет, используем встроенные статические данные
+function resolveCourse(subjectId) {
+  return getCachedCourse(subjectId) || getCourse(subjectId)
+}
+
+// Возвращает плоский список уроков в порядке прохождения курса выбранного
+// предмета, с указанием, к какому разделу/теме относится урок
+export function getFlatLessons(subjectId) {
+  const courseData = resolveCourse(subjectId)
+  const flat = []
+  for (const section of courseData.sections) {
+    for (const topic of section.topics) {
+      for (const lesson of topic.lessons) {
+        flat.push({
+          ...lesson,
+          sectionId: section.id,
+          sectionTitle: section.title,
+          sectionEmoji: section.emoji,
+          topicId: topic.id,
+          topicTitle: topic.title,
+          topicEmoji: topic.emoji,
+        })
+      }
+    }
+  }
+  return flat
+}
+
+export function getCourseStructure(subjectId) {
+  return resolveCourse(subjectId)
+}
+
+export function findLessonById(subjectId, lessonId) {
+  return getFlatLessons(subjectId).find((l) => l.id === lessonId) || null
+}
+
+// Ищет урок по id среди всех предметов (id-шники уроков уникальны глобально) —
+// удобно для страницы урока, куда попадают только по ссылке /lesson/:id
+export function findLessonAnySubject(lessonId) {
+  for (const subjectId of Object.keys(COURSES_BY_SUBJECT)) {
+    const lesson = findLessonById(subjectId, lessonId)
+    if (lesson) return { lesson, subjectId }
+  }
+  return null
+}
+
+// Урок разблокирован, если это первый урок курса, либо предыдущий урок в общем
+// порядке уже пройден пользователем
+export function isLessonUnlocked(subjectId, lessonId, completedLessonIds) {
+  const flat = getFlatLessons(subjectId)
+  const idx = flat.findIndex((l) => l.id === lessonId)
+  if (idx <= 0) return true
+  const prevLesson = flat[idx - 1]
+  return completedLessonIds.includes(prevLesson.id)
+}
+
+export function isTopicCompleted(subjectId, topicId, completedLessonIds) {
+  const flat = getFlatLessons(subjectId).filter((l) => l.topicId === topicId)
+  return flat.every((l) => completedLessonIds.includes(l.id))
+}

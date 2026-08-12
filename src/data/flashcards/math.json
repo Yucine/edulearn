@@ -1,0 +1,25 @@
+{
+  "subject": "math",
+  "topics": [
+    {
+      "id": "fc-top-algebra",
+      "title": "Алгебра",
+      "cards": [
+        { "id": "mfc1", "name": "Корень линейного уравнения ax+b=0", "latex": "x = -\\dfrac{b}{a}", "expr": "-\\dfrac{b}{a}" },
+        { "id": "mfc2", "name": "Дискриминант", "latex": "D = b^2 - 4ac", "expr": "b^2 - 4ac" },
+        { "id": "mfc3", "name": "Корни квадратного уравнения", "latex": "x = \\dfrac{-b \\pm \\sqrt{D}}{2a}", "expr": "\\dfrac{-b \\pm \\sqrt{D}}{2a}" },
+        { "id": "mfc4", "name": "Формула сокращённого умножения (квадрат суммы)", "latex": "(a+b)^2 = a^2+2ab+b^2", "expr": "a^2+2ab+b^2" }
+      ]
+    },
+    {
+      "id": "fc-top-geometry",
+      "title": "Геометрия",
+      "cards": [
+        { "id": "mfc5", "name": "Теорема Пифагора", "latex": "a^2+b^2=c^2", "expr": "a^2+b^2=c^2" },
+        { "id": "mfc6", "name": "Площадь треугольника", "latex": "S = \\dfrac{1}{2} a h", "expr": "\\dfrac{1}{2} a h" },
+        { "id": "mfc7", "name": "Площадь круга", "latex": "S = \\pi r^2", "expr": "\\pi r^2" },
+        { "id": "mfc8", "name": "Длина окружности", "latex": "C = 2\\pi r", "expr": "2\\pi r" }
+      ]
+    }
+  ]
+}

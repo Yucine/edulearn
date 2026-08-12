@@ -1,0 +1,147 @@
+import { useEffect, useState } from 'react'
+import { motion } from 'framer-motion'
+import { useNavigate } from 'react-router-dom'
+import { useAppStore } from '../store/useAppStore'
+import { getTheory } from '../data/theory'
+import { primeContent } from '../utils/courseCache'
+import Formula from '../components/Formula'
+import Icon from '../components/Icon'
+
+// Раздел "Теория" внутри объединённой страницы "Материалы" — предмет
+// выбирается снаружи (общий переключатель на всю страницу материалов)
+export default function TheorySection({ subjectId, onDepthChange }) {
+  const [noteId, setNoteId] = useState(null)
+  const [, forceRerender] = useState(0)
+  const user = useAppStore((s) => s.user)
+  const navigate = useNavigate()
+  const isPremium = user.subscription === 'premium'
+
+  const data = getTheory(subjectId)
+  const activeNote = noteId
+    ? data.sections.flatMap((s) => s.notes).find((n) => n.id === noteId)
+    : null
+
+  // Если менеджер отредактировал теорию через панель /admin, актуальная
+  // версия подгружается из базы — как только пришла, перерисовываем список
+  useEffect(() => {
+    primeContent(subjectId, 'theory').then((updated) => {
+      if (updated) forceRerender((n) => n + 1)
+    })
+  }, [subjectId])
+
+  useEffect(() => {
+    setNoteId(null)
+  }, [subjectId])
+
+  useEffect(() => {
+    onDepthChange?.(Boolean(activeNote))
+  }, [activeNote, onDepthChange])
+
+  return (
+    <div>
+      {!activeNote && (
+        <div className="flex flex-col gap-5">
+          {data.sections.map((section) => (
+            <div key={section.id}>
+              <p className="font-bold text-[14px] mb-2 flex items-center gap-1.5">
+                <span>{section.emoji}</span> {section.title}
+              </p>
+              <div className="flex flex-col gap-2">
+                {section.notes.map((note) => {
+                  const locked = note.premiumOnly && !isPremium
+                  return (
+                    <button
+                      key={note.id}
+                      onClick={() => (locked ? navigate('/profile', { state: { openSubscription: true } }) : setNoteId(note.id))}
+                      className="rounded-2xl p-4 flex items-center justify-between text-left"
+                      style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)', opacity: locked ? 0.7 : 1 }}
+                    >
+                      <div className="min-w-0">
+                        <p className="font-bold text-[14.5px] flex items-center gap-1.5">
+                          {note.title}
+                          {locked && <Icon name="Lock" size={13} style={{ color: 'var(--ink-faint)' }} className="shrink-0" />}
+                        </p>
+                        <p className="text-[12px] mt-0.5 truncate" style={{ color: 'var(--ink-soft)' }}>
+                          {locked ? 'Доступно на Премиум' : note.summary}
+                        </p>
+                      </div>
+                      <Icon name="ChevronRight" size={20} style={{ color: 'var(--ink-faint)' }} className="shrink-0 ml-2" />
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {activeNote && (
+        <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
+          <button onClick={() => setNoteId(null)} className="flex items-center gap-1 text-[13px] font-semibold mb-4" style={{ color: 'var(--ink-soft)' }}>
+            <Icon name="ChevronLeft" size={16} /> Назад к списку
+          </button>
+
+          <h2 className="font-display text-[22px] font-bold mb-4">{activeNote.title}</h2>
+
+          {/* Заглушка видеоразбора — доступно только на Премиум */}
+          <div className="rounded-2xl mb-5 overflow-hidden relative" style={{ background: '#1B1B33', aspectRatio: '16/9' }}>
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
+              <div
+                className="w-14 h-14 rounded-full flex items-center justify-center"
+                style={{ background: isPremium ? 'rgba(255,255,255,0.15)' : 'rgba(255,255,255,0.1)' }}
+              >
+                <Icon name={isPremium ? 'Sparkles' : 'Lock'} size={24} style={{ color: '#fff' }} />
+              </div>
+              <p className="text-white/90 text-[12.5px] font-semibold">
+                {isPremium ? 'Видеоразбор темы (скоро)' : 'Видео доступно на Премиум'}
+              </p>
+              {!isPremium && (
+                <button
+                  onClick={() => navigate('/profile', { state: { openSubscription: true } })}
+                  className="mt-1 px-4 py-1.5 rounded-full text-[11.5px] font-bold"
+                  style={{ background: '#fff', color: '#1B1B33' }}
+                >
+                  Оформить Премиум
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-4 mb-6">
+            {activeNote.content.map((block, i) => (
+              <div key={i}>
+                <p className="font-bold text-[14px] mb-1">{block.heading}</p>
+                <p className="text-[14px] leading-relaxed mb-2" style={{ color: 'var(--ink-soft)' }}>{block.text}</p>
+                {block.latex && (
+                  <div className="rounded-2xl py-4 text-center" style={{ background: 'var(--surface-muted)' }}>
+                    <Formula latex={block.latex} size="md" color="var(--primary)" />
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {activeNote.example && (
+            <div className="rounded-2xl p-4" style={{ background: 'rgba(139,92,246,0.06)', border: '1px solid rgba(139,92,246,0.2)' }}>
+              <p className="font-bold text-[13.5px] mb-2 flex items-center gap-1.5" style={{ color: 'var(--secondary)' }}>
+                <Icon name="Lightbulb" size={16} /> Разбор задачи
+              </p>
+              <p className="text-[13.5px] mb-3" style={{ color: 'var(--ink)' }}>{activeNote.example.condition}</p>
+              <ol className="flex flex-col gap-2 mb-3">
+                {activeNote.example.steps.map((step, i) => (
+                  <li key={i} className="flex gap-2 text-[13px]" style={{ color: 'var(--ink-soft)' }}>
+                    <span className="font-bold shrink-0" style={{ color: 'var(--secondary)' }}>{i + 1}.</span>
+                    {step}
+                  </li>
+                ))}
+              </ol>
+              <div className="rounded-xl py-2.5 text-center font-bold text-[13.5px]" style={{ background: 'var(--surface)', color: 'var(--mint)' }}>
+                Ответ: {activeNote.example.answer}
+              </div>
+            </div>
+          )}
+        </motion.div>
+      )}
+    </div>
+  )
+}

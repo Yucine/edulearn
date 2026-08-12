@@ -1,0 +1,107 @@
+import { useEffect, useState } from 'react'
+import { useAppStore } from '../store/useAppStore'
+import { getCourseStructure } from '../utils/course'
+import { primeCourseCache } from '../utils/courseCache'
+import TopStatsBar from '../components/TopStatsBar'
+import SubjectSwitcher from '../components/SubjectSwitcher'
+import LessonPath from '../components/LessonPath'
+import LessonPreviewSheet from '../components/LessonPreviewSheet'
+import SubjectOnboardingModal from '../components/SubjectOnboardingModal'
+import AddSubjectPicker from '../components/AddSubjectPicker'
+
+export default function Dashboard() {
+  const user = useAppStore((s) => s.user)
+  const setSubject = useAppStore((s) => s.setSubject)
+  const [selected, setSelected] = useState(null) // { lesson, status }
+  const [newSubjectId, setNewSubjectId] = useState(null) // предмет, для которого сейчас идёт мини-онбординг
+  const [showPicker, setShowPicker] = useState(false) // список предметов для добавления (по кнопке "+")
+  const [, forceRerender] = useState(0)
+
+  // Если менеджер отредактировал курс через панель /admin, актуальная
+  // версия подгружается из базы — как только пришла, перерисовываем дорогу
+  useEffect(() => {
+    primeCourseCache(user.subject).then((updated) => {
+      if (updated) forceRerender((n) => n + 1)
+    })
+  }, [user.subject])
+
+  const course = getCourseStructure(user.subject)
+
+  return (
+    <div>
+      {/* Шапка зафиксирована — видна при любой прокрутке дороги уроков */}
+      <div className="sticky top-0 z-30" style={{ background: 'var(--bg)' }}>
+        <TopStatsBar user={user} />
+        <SubjectSwitcher
+          activeSubject={user.subject}
+          onSelect={setSubject}
+          onboardedSubjects={user.onboardedSubjects}
+          onAddNew={() => setShowPicker(true)}
+        />
+
+        <div className="px-4 pt-2 pb-1">
+          <div
+            className="rounded-2xl px-4 py-3 flex items-center justify-between"
+            style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))' }}
+          >
+            <div>
+              <p className="text-white/80 text-[11px] font-semibold">Цель дня</p>
+              <p className="text-white font-display font-bold text-[15px]">
+                {user.lessonsDoneToday || 0} из {user.lessonsPerDay || 1} {(user.lessonsPerDay || 1) === 1 ? 'урока' : 'уроков'}
+              </p>
+              <p className="text-white/70 text-[11px] mt-1">
+                Неделя: {user.lessonsDoneThisWeek} из {user.lessonsPerWeek}
+              </p>
+            </div>
+            <div className="w-14 h-14 relative shrink-0">
+              <svg viewBox="0 0 36 36" className="w-full h-full -rotate-90">
+                <circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth="4" />
+                <circle
+                  cx="18" cy="18" r="15.5" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round"
+                  strokeDasharray={`${Math.min(100, ((user.lessonsDoneToday || 0) / (user.lessonsPerDay || 1)) * 97.4)} 97.4`}
+                />
+              </svg>
+              <span className="absolute inset-0 flex items-center justify-center text-white font-bold text-[12px]">
+                {Math.min(100, Math.round(((user.lessonsDoneToday || 0) / (user.lessonsPerDay || 1)) * 100))}%
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <LessonPath
+        key={user.subject}
+        course={course}
+        completedLessons={user.completedLessons}
+        onLessonClick={(lesson, status, reason) => setSelected({ lesson, status, reason })}
+        subjectId={user.subject}
+        user={user}
+      />
+
+      {selected && (
+        <LessonPreviewSheet
+          lesson={selected.lesson}
+          status={selected.status}
+          reason={selected.reason}
+          accuracy={user.lessonAccuracy[selected.lesson.id]}
+          onClose={() => setSelected(null)}
+        />
+      )}
+
+      {newSubjectId && (
+        <SubjectOnboardingModal subjectId={newSubjectId} onClose={() => setNewSubjectId(null)} />
+      )}
+
+      {showPicker && (
+        <AddSubjectPicker
+          onboardedSubjects={user.onboardedSubjects}
+          onClose={() => setShowPicker(false)}
+          onPick={(id) => {
+            setShowPicker(false)
+            setNewSubjectId(id)
+          }}
+        />
+      )}
+    </div>
+  )
+}

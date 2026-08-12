@@ -1,0 +1,25 @@
+{
+  "subject": "english",
+  "topics": [
+    {
+      "id": "fc-top-present-simple",
+      "title": "Present Simple",
+      "cards": [
+        { "id": "efc1", "name": "he / play", "formula": "he plays" },
+        { "id": "efc2", "name": "she / go", "formula": "she goes" },
+        { "id": "efc3", "name": "it / work", "formula": "it works" },
+        { "id": "efc4", "name": "Отрицание с he/she/it", "formula": "doesn't" }
+      ]
+    },
+    {
+      "id": "fc-top-irregular-verbs",
+      "title": "Неправильные глаголы",
+      "cards": [
+        { "id": "efc5", "name": "go — past simple", "formula": "went" },
+        { "id": "efc6", "name": "see — past simple", "formula": "saw" },
+        { "id": "efc7", "name": "take — past simple", "formula": "took" },
+        { "id": "efc8", "name": "do — past simple", "formula": "did" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,228 @@
+import { useEffect, useState } from 'react'
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { useAppStore } from './store/useAppStore'
+import AppShell from './components/AppShell'
+import BottomNav from './components/BottomNav'
+import Onboarding from './pages/Onboarding'
+import Dashboard from './pages/Dashboard'
+import Lesson from './pages/Lesson'
+import Materials from './pages/Materials'
+import Tests from './pages/Tests'
+import Leaderboard from './pages/Leaderboard'
+import Profile from './pages/Profile'
+import Admin from './pages/Admin'
+import AchievementOverlay from './components/AchievementOverlay'
+import TourGuide from './components/TourGuide'
+import ConfirmExitModal from './components/ConfirmExitModal'
+import { getTabLockInfo } from './utils/featureUnlocks'
+import { isTelegramMiniApp } from './utils/telegram'
+import { api, getDevTelegramId } from './utils/api'
+
+function AppRoutes() {
+  const onboardingDone = useAppStore((s) => s.onboardingDone)
+  const user = useAppStore((s) => s.user)
+  const newAchievement = useAppStore((s) => s.newAchievement)
+  const clearNewAchievement = useAppStore((s) => s.clearNewAchievement)
+  const lastLessonResult = useAppStore((s) => s.lastLessonResult)
+  const pendingNavTarget = useAppStore((s) => s.pendingNavTarget)
+  const cancelNavigation = useAppStore((s) => s.cancelNavigation)
+  const clearActiveGameSession = useAppStore((s) => s.clearActiveGameSession)
+  const triggerMaterialsReset = useAppStore((s) => s.triggerMaterialsReset)
+  const activeGameSession = useAppStore((s) => s.activeGameSession)
+  const location = useLocation()
+  const navigate = useNavigate()
+
+  // Во время активного урока, карточек или теста навигацию (нижнюю панель
+  // на мобильном / боковую на десктопе) прячем целиком — чтобы не отвлекать
+  // и не давать случайно уйти со страницы мимо предупреждения о прогрессе
+  const hideNav = location.pathname === '/onboarding' || location.pathname === '/admin' || location.pathname.startsWith('/lesson') || Boolean(activeGameSession)
+
+  const confirmLeave = () => {
+    clearActiveGameSession()
+    const target = pendingNavTarget
+    cancelNavigation()
+    if (target === '/materials') triggerMaterialsReset()
+    if (target) navigate(target)
+  }
+
+  return (
+    <AppShell withBottomNav={!hideNav}>
+      <Routes>
+        <Route path="/onboarding" element={<Onboarding />} />
+        <Route
+          path="/dashboard"
+          element={onboardingDone ? <Dashboard /> : <Navigate to="/onboarding" replace />}
+        />
+        <Route
+          path="/lesson/:lessonId"
+          element={onboardingDone ? <Lesson /> : <Navigate to="/onboarding" replace />}
+        />
+        <Route
+          path="/materials"
+          element={
+            onboardingDone
+              ? getTabLockInfo('materials', user).locked
+                ? <Navigate to="/dashboard" replace />
+                : <Materials />
+              : <Navigate to="/onboarding" replace />
+          }
+        />
+        <Route
+          path="/tests"
+          element={
+            onboardingDone
+              ? getTabLockInfo('tests', user).locked
+                ? <Navigate to="/dashboard" replace />
+                : <Tests />
+              : <Navigate to="/onboarding" replace />
+          }
+        />
+        <Route
+          path="/leaderboard"
+          element={
+            onboardingDone
+              ? getTabLockInfo('leaderboard', user).locked
+                ? <Navigate to="/dashboard" replace />
+                : <Leaderboard />
+              : <Navigate to="/onboarding" replace />
+          }
+        />
+        <Route
+          path="/profile"
+          element={
+            onboardingDone
+              ? getTabLockInfo('profile', user).locked
+                ? <Navigate to="/dashboard" replace />
+                : <Profile />
+              : <Navigate to="/onboarding" replace />
+          }
+        />
+        <Route path="/admin" element={<Admin />} />
+        <Route path="*" element={<Navigate to={onboardingDone ? '/dashboard' : '/onboarding'} replace />} />
+      </Routes>
+      {!hideNav && onboardingDone && <BottomNav />}
+      {onboardingDone && <TourGuide />}
+      {onboardingDone && newAchievement && !lastLessonResult && (
+        <AchievementOverlay achievement={newAchievement} onDone={clearNewAchievement} />
+      )}
+      <ConfirmExitModal open={Boolean(pendingNavTarget)} onConfirm={confirmLeave} onCancel={cancelNavigation} />
+    </AppShell>
+  )
+}
+
+// Приложение открывается ТОЛЬКО внутри Telegram (кнопка меню бота) —
+// никакой отдельной регистрации/входа по почте или паролю для учеников
+// нет и быть не должно. Единственное исключение — панель менеджера
+// (/admin), у неё свой вход по почте/паролю, она открывается в обычном
+// браузере. И ещё одно исключение — локальная разработка (npm run dev,
+// вне Telegram): можно открыть приложение как ?devTelegramId=12345
+function OpenInTelegramGate() {
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center px-8 text-center" style={{ background: 'linear-gradient(180deg, #EEF0FF, var(--bg) 40%)' }}>
+      <div
+        className="w-20 h-20 rounded-[26px] flex items-center justify-center mb-6 text-[42px]"
+        style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))', boxShadow: 'var(--shadow-pop)' }}
+      >
+        🐱
+      </div>
+      <h1 className="font-display text-[22px] font-bold mb-3">Открой меня в Telegram</h1>
+      <p className="text-[14.5px] leading-relaxed max-w-[320px]" style={{ color: 'var(--ink-soft)' }}>
+        EduQuest работает только внутри Telegram — так твой прогресс привязан к твоему аккаунту и виден на любом
+        устройстве. Открой бота в Telegram и нажми кнопку меню, чтобы запустить приложение.
+      </p>
+    </div>
+  )
+}
+
+function BootSplash() {
+  return (
+    <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--bg)' }}>
+      <div
+        className="w-16 h-16 rounded-2xl flex items-center justify-center text-[32px] animate-pulse"
+        style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))' }}
+      >
+        🐱
+      </div>
+    </div>
+  )
+}
+
+export default function App() {
+  const checkStreakOnLoad = useAppStore((s) => s.checkStreakOnLoad)
+  const ensureWeekIsFresh = useAppStore((s) => s.ensureWeekIsFresh)
+  const ensureDayIsFresh = useAppStore((s) => s.ensureDayIsFresh)
+  const regenEnergy = useAppStore((s) => s.regenEnergy)
+  const hydrateFromServer = useAppStore((s) => s.hydrateFromServer)
+  const resetProgress = useAppStore((s) => s.resetProgress)
+
+  const [booting, setBooting] = useState(true)
+  const [blocked, setBlocked] = useState(false)
+
+  const isAdminRoute = typeof window !== 'undefined' && window.location.pathname.startsWith('/admin')
+
+  // При каждом запуске приложения:
+  // 1) проверяем, что оно открыто внутри Telegram (иначе — блокирующий
+  //    экран, кроме /admin — панель менеджера работает в обычном браузере);
+  // 2) если да — спрашиваем сервер, есть ли уже профиль для этого
+  //    telegram-аккаунта; если есть — подтягиваем его (тот же аккаунт с
+  //    любого устройства продолжает с того места, где остановился, а не
+  //    начинает онбординг заново);
+  // 3) сверяем стрик/дневную/недельную цель/энергию, как и раньше.
+  useEffect(() => {
+    let cancelled = false
+
+    async function boot() {
+      const inTelegram = isTelegramMiniApp()
+      const devId = getDevTelegramId()
+
+      if (!inTelegram && !devId && !isAdminRoute) {
+        if (!cancelled) {
+          setBlocked(true)
+          setBooting(false)
+        }
+        return
+      }
+
+      if (inTelegram || devId) {
+        try {
+          const res = await api.authMe()
+          if (cancelled) return
+          if (res?.exists && res.profile) {
+            hydrateFromServer(res.profile)
+          } else if (res && !res.exists) {
+            // Сервер не знает такого telegram-аккаунта, а локально уже
+            // сохранён пройденный онбординг — это значит, что базу данных
+            // очистили (например, для тестирования "с нуля"), а на этом
+            // устройстве остался локальный кэш от прошлого раза. Раз
+            // сервер — источник правды, сбрасываем локальный прогресс, и
+            // ученик снова проходит онбординг, как и должно быть после
+            // очистки базы
+            if (useAppStore.getState().onboardingDone) {
+              resetProgress()
+            }
+          }
+        } catch {
+          // Сервер недоступен — продолжаем с тем, что есть локально
+        }
+      }
+
+      if (cancelled) return
+      checkStreakOnLoad()
+      ensureWeekIsFresh()
+      ensureDayIsFresh()
+      regenEnergy()
+      setBooting(false)
+    }
+
+    boot()
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  if (booting) return <BootSplash />
+  if (blocked) return <OpenInTelegramGate />
+
+  return <AppRoutes />
+}

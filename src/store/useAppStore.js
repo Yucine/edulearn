@@ -1,0 +1,670 @@
+import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
+import shopData from '../data/shop.json'
+import achievementsData from '../data/achievements.json'
+import { getFlashcardAchievements } from '../utils/flashcardAchievements'
+import { getTestAchievements } from '../utils/testAchievements'
+import { getCourseStructure } from '../utils/course'
+import { getTests } from '../data/tests'
+import { todayKey, daysBetween, mondayOfWeek, calcWeeklyPlan, calcGradeGoalPlan, calcExamGoalPlan } from '../utils/dates'
+import { api } from '../utils/api'
+import { ENERGY_MAX, ENERGY_REGEN_HOURS, ADS_EVERY_N_LESSONS } from '../utils/subscription'
+
+// -----------------------------------------------------------------------
+// Это единственная "база данных" MVP: всё состояние пользователя хранится
+// здесь и persist-ится в localStorage под ключом "eduquest-db".
+// В боевой версии этот слой заменяется на запросы к реальному backend/DB —
+// структура полей специально сделана "табличной", чтобы её было легко
+// перенести в реальные таблицы (users, progress, transactions...).
+// -----------------------------------------------------------------------
+
+const DEFAULT_AVATAR = 'av-fox'
+
+const initialUser = {
+  name: '',
+  telegramId: null, // id пользователя Telegram — привязка аккаунта
+  telegramUsername: null,
+  subject: null, // 'physics' | 'math' | ... — активный предмет, который сейчас просматривается
+  primarySubject: null, // предмет, выбранный первым при онбординге — для тарифа "Продвинутый"
+  selectedSubjects: [], // все предметы, выбранные при онбординге (мультивыбор)
+  onboardedSubjects: [], // предметы, для которых пройден онбординг (цель+план) — при первом выборе
+  // любого другого предмета показывается короткая версия онбординга заново
+  goal: null, // 'gaps' | 'exam' | 'grades'
+  minutesPerDay: 15,
+  lessonsPerWeek: 21,
+  lessonsPerDay: 3,
+  lessonsDoneToday: 0,
+  dayKey: todayKey(),
+
+  points: 0, // XP — рейтинг
+  gems: 20, // кристаллы — валюта (стартовый бонус)
+  streak: 0,
+  freezes: 2,
+  lastActiveDate: null, // YYYY-MM-DD
+  weekStart: mondayOfWeek(), // для сброса недельной цели
+  lessonsDoneThisWeek: 0,
+
+  avatarId: DEFAULT_AVATAR,
+  unlockedAvatars: [DEFAULT_AVATAR, 'av-cat'],
+  ownedBoosters: {}, // { 'sh-turbo': 2, ... }
+
+  subscription: 'free', // 'free' | 'premium' — переключается свободно из профиля (демо)
+  energy: 5, // на бесплатном тарифе тратится по 1 на урок, максимум ENERGY_MAX
+  lastEnergyRegenAt: new Date().toISOString(),
+  lessonsSinceLastAd: 0, // раз в ADS_EVERY_N_LESSONS уроков — рекламный экран (только на бесплатном тарифе)
+
+  completedLessons: [], // [lessonId]
+  lessonAccuracy: {}, // { [lessonId]: процент правильных ответов с первой попытки (лучшая попытка) }
+  bestFlashcardFlipByTopic: {}, // { [topicId]: { known, total, date } }
+  bestFlashcardMatchByTopic: {}, // { [topicId]: { correct, errors, timeMs, date } }
+  bestTestScoreByTest: {}, // { [testId]: { correct, total, date } }
+
+  achievementsUnlocked: [], // [achievementId]
+  tourVisited: { profile: false, materials: false, leaderboard: false, tests: false, shopTabOpened: false }, // куда гид уже провёл пользователя
+  leagueDelta: null, // 'up' | 'down' | null — для отображения плашки в личном кабинете
+}
+
+export const useAppStore = create(
+  persist(
+    (set, get) => ({
+      onboardingDone: false,
+      tourDone: false,
+      tourStep: 0,
+      user: initialUser,
+      lastLessonResult: null, // временный объект для передачи результата в модалку
+      sectionCompleteNotice: null, // временный объект — раздел только что закрыт целиком, предложить пройти тест
+      newAchievement: null, // временный объект — только что открытое достижение (для уведомления)
+      activeGameSession: null, // 'cards' | 'test' | null — идёт ли прямо сейчас "живая" сессия
+      // с прогрессом, который будет потерян при выходе (не сохраняется между перезагрузками)
+      setActiveGameSession: (kind) => set({ activeGameSession: kind }),
+
+      markTourVisited: (key) =>
+        set((state) => ({ user: { ...state.user, tourVisited: { ...state.user.tourVisited, [key]: true } } })),
+
+      clearActiveGameSession: () => set({ activeGameSession: null }),
+
+      pendingNavTarget: null, // маршрут, на который пользователь пытался перейти во время активной сессии
+      requestNavigation: (to) => set({ pendingNavTarget: to }),
+      cancelNavigation: () => set({ pendingNavTarget: null }),
+
+      materialsResetSignal: 0, // увеличивается при повторном клике на вкладку "Материалы" —
+      // сигнал странице сбросить внутреннее состояние (вернуться к списку)
+      triggerMaterialsReset: () => set((state) => ({ materialsResetSignal: state.materialsResetSignal + 1 })),
+
+      // ---------------- ОНБОРДИНГ ----------------
+      completeTour: () => set({ tourDone: true }),
+      advanceTour: () => set((state) => ({ tourStep: state.tourStep + 1 })),
+
+      completeOnboarding: ({ name, subjects, goal, minutesPerDay, currentGrade, desiredGrade, expectedScore, startingScore, telegramId, telegramUsername }) => {
+        let plan
+        if (goal === 'grades') {
+          plan = calcGradeGoalPlan(currentGrade, desiredGrade)
+        } else if (goal === 'exam') {
+          plan = calcExamGoalPlan(startingScore, expectedScore)
+        } else {
+          plan = calcWeeklyPlan(minutesPerDay || 15)
+        }
+        set((state) => ({
+          onboardingDone: true,
+          user: {
+            ...state.user,
+            name,
+            telegramId: telegramId ?? state.user.telegramId,
+            telegramUsername: telegramUsername ?? state.user.telegramUsername,
+            subject: subjects[0],
+            primarySubject: subjects[0],
+            selectedSubjects: subjects,
+            onboardedSubjects: [subjects[0]],
+            goal,
+            minutesPerDay: minutesPerDay || state.user.minutesPerDay,
+            lessonsPerWeek: plan.lessonsPerWeek,
+            lessonsPerDay: plan.lessonsPerDay,
+          },
+        }))
+        // Регистрируем аккаунт в общей базе — привязан к telegram-аккаунту,
+        // а не к этому браузеру/устройству. Не блокируем UI ожиданием ответа:
+        // если бэкенд не настроен или недоступен, приложение просто
+        // продолжает работать локально (см. src/utils/api.js)
+        api.registerOnboarding({
+          name, subjects, goal,
+          minutesPerDay: minutesPerDay || 15,
+          lessonsPerWeek: plan.lessonsPerWeek,
+          lessonsPerDay: plan.lessonsPerDay,
+        })
+      },
+
+      // Короткая версия онбординга при первом переключении на НОВЫЙ предмет —
+      // только цель и план, без имени и приветствия (см. SubjectOnboardingModal)
+      completeSubjectOnboarding: (subjectId, { goal, minutesPerDay, lessonsPerWeek, lessonsPerDay }) => {
+        set((state) => ({
+          user: {
+            ...state.user,
+            subject: subjectId,
+            onboardedSubjects: state.user.onboardedSubjects.includes(subjectId)
+              ? state.user.onboardedSubjects
+              : [...state.user.onboardedSubjects, subjectId],
+            selectedSubjects: state.user.selectedSubjects.includes(subjectId)
+              ? state.user.selectedSubjects
+              : [...state.user.selectedSubjects, subjectId],
+            goal,
+            minutesPerDay: minutesPerDay || state.user.minutesPerDay,
+            lessonsPerWeek,
+            lessonsPerDay,
+          },
+        }))
+        get().syncToServer()
+      },
+
+      // Отправляет текущий прогресс в общую базу (если бэкенд настроен).
+      // Вызывается после уроков, тестов, карточек и открытия достижений —
+      // не блокирует UI, ошибки сети просто логируются и игнорируются
+      syncToServer: () => {
+        const { user } = get()
+        if (!user.telegramId) return // не в Telegram — синхронизировать некуда
+        api.syncProgress({
+          name: user.name,
+          avatarId: user.avatarId,
+          subject: user.subject,
+          selectedSubjects: user.selectedSubjects,
+          onboardedSubjects: user.onboardedSubjects,
+          goal: user.goal,
+          minutesPerDay: user.minutesPerDay,
+          lessonsPerWeek: user.lessonsPerWeek,
+          lessonsPerDay: user.lessonsPerDay,
+          points: user.points,
+          gems: user.gems,
+          streak: user.streak,
+          freezes: user.freezes,
+          lastActiveDate: user.lastActiveDate,
+          completedLessons: user.completedLessons,
+          achievementsUnlocked: user.achievementsUnlocked,
+          subscription: user.subscription,
+          unlockedAvatars: user.unlockedAvatars,
+          ownedBoosters: user.ownedBoosters,
+          lessonAccuracy: user.lessonAccuracy,
+          bestFlashcardFlipByTopic: user.bestFlashcardFlipByTopic,
+          bestFlashcardMatchByTopic: user.bestFlashcardMatchByTopic,
+          bestTestScoreByTest: user.bestTestScoreByTest,
+        })
+      },
+
+      // ---------------- ЗАГРУЗКА ПРОФИЛЯ С СЕРВЕРА (кросс-девайс) ----------------
+      // Вызывается один раз при старте приложения (см. App.jsx), если
+      // сервер подтвердил, что для этого telegram-аккаунта уже есть
+      // профиль в общей базе — тогда онбординг не проходится заново,
+      // а локальное состояние подтягивается из базы (тот же аккаунт,
+      // открытый с любого устройства, продолжает с того же места)
+      hydrateFromServer: (profile) => {
+        set((state) => ({
+          onboardingDone: true,
+          user: {
+            ...state.user,
+            telegramId: profile.telegramId ?? state.user.telegramId,
+            telegramUsername: profile.telegramUsername ?? state.user.telegramUsername,
+            name: profile.name ?? state.user.name,
+            avatarId: profile.avatarId ?? state.user.avatarId,
+            subject: profile.subject ?? state.user.subject,
+            primarySubject: profile.primarySubject ?? state.user.primarySubject,
+            selectedSubjects: profile.selectedSubjects?.length ? profile.selectedSubjects : state.user.selectedSubjects,
+            onboardedSubjects: profile.onboardedSubjects?.length ? profile.onboardedSubjects : state.user.onboardedSubjects,
+            goal: profile.goal ?? state.user.goal,
+            minutesPerDay: profile.minutesPerDay ?? state.user.minutesPerDay,
+            lessonsPerWeek: profile.lessonsPerWeek ?? state.user.lessonsPerWeek,
+            lessonsPerDay: profile.lessonsPerDay ?? state.user.lessonsPerDay,
+            points: profile.points ?? state.user.points,
+            gems: profile.gems ?? state.user.gems,
+            streak: profile.streak ?? state.user.streak,
+            freezes: profile.freezes ?? state.user.freezes,
+            lastActiveDate: profile.lastActiveDate ?? state.user.lastActiveDate,
+            completedLessons: profile.completedLessons ?? state.user.completedLessons,
+            achievementsUnlocked: profile.achievementsUnlocked ?? state.user.achievementsUnlocked,
+            subscription: profile.subscription ?? state.user.subscription,
+            unlockedAvatars: profile.unlockedAvatars?.length ? profile.unlockedAvatars : state.user.unlockedAvatars,
+            ownedBoosters: profile.ownedBoosters ?? state.user.ownedBoosters,
+            lessonAccuracy: profile.lessonAccuracy ?? state.user.lessonAccuracy,
+            bestFlashcardFlipByTopic: profile.bestFlashcardFlipByTopic ?? state.user.bestFlashcardFlipByTopic,
+            bestFlashcardMatchByTopic: profile.bestFlashcardMatchByTopic ?? state.user.bestFlashcardMatchByTopic,
+            bestTestScoreByTest: profile.bestTestScoreByTest ?? state.user.bestTestScoreByTest,
+          },
+        }))
+      },
+
+      // ---------------- СТРИК ----------------
+      // Вызывается при заходе в приложение: если пользователь пропустил ровно
+      // один день и у него есть заморозка — она списывается автоматически.
+      // Если пропущено 2+ дня без заморозок — стрик обнуляется.
+      checkStreakOnLoad: () => {
+        const { user } = get()
+        if (!user.lastActiveDate) return
+        const today = todayKey()
+        const gap = daysBetween(user.lastActiveDate, today)
+        if (gap <= 1) return // всё ок, стрик не пострадал
+        const missedDays = gap - 1 // сколько дней подряд пропущено
+        if (missedDays <= user.freezes) {
+          // Автоматически используем заморозки, стрик сохраняется
+          set((state) => ({
+            user: { ...state.user, freezes: state.user.freezes - missedDays },
+          }))
+        } else {
+          set((state) => ({ user: { ...state.user, streak: 0 } }))
+        }
+      },
+
+      // Регистрирует любую засчитываемую активность (урок/карточки) — двигает стрик
+      registerActivity: () => {
+        set((state) => {
+          const today = todayKey()
+          if (state.user.lastActiveDate === today) {
+            return state // уже засчитано сегодня
+          }
+          const isFirstEver = !state.user.lastActiveDate
+          const gap = isFirstEver ? 1 : daysBetween(state.user.lastActiveDate, today)
+          let newStreak = state.user.streak
+          if (isFirstEver || gap === 1) {
+            newStreak = state.user.streak + 1
+          } else {
+            // checkStreakOnLoad уже должен был обработать разрыв, но подстрахуемся
+            newStreak = 1
+          }
+          return {
+            user: { ...state.user, streak: newStreak, lastActiveDate: today },
+          }
+        })
+      },
+
+      // ---------------- ДНЕВНАЯ ЦЕЛЬ ----------------
+      ensureDayIsFresh: () => {
+        const today = todayKey()
+        set((state) => {
+          if (state.user.dayKey === today) return state
+          return { user: { ...state.user, dayKey: today, lessonsDoneToday: 0 } }
+        })
+      },
+
+      // ---------------- НЕДЕЛЬНАЯ ЦЕЛЬ ----------------
+      ensureWeekIsFresh: () => {
+        const monday = mondayOfWeek()
+        set((state) => {
+          if (state.user.weekStart === monday) return state
+          return {
+            user: { ...state.user, weekStart: monday, lessonsDoneThisWeek: 0, leagueDelta: null },
+          }
+        })
+      },
+
+      // ---------------- ПРЕДМЕТ ----------------
+      setSubject: (subjectId) => set((state) => ({ user: { ...state.user, subject: subjectId } })),
+
+      // ---------------- УРОКИ ----------------
+      completeLesson: (lesson, { mistakes = 0, correctFirstTry = 0, totalTasks = 0 } = {}, subjectId) => {
+        const { registerActivity } = get()
+        const alreadyDone = get().user.completedLessons.includes(lesson.id)
+        // Чем меньше ошибок — тем больше итоговых очков (влияет на позицию в лиге)
+        const accuracyBonus = mistakes === 0 ? 5 : mistakes <= 2 ? 0 : -3
+        const earnedPoints = Math.max(5, lesson.points + accuracyBonus)
+        const earnedGems = lesson.type === 'final' ? 8 : 4
+        const accuracy = totalTasks > 0 ? Math.round((correctFirstTry / totalTasks) * 100) : 100
+
+        const wasFirstToday = get().user.lastActiveDate !== todayKey()
+        const streakBefore = get().user.streak
+        const completedBefore = get().user.completedLessons
+
+        // Если этим уроком закрывается ВЕСЬ раздел целиком (все уроки во
+        // всех темах раздела теперь пройдены, а до этого урока — ещё нет),
+        // предложим пройти тест по разделу, если для него есть подходящий
+        // тест (см. sectionIds в src/data/tests/*.json)
+        let sectionCompleteNotice = null
+        if (!alreadyDone && lesson.sectionId && subjectId) {
+          const course = getCourseStructure(subjectId)
+          const section = course.sections.find((s) => s.id === lesson.sectionId)
+          if (section) {
+            const sectionLessonIds = section.topics.flatMap((t) => t.lessons.map((l) => l.id))
+            const wasClosedBefore = sectionLessonIds.every((id) => completedBefore.includes(id))
+            const nowCompleted = [...completedBefore, lesson.id]
+            const isClosedNow = sectionLessonIds.every((id) => nowCompleted.includes(id))
+            if (!wasClosedBefore && isClosedNow) {
+              const testsData = getTests(subjectId)
+              const matchingTest = testsData.tests.find((t) => (t.sectionIds || []).includes(section.id))
+              sectionCompleteNotice = {
+                sectionId: section.id,
+                sectionTitle: section.title,
+                sectionEmoji: section.emoji,
+                testId: matchingTest?.id || null,
+              }
+            }
+          }
+        }
+
+        set((state) => ({
+          user: {
+            ...state.user,
+            points: state.user.points + earnedPoints,
+            gems: state.user.gems + earnedGems,
+            completedLessons: alreadyDone
+              ? state.user.completedLessons
+              : [...state.user.completedLessons, lesson.id],
+            lessonAccuracy: {
+              ...state.user.lessonAccuracy,
+              [lesson.id]: Math.max(accuracy, state.user.lessonAccuracy[lesson.id] || 0),
+            },
+            lessonsDoneThisWeek: alreadyDone
+              ? state.user.lessonsDoneThisWeek
+              : state.user.lessonsDoneThisWeek + 1,
+            lessonsDoneToday: alreadyDone
+              ? state.user.lessonsDoneToday
+              : state.user.lessonsDoneToday + 1,
+          },
+          lastLessonResult: {
+            lessonId: lesson.id,
+            earnedPoints,
+            earnedGems,
+            mistakes,
+            accuracy,
+            wasFirstToday,
+            newStreak: wasFirstToday ? streakBefore + 1 : streakBefore,
+          },
+          sectionCompleteNotice,
+        }))
+
+        registerActivity()
+        get().checkAchievements()
+        get().syncToServer()
+      },
+
+      clearLessonResult: () => set({ lastLessonResult: null }),
+      clearSectionCompleteNotice: () => set({ sectionCompleteNotice: null }),
+
+      // ---------------- КАРТОЧКИ ----------------
+      // Кристаллы начисляются, только если ученик побил свой предыдущий
+      // рекорд (или это первая попытка) — так очки нельзя "фармить"
+      // повторным прохождением одного и того же набора карточек. Рекорд
+      // считается отдельно для каждого раздела (topicId)
+      submitFlashcardFlipResult: (topicId, { known, total }) => {
+        const byTopic = get().user.bestFlashcardFlipByTopic
+        const prev = byTopic[topicId] || null
+        const isFirstEver = !prev
+        const isPerfect = known === total
+        const isImprovement = isFirstEver || known > prev.known
+        const earnedGems = isImprovement ? (isFirstEver ? 3 : 3 + (known - prev.known)) : 0
+
+        set((state) => ({
+          user: {
+            ...state.user,
+            gems: state.user.gems + earnedGems,
+            bestFlashcardFlipByTopic: isImprovement
+              ? { ...state.user.bestFlashcardFlipByTopic, [topicId]: { known, total, date: todayKey() } }
+              : state.user.bestFlashcardFlipByTopic,
+            points: isImprovement ? state.user.points + Math.max(0, known - (prev?.known ?? 0)) : state.user.points,
+          },
+        }))
+        get().registerActivity()
+        get().checkAchievements()
+        get().syncToServer()
+        return { earnedGems, isImprovement, isPerfect }
+      },
+
+      submitFlashcardMatchResult: (topicId, { correct, errors, timeMs }) => {
+        const byTopic = get().user.bestFlashcardMatchByTopic
+        const prev = byTopic[topicId] || null
+        const isFirstEver = !prev
+        const isPerfect = errors === 0 && correct > 0
+        const isImprovement = isFirstEver || correct > prev.correct || (correct === prev.correct && errors < prev.errors)
+        const earnedGems = isImprovement ? (isFirstEver ? 5 : 5 + Math.max(0, correct - prev.correct)) : 0
+
+        set((state) => ({
+          user: {
+            ...state.user,
+            gems: state.user.gems + earnedGems,
+            bestFlashcardMatchByTopic: isImprovement
+              ? { ...state.user.bestFlashcardMatchByTopic, [topicId]: { correct, errors, timeMs, date: todayKey() } }
+              : state.user.bestFlashcardMatchByTopic,
+            points: isImprovement ? state.user.points + Math.max(0, correct - (prev?.correct ?? 0)) : state.user.points,
+          },
+        }))
+        get().registerActivity()
+        get().checkAchievements()
+        get().syncToServer()
+        return { earnedGems, isImprovement, isPerfect }
+      },
+
+      // ---------------- ТЕСТЫ ЦТ ----------------
+      // Как и с карточками — кристаллы только за улучшение личного рекорда
+      // по конкретному пробному тесту
+      submitTestResult: (testId, { correct, total }) => {
+        const byTest = get().user.bestTestScoreByTest
+        const prev = byTest[testId] || null
+        const isFirstEver = !prev
+        const isPerfect = total > 0 && correct === total
+        const isImprovement = isFirstEver || correct > prev.correct
+        const earnedGems = isImprovement ? (isFirstEver ? 6 : 6 + (correct - prev.correct)) : 0
+
+        set((state) => ({
+          user: {
+            ...state.user,
+            gems: state.user.gems + earnedGems,
+            bestTestScoreByTest: isImprovement
+              ? { ...state.user.bestTestScoreByTest, [testId]: { correct, total, date: todayKey() } }
+              : state.user.bestTestScoreByTest,
+            points: isImprovement ? state.user.points + Math.max(0, correct - (prev?.correct ?? 0)) * 2 : state.user.points,
+          },
+        }))
+        get().registerActivity()
+        get().checkAchievements()
+        get().syncToServer()
+        return { earnedGems, isImprovement, isPerfect }
+      },
+
+      // ---------------- МАГАЗИН ----------------
+      buyBooster: (itemId) => {
+        const item = shopData.boosters.find((b) => b.id === itemId)
+        if (!item) return { ok: false, reason: 'not_found' }
+        const { gems } = get().user
+        if (gems < item.price) return { ok: false, reason: 'not_enough_gems' }
+        set((state) => {
+          if (item.type === 'freeze') {
+            return {
+              user: { ...state.user, gems: state.user.gems - item.price, freezes: state.user.freezes + 1 },
+            }
+          }
+          const owned = { ...state.user.ownedBoosters }
+          owned[itemId] = (owned[itemId] || 0) + 1
+          return { user: { ...state.user, gems: state.user.gems - item.price, ownedBoosters: owned } }
+        })
+        return { ok: true }
+      },
+
+      buyAvatar: (avatarId) => {
+        const avatar = shopData.avatars.find((a) => a.id === avatarId)
+        if (!avatar) return { ok: false }
+        const { gems, unlockedAvatars } = get().user
+        if (unlockedAvatars.includes(avatarId)) {
+          set((state) => ({
+            user: {
+              ...state.user,
+              avatarId,
+              tourVisited: avatarId === 'av-cat' ? { ...state.user.tourVisited, catAvatarPicked: true } : state.user.tourVisited,
+            },
+          }))
+          return { ok: true }
+        }
+        if (gems < avatar.price) return { ok: false, reason: 'not_enough_gems' }
+        set((state) => ({
+          user: {
+            ...state.user,
+            gems: state.user.gems - avatar.price,
+            unlockedAvatars: [...state.user.unlockedAvatars, avatarId],
+            avatarId,
+            tourVisited: avatarId === 'av-cat' ? { ...state.user.tourVisited, catAvatarPicked: true } : state.user.tourVisited,
+          },
+        }))
+        return { ok: true }
+      },
+
+      // Одноразовый флаг tourVisited.catAvatarPicked (а не сравнение с
+      // текущим avatarId) — так гид не будет снова требовать вернуть именно
+      // котика, если ученик позже выберет другую аватарку (это был баг)
+      selectAvatar: (avatarId) =>
+        set((state) => ({
+          user: {
+            ...state.user,
+            avatarId,
+            tourVisited: avatarId === 'av-cat' ? { ...state.user.tourVisited, catAvatarPicked: true } : state.user.tourVisited,
+          },
+        })),
+
+      // ---------------- ПОДПИСКА ----------------
+      setSubscription: (tier) => {
+        set((state) => ({ user: { ...state.user, subscription: tier } }))
+        get().syncToServer()
+      },
+
+      // ---------------- ЭНЕРГИЯ (бесплатный тариф) ----------------
+      // Восстанавливает энергию по времени, прошедшему с последнего
+      // пополнения — вызывается при каждом запуске приложения и перед
+      // попыткой потратить энергию
+      regenEnergy: () =>
+        set((state) => {
+          if (state.user.subscription === 'premium') return {}
+          const hoursPassed = (Date.now() - new Date(state.user.lastEnergyRegenAt).getTime()) / 3_600_000
+          const regenerated = Math.floor(hoursPassed / ENERGY_REGEN_HOURS)
+          if (regenerated <= 0 || state.user.energy >= ENERGY_MAX) return {}
+          const newEnergy = Math.min(ENERGY_MAX, state.user.energy + regenerated)
+          return {
+            user: {
+              ...state.user,
+              energy: newEnergy,
+              lastEnergyRegenAt: newEnergy >= ENERGY_MAX ? new Date().toISOString() : state.user.lastEnergyRegenAt,
+            },
+          }
+        }),
+
+      // Списывает 1 энергию перед началом урока на бесплатном тарифе.
+      // Возвращает false, если энергии не осталось — тогда урок не начинается
+      spendEnergy: () => {
+        get().regenEnergy()
+        const { user } = get()
+        if (user.subscription === 'premium') return true
+        if (user.energy <= 0) return false
+        set((state) => ({
+          user: {
+            ...state.user,
+            energy: state.user.energy - 1,
+            lastEnergyRegenAt: state.user.energy === ENERGY_MAX ? new Date().toISOString() : state.user.lastEnergyRegenAt,
+          },
+        }))
+        return true
+      },
+
+      // Каждые ADS_EVERY_N_LESSONS уроков на бесплатном тарифе — рекламный
+      // экран с предложением подписки. Возвращает true, если пора показать
+      registerLessonForAds: () => {
+        const { user } = get()
+        if (user.subscription === 'premium') return false
+        const next = user.lessonsSinceLastAd + 1
+        const shouldShowAd = next >= ADS_EVERY_N_LESSONS
+        set((state) => ({ user: { ...state.user, lessonsSinceLastAd: shouldShowAd ? 0 : next } }))
+        return shouldShowAd
+      },
+
+      // ---------------- ДОСТИЖЕНИЯ ----------------
+      checkAchievements: () => {
+        const { user } = get()
+        const unlocked = new Set(user.achievementsUnlocked)
+        const newlyUnlocked = []
+
+        const conditionMap = {
+          'lessonsCompleted>=1': user.completedLessons.length >= 1,
+          'streak>=3': user.streak >= 3,
+          'streak>=7': user.streak >= 7,
+          sectionCompleted: user.completedLessons.includes('les-um-final'),
+          leagueUp: user.leagueDelta === 'up',
+        }
+
+        for (const ach of achievementsData) {
+          if (!unlocked.has(ach.id) && conditionMap[ach.condition]) {
+            unlocked.add(ach.id)
+            newlyUnlocked.push(ach)
+          }
+        }
+
+        // Достижения за карточки — отдельные для каждого раздела/темы
+        for (const ach of getFlashcardAchievements()) {
+          if (unlocked.has(ach.id)) continue
+          const done =
+            ach.kind === 'flip'
+              ? (() => {
+                  const r = user.bestFlashcardFlipByTopic[ach.topicId]
+                  return r && r.total > 0 && r.known === r.total
+                })()
+              : (() => {
+                  const r = user.bestFlashcardMatchByTopic[ach.topicId]
+                  return r && r.errors === 0 && r.correct > 0
+                })()
+          if (done) {
+            unlocked.add(ach.id)
+            newlyUnlocked.push(ach)
+          }
+        }
+
+        // Достижения за пробные тесты ЦТ — отдельные для каждого теста
+        for (const ach of getTestAchievements()) {
+          if (unlocked.has(ach.id)) continue
+          const r = user.bestTestScoreByTest[ach.testId]
+          if (r && r.total > 0 && r.correct === r.total) {
+            unlocked.add(ach.id)
+            newlyUnlocked.push(ach)
+          }
+        }
+
+        if (newlyUnlocked.length > 0) {
+          // Каждое достижение — небольшая награда: очки и кристаллы
+          const ACHIEVEMENT_GEMS = 15
+          const ACHIEVEMENT_POINTS = 10
+          const bonusGems = newlyUnlocked.length * ACHIEVEMENT_GEMS
+          const bonusPoints = newlyUnlocked.length * ACHIEVEMENT_POINTS
+          set((state) => ({
+            user: {
+              ...state.user,
+              achievementsUnlocked: Array.from(unlocked),
+              gems: state.user.gems + bonusGems,
+              points: state.user.points + bonusPoints,
+            },
+            // Показываем уведомление только для первого из новых достижений за раз —
+            // этого достаточно, второе всплывёт при следующей проверке
+            newAchievement: { ...newlyUnlocked[0], earnedGems: ACHIEVEMENT_GEMS, earnedPoints: ACHIEVEMENT_POINTS },
+          }))
+        }
+      },
+
+      clearNewAchievement: () => set({ newAchievement: null }),
+
+      // ---------------- СБРОС (для демо) ----------------
+      resetProgress: () => set({ onboardingDone: false, tourDone: false, tourStep: 0, user: initialUser, lastLessonResult: null, sectionCompleteNotice: null, newAchievement: null }),
+    }),
+    {
+      name: 'eduquest-db',
+      // activeGameSession — чисто временный флаг ("идёт игра прямо сейчас"),
+      // его не нужно сохранять между перезагрузками страницы
+      partialize: (state) => {
+        const { activeGameSession: _a, pendingNavTarget: _p, materialsResetSignal: _m, ...rest } = state
+        return rest
+      },
+      // Между версиями приложения в user появлялись новые поля (например,
+      // bestTestScoreByTest). Без явного merge zustand просто ЗАМЕНЯЕТ user
+      // целиком сохранённым объектом — и если он из старой версии, новых
+      // полей в нём нет, а обращение к ним где-то в коде роняет весь экран
+      // в белый. Поэтому докладываем новые поля поверх сохранённых
+      merge: (persistedState, currentState) => {
+        const persisted = persistedState || {}
+        return {
+          ...currentState,
+          ...persisted,
+          user: {
+            ...currentState.user,
+            ...(persisted.user || {}),
+          },
+        }
+      },
+    }
+  )
+)

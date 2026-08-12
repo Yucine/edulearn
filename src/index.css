@@ -1,0 +1,106 @@
+@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
+@import "tailwindcss";
+
+/* ============================================================
+   Дизайн-токены приложения EduQuest
+   ============================================================ */
+:root {
+  --bg: #F5F6FC;
+  --surface: #FFFFFF;
+  --surface-muted: #EEF0FB;
+
+  --primary: #4F5DFF;      /* индиго-синий — основной бренд-цвет */
+  --primary-dark: #3A46E0;
+  --secondary: #8B5CF6;    /* фиолетовый — игровой акцент */
+  --secondary-dark: #7440E0;
+
+  --mint: #1FBE72;         /* верные ответы / успех */
+  --coral: #FF5A6E;        /* ошибки */
+  --amber: #FFB020;        /* стрик / огонь */
+  --cyan: #17B8C4;         /* кристаллы */
+
+  --ink: #1B1B33;
+  --ink-soft: #6C6E8A;
+  --ink-faint: #A6A8C4;
+
+  --border: #E4E6F5;
+
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 26px;
+  --radius-pill: 999px;
+
+  --shadow-card: 0 2px 10px rgba(31, 34, 90, 0.06), 0 1px 2px rgba(31,34,90,0.04);
+  --shadow-pop: 0 12px 28px rgba(79, 93, 255, 0.18);
+
+  --font-display: 'Baloo 2', 'Inter', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Space Mono', monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+  touch-action: pan-y;
+}
+
+/* Внутри Telegram (и любого мобильного WebView) отключаем долгий тап
+   (контекстное меню) и выделение текста на интерактивных элементах —
+   иначе приложение ощущается как веб-страница, а не нативный экран */
+button, a {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+#root {
+  min-height: 100vh;
+  min-height: var(--tg-viewport-height, 100vh);
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 10px;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

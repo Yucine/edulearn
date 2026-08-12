@@ -1,0 +1,82 @@
+{
+  "subject": "english",
+  "tests": [
+    {
+      "id": "test-english-1",
+      "title": "Пробный тест: Present Simple",
+      "description": "Грамматика Present Simple в формате ЦТ",
+      "timeLimitMin": 10,
+      "tasks": [
+        {
+          "id": "q1",
+          "type": "choice",
+          "question": "She ___ to school every day.",
+          "options": [
+            "go",
+            "goes",
+            "going",
+            "gone"
+          ],
+          "correct": 1,
+          "solution": [
+            "В Present Simple с местоимениями he/she/it глагол получает окончание -s или -es.",
+            "Поэтому правильная форма — goes."
+          ]
+        },
+        {
+          "id": "q2",
+          "type": "input",
+          "question": "Поставь глагол в нужную форму: He (play) football.",
+          "correct": "plays",
+          "solution": [
+            "С местоимением he глагол в Present Simple получает окончание -s: play → plays."
+          ]
+        },
+        {
+          "id": "q3",
+          "type": "choice",
+          "question": "Выбери правильное отрицание: They ___ like coffee.",
+          "options": [
+            "doesn't",
+            "don't",
+            "isn't",
+            "not"
+          ],
+          "correct": 1,
+          "solution": [
+            "С местоимением they (множественное число) в Present Simple используется вспомогательный глагол do, а в отрицании — don't."
+          ]
+        },
+        {
+          "id": "q4",
+          "type": "truefalse",
+          "question": "С местоимением I глагол получает окончание -s в Present Simple.",
+          "correct": false,
+          "solution": [
+            "Окончание -s/-es добавляется только с местоимениями he/she/it.",
+            "С I, you, we, they глагол остаётся в базовой форме без окончания."
+          ]
+        },
+        {
+          "id": "q5",
+          "type": "choice",
+          "question": "Выбери правильный вопрос:",
+          "options": [
+            "Do she like tea?",
+            "Does she likes tea?",
+            "Does she like tea?",
+            "Is she like tea?"
+          ],
+          "correct": 2,
+          "solution": [
+            "Общий вопрос в Present Simple с he/she/it строится с помощью does + базовая форма глагола (без окончания -s).",
+            "Правильно: Does she like tea?"
+          ]
+        }
+      ],
+      "sectionIds": [
+        "sec-grammar"
+      ]
+    }
+  ]
+}

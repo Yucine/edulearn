@@ -1,0 +1,106 @@
+import { useEffect } from 'react'
+import { motion } from 'framer-motion'
+import Icon from './Icon'
+
+export default function AchievementOverlay({ achievement, onDone }) {
+  // Автоматически закрывается через 10 секунд, даже если не нажать кнопку
+  useEffect(() => {
+    if (!achievement) return
+    const t = setTimeout(onDone, 10000)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [achievement])
+
+  if (!achievement) return null
+
+  return (
+    <motion.div
+      className="fixed inset-0 z-[70] flex flex-col items-center justify-center px-6"
+      style={{ background: 'linear-gradient(180deg, #8B5CF6, #4F5DFF)' }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+    >
+      {Array.from({ length: 10 }).map((_, i) => (
+        <motion.div
+          key={i}
+          className="absolute rounded-full"
+          style={{ width: 6, height: 6, background: '#fff', top: '42%', left: '50%' }}
+          initial={{ opacity: 1, x: 0, y: 0 }}
+          animate={{
+            opacity: 0,
+            x: Math.cos((i / 10) * Math.PI * 2) * 160,
+            y: Math.sin((i / 10) * Math.PI * 2) * 160,
+          }}
+          transition={{ duration: 1.1, delay: 0.25, ease: 'easeOut' }}
+        />
+      ))}
+
+      <motion.div
+        initial={{ scale: 0.3, rotate: -20 }}
+        animate={{ scale: [0.3, 1.2, 1], rotate: 0 }}
+        transition={{ duration: 0.6, ease: 'easeOut' }}
+        className="w-24 h-24 rounded-full flex items-center justify-center"
+        style={{ background: 'rgba(255,255,255,0.2)', border: '3px solid rgba(255,255,255,0.5)' }}
+      >
+        <Icon name={achievement.icon} size={48} style={{ color: '#fff' }} />
+      </motion.div>
+
+      <motion.p
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.45 }}
+        className="text-white/80 font-bold text-[13px] uppercase tracking-wide mt-6"
+      >
+        Достижение открыто
+      </motion.p>
+      <motion.p
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.55 }}
+        className="font-display font-bold text-white text-[24px] mt-1 text-center"
+      >
+        {achievement.name}
+      </motion.p>
+      <motion.p
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.7 }}
+        className="text-white/85 text-[14px] mt-2 text-center max-w-[280px]"
+      >
+        {achievement.description}
+      </motion.p>
+
+      {(achievement.earnedGems || achievement.earnedPoints) && (
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.8 }}
+          className="flex gap-2.5 mt-5"
+        >
+          {achievement.earnedPoints > 0 && (
+            <div className="flex items-center gap-1.5 px-3.5 py-2 rounded-full font-bold text-[13.5px]" style={{ background: 'rgba(255,255,255,0.18)', color: '#fff' }}>
+              <Icon name="Star" size={15} /> +{achievement.earnedPoints}
+            </div>
+          )}
+          {achievement.earnedGems > 0 && (
+            <div className="flex items-center gap-1.5 px-3.5 py-2 rounded-full font-bold text-[13.5px]" style={{ background: 'rgba(255,255,255,0.18)', color: '#fff' }}>
+              <Icon name="Gem" size={15} /> +{achievement.earnedGems}
+            </div>
+          )}
+        </motion.div>
+      )}
+
+      <motion.button
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 1 }}
+        onClick={onDone}
+        className="mt-8 px-8 py-3.5 rounded-2xl font-bold text-[15px]"
+        style={{ background: '#fff', color: 'var(--secondary)' }}
+      >
+        Круто!
+      </motion.button>
+    </motion.div>
+  )
+}

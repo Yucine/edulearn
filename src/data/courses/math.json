@@ -1,0 +1,92 @@
+{
+  "subject": "math",
+  "sections": [
+    {
+      "id": "sec-algebra",
+      "title": "Алгебра",
+      "emoji": "➗",
+      "order": 1,
+      "topics": [
+        {
+          "id": "top-linear-eq",
+          "title": "Линейные уравнения",
+          "emoji": "⚖️",
+          "order": 1,
+          "lessons": [
+            {
+              "id": "les-lin-1",
+              "type": "new",
+              "title": "Что такое линейное уравнение",
+              "duration": 4,
+              "points": 10,
+              "theory": [
+                { "heading": "Линейное уравнение", "text": "Уравнение вида ax + b = 0, где a и b — числа, а x — неизвестная. Чтобы решить его, нужно перенести b в правую часть и разделить на a.", "formula": "ax + b = 0  =>  x = -b / a", "latex": "ax+b=0 \\;\\Rightarrow\\; x=-\\dfrac{b}{a}" }
+              ],
+              "tasks": [
+                { "id": "t1", "type": "input", "question": "Реши уравнение: 2x + 6 = 0", "correct": "-3", "hint": "Перенеси 6 вправо и раздели на 2.", "latex": "x = -\\dfrac{b}{a}" },
+                { "id": "t2", "type": "choice", "question": "Что нужно сделать первым шагом при решении 3x − 9 = 0?", "options": ["Разделить на 9", "Перенести −9 в правую часть", "Умножить на 3", "Извлечь корень"], "correct": 1, "hint": "Сначала избавляемся от свободного члена.", "latex": "ax+b=0" },
+                { "id": "t3", "type": "input", "question": "Реши уравнение: 5x = 20", "correct": "4", "hint": "Раздели обе части на 5.", "latex": "x=\\dfrac{c}{a}" },
+                { "id": "t4", "type": "truefalse", "question": "Уравнение x² + 1 = 0 является линейным.", "correct": false, "hint": "В линейном уравнении переменная только в первой степени.", "latex": "ax+b=0" }
+              ]
+            },
+            {
+              "id": "les-lin-2",
+              "type": "reinforce",
+              "title": "Уравнения со скобками",
+              "duration": 7,
+              "points": 10,
+              "theory": [
+                { "heading": "Раскрытие скобок", "text": "Перед переносом слагаемых нужно раскрыть скобки, умножив множитель на каждое слагаемое внутри.", "formula": "a(x + b) = ax + ab", "latex": "a(x+b) = ax+ab" }
+              ],
+              "tasks": [
+                { "id": "t1", "type": "input", "question": "Реши уравнение: 2(x + 3) = 10", "correct": "2", "hint": "Раскрой скобки: 2x + 6 = 10.", "latex": "2(x+3)=10" },
+                { "id": "t2", "type": "input", "question": "Реши уравнение: 3(x − 1) = 12", "correct": "5", "hint": "Раскрой скобки: 3x − 3 = 12.", "latex": "3(x-1)=12" },
+                { "id": "t3", "type": "match", "question": "Сопоставь уравнение и его корень", "pairs": [
+                  { "left": "2x=10", "right": "x=5" },
+                  { "left": "x-4=0", "right": "x=4" },
+                  { "left": "3x=-9", "right": "x=-3" },
+                  { "left": "x+7=7", "right": "x=0" }
+                ], "hint": "Реши каждое уравнение отдельно и сравни с ответами." }
+              ]
+            },
+            {
+              "id": "les-lin-final",
+              "type": "final",
+              "title": "Итог темы: Линейные уравнения",
+              "duration": 15,
+              "points": 25,
+              "theory": [],
+              "tasks": [
+                { "id": "t1", "type": "input", "question": "Реши уравнение: 4x − 8 = 0", "correct": "2", "hint": "Перенеси 8 вправо и раздели на 4.", "latex": "4x-8=0" },
+                { "id": "t2", "type": "input", "question": "Реши уравнение: 2(x + 1) = 3x − 1", "correct": "3", "hint": "Раскрой скобки и собери x в одну сторону.", "latex": "2(x+1)=3x-1" },
+                { "id": "t3", "type": "truefalse", "question": "Уравнение 0·x = 5 не имеет решений.", "correct": true, "hint": "Ни одно значение x не удовлетворяет этому равенству.", "latex": "0 \\cdot x = 5" }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "top-quadratic",
+          "title": "Квадратные уравнения",
+          "emoji": "📐",
+          "order": 2,
+          "lessons": [
+            {
+              "id": "les-quad-1",
+              "type": "new",
+              "title": "Формула корней",
+              "duration": 6,
+              "points": 10,
+              "theory": [
+                { "heading": "Дискриминант", "text": "Квадратное уравнение ax² + bx + c = 0 решается через дискриминант D = b² − 4ac.", "formula": "x = (-b ± √D) / (2a)", "latex": "x = \\dfrac{-b \\pm \\sqrt{D}}{2a}" }
+              ],
+              "tasks": [
+                { "id": "t1", "type": "input", "question": "Найди дискриминант уравнения x² − 5x + 6 = 0", "correct": "1", "hint": "D = b² − 4ac = 25 − 24.", "latex": "D=b^2-4ac" },
+                { "id": "t2", "type": "truefalse", "question": "Если D < 0, уравнение имеет два различных действительных корня.", "correct": false, "hint": "При D < 0 действительных корней нет.", "latex": "D=b^2-4ac" }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

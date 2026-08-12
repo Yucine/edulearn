@@ -1,0 +1,7 @@
+[
+  { "id": "ach-first-lesson", "name": "Первый шаг", "description": "Пройди свой первый урок", "icon": "Footprints", "condition": "lessonsCompleted>=1" },
+  { "id": "ach-streak-3", "name": "Три дня подряд", "description": "Поддерживай стрик 3 дня", "icon": "Flame", "condition": "streak>=3" },
+  { "id": "ach-streak-7", "name": "Неделя силы воли", "description": "Поддерживай стрик 7 дней", "icon": "Flame", "condition": "streak>=7" },
+  { "id": "ach-section-done", "name": "Раздел закрыт", "description": "Заверши раздел «Равномерное движение»", "icon": "Trophy", "condition": "sectionCompleted" },
+  { "id": "ach-league-up", "name": "Повышение лиги", "description": "Поднимись в лиге на этой неделе", "icon": "TrendingUp", "condition": "leagueUp" }
+]

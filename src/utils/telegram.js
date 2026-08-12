@@ -1,0 +1,62 @@
+// Интеграция с Telegram Mini Apps. Если приложение открыто не в Telegram
+// (обычный браузер), все функции — безопасные no-op, ничего не ломается
+
+export function getTelegramWebApp() {
+  return typeof window !== 'undefined' ? window.Telegram?.WebApp : undefined
+}
+
+// Данные пользователя Telegram (id, имя, username, фото) — доступны сразу,
+// без отдельного запроса разрешений, если приложение открыто внутри Telegram
+export function getTelegramUser() {
+  const tg = getTelegramWebApp()
+  return tg?.initDataUnsafe?.user || null
+}
+
+export function isTelegramMiniApp() {
+  const tg = getTelegramWebApp()
+  // initData не пустой только внутри настоящего Telegram-клиента
+  return Boolean(tg && (tg.initData || tg.initDataUnsafe?.user))
+}
+
+// Вызывается один раз при старте приложения
+export function initTelegram() {
+  const tg = getTelegramWebApp()
+  if (!tg) return
+
+  tg.ready()
+  tg.expand() // просим Telegram развернуть Mini App на весь экран
+  tg.disableVerticalSwipes?.() // чтобы свайп вниз не сворачивал приложение случайно
+
+  // Красим системные элементы Telegram под наш дизайн, а не наоборот —
+  // так фирменный стиль EduQuest не теряется
+  try {
+    tg.setHeaderColor?.('#4F5DFF')
+    tg.setBackgroundColor?.('#F5F6FC')
+  } catch {
+    // старые версии клиента Telegram могут не поддерживать метод — не критично
+  }
+
+  // Реальная высота видимой области Telegram отличается от 100vh (мешает
+  // системная панель телеграма) — держим актуальное значение в CSS-переменной
+  const applyViewportHeight = () => {
+    document.documentElement.style.setProperty('--tg-viewport-height', `${tg.viewportStableHeight || tg.viewportHeight || window.innerHeight}px`)
+  }
+  applyViewportHeight()
+  tg.onEvent?.('viewportChanged', applyViewportHeight)
+}
+
+// Управление системной кнопкой "Назад" Telegram — показываем её на
+// вложенных экранах (урок и т.п.). Вызывать изнутри useEffect в компоненте
+export function syncTelegramBackButton(visible, onBack) {
+  const tg = getTelegramWebApp()
+  if (!tg?.BackButton) return undefined
+  if (visible) {
+    tg.BackButton.show()
+    tg.BackButton.onClick(onBack)
+  } else {
+    tg.BackButton.hide()
+  }
+  return () => {
+    tg.BackButton.offClick(onBack)
+  }
+}
