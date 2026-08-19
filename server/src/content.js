@@ -18,30 +18,46 @@ let seeded = null
 
 // Загружает весь контент (уроки/карточки/теория/тесты по всем предметам) из
 // статических JSON-файлов проекта в базу — но ТОЛЬКО если записи там ещё
-// нет, чтобы не затирать то, что менеджер уже отредактировал через панель
+// нет, чтобы не затирать то, что менеджер уже отредактировал через панель.
+//
+// ВАЖНО ДЛЯ НАГРУЗКИ: раньше здесь на КАЖДОМ холодном старте делался
+// отдельный SELECT на каждую из 16 комбинаций (предмет × тип контента) —
+// 16 последовательных round-trip'ов до Turso ради проверки того, что после
+// первого деплоя всегда true ("уже посеяно"). Теперь это одна выборка
+// (SELECT subject, kind FROM content) вместо шестнадцати
 export function seedContent() {
   if (!seeded) {
-    seeded = (async () => {
-      await init()
-      for (const subject of SUBJECTS) {
-        for (const [kind, pathFn] of Object.entries(KINDS)) {
-          const filePath = pathFn(subject)
-          if (!fs.existsSync(filePath)) continue
-          const existing = await client.execute({
-            sql: 'SELECT subject FROM content WHERE subject = ? AND kind = ?',
-            args: [subject, kind],
-          })
-          if (existing.rows.length > 0) continue
-          const data = fs.readFileSync(filePath, 'utf-8')
-          await client.execute({
-            sql: 'INSERT INTO content (subject, kind, data, updated_at) VALUES (?, ?, ?, ?)',
-            args: [subject, kind, data, new Date().toISOString()],
-          })
-        }
-      }
-    })()
+    seeded = runSeed().catch((err) => {
+      // Не кэшируем отклонённый промис навсегда — временная сетевая
+      // ошибка не должна ломать сидирование до перезапуска инстанса
+      seeded = null
+      throw err
+    })
   }
   return seeded
+}
+
+async function runSeed() {
+  await init()
+  const existingRows = await client.execute('SELECT subject, kind FROM content')
+  const existingKeys = new Set(existingRows.rows.map((r) => `${r.subject}:${r.kind}`))
+
+  for (const subject of SUBJECTS) {
+    for (const [kind, pathFn] of Object.entries(KINDS)) {
+      if (existingKeys.has(`${subject}:${kind}`)) continue
+      const filePath = pathFn(subject)
+      if (!fs.existsSync(filePath)) continue
+      const data = fs.readFileSync(filePath, 'utf-8')
+      // INSERT OR IGNORE — если несколько холодных инстансов одновременно
+      // решат, что запись отсутствует, и попробуют вставить её параллельно
+      // (реальный сценарий под всплеском нагрузки), вторая попытка просто
+      // тихо ничего не сделает вместо падения на нарушении PRIMARY KEY
+      await client.execute({
+        sql: 'INSERT OR IGNORE INTO content (subject, kind, data, updated_at) VALUES (?, ?, ?, ?)',
+        args: [subject, kind, data, new Date().toISOString()],
+      })
+    }
+  }
 }
 
 export async function getContent(subject, kind) {

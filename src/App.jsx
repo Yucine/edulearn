@@ -1,16 +1,23 @@
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { useAppStore } from './store/useAppStore'
 import AppShell from './components/AppShell'
 import BottomNav from './components/BottomNav'
+// Dashboard и Onboarding — то, что видит студент в первые секунды после
+// открытия приложения, поэтому они остаются в основном бандле. Остальные
+// страницы подгружаются отдельными чанками по требованию (React.lazy) —
+// это не влияет на нагрузку на сервер напрямую, но при 1000+ одновременных
+// студентов ощутимо сокращает объём JS, который отдаёт Vercel на каждую
+// открытую сессию: /admin (с редактором контента) весит заметную часть
+// бандла, а его не открывает НИ ОДИН студент
 import Onboarding from './pages/Onboarding'
 import Dashboard from './pages/Dashboard'
-import Lesson from './pages/Lesson'
-import Materials from './pages/Materials'
-import Tests from './pages/Tests'
-import Leaderboard from './pages/Leaderboard'
-import Profile from './pages/Profile'
-import Admin from './pages/Admin'
+const Lesson = lazy(() => import('./pages/Lesson'))
+const Materials = lazy(() => import('./pages/Materials'))
+const Tests = lazy(() => import('./pages/Tests'))
+const Leaderboard = lazy(() => import('./pages/Leaderboard'))
+const Profile = lazy(() => import('./pages/Profile'))
+const Admin = lazy(() => import('./pages/Admin'))
 import AchievementOverlay from './components/AchievementOverlay'
 import TourGuide from './components/TourGuide'
 import ConfirmExitModal from './components/ConfirmExitModal'
@@ -47,6 +54,7 @@ function AppRoutes() {
 
   return (
     <AppShell withBottomNav={!hideNav}>
+      <Suspense fallback={null}>
       <Routes>
         <Route path="/onboarding" element={<Onboarding />} />
         <Route
@@ -100,6 +108,7 @@ function AppRoutes() {
         <Route path="/admin" element={<Admin />} />
         <Route path="*" element={<Navigate to={onboardingDone ? '/dashboard' : '/onboarding'} replace />} />
       </Routes>
+      </Suspense>
       {!hideNav && onboardingDone && <BottomNav />}
       {onboardingDone && <TourGuide />}
       {onboardingDone && newAchievement && !lastLessonResult && (

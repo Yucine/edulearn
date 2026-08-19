@@ -29,12 +29,23 @@ router.post('/admin/users', requireManager, async (_req, res, next) => {
 })
 
 // Контент курса (уроки/карточки/теория/тесты) — читать может кто угодно
-// (нужно приложению ученика), редактировать — только менеджер
+// (нужно приложению ученика), редактировать — только менеджер.
+//
+// ВАЖНО ДЛЯ НАГРУЗКИ: этот контент меняется только когда менеджер сохраняет
+// правки через панель — то есть очень редко. Кэш-заголовок позволяет
+// Vercel Edge/CDN (и браузеру) отдавать повторные запросы вообще МИМО
+// сервера и базы — при 1000+ одновременных учеников, открывающих одни и те
+// же уроки/карточки/теорию/тесты, это убирает подавляющее большинство
+// обращений к Turso на этом эндпоинте. max-age=60 — секунда в кэше, после
+// которой CDN обновит в фоне (stale-while-revalidate), не заставляя
+// ученика ждать; после реального сохранения контента админом расхождение
+// живёт не больше минуты
 router.get('/courses/:subject/:kind', async (req, res, next) => {
   try {
     const { subject, kind } = req.params
     const content = await getContent(subject, kind)
     if (!content) return res.status(404).json({ error: 'Контент не найден' })
+    res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300')
     res.json(content)
   } catch (err) {
     next(err)
@@ -117,7 +128,7 @@ router.post('/users/onboarding', requireTelegramAuth, async (req, res, next) => 
       lastActiveDate: existing ? undefined : null,
       completedLessons: existing ? undefined : [],
       achievementsUnlocked: existing ? undefined : [],
-    })
+    }, existing)
 
     res.status(existing ? 200 : 201).json({ profile, lessonsPerWeek, lessonsPerDay, existed: Boolean(existing) })
   } catch (err) {
@@ -151,7 +162,7 @@ router.post('/users/sync', requireTelegramAuth, async (req, res, next) => {
       lastActiveDate, completedLessons, achievementsUnlocked, subscription,
       unlockedAvatars, ownedBoosters, lessonAccuracy,
       bestFlashcardFlipByTopic, bestFlashcardMatchByTopic, bestTestScoreByTest,
-    })
+    }, existing)
 
     res.json({ profile })
   } catch (err) {

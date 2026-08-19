@@ -41,83 +41,117 @@ export function leagueIndexForPoints(points) {
 let ready = null
 export function init() {
   if (!ready) {
-    ready = client
-      .execute(`
-        CREATE TABLE IF NOT EXISTS users (
-          telegram_id TEXT PRIMARY KEY,
-          telegram_username TEXT,
-          name TEXT NOT NULL DEFAULT 'Ученик',
-          avatar_id TEXT,
-          subject TEXT,
-          primary_subject TEXT,
-          selected_subjects TEXT DEFAULT '[]',
-          goal TEXT,
-          points INTEGER NOT NULL DEFAULT 0,
-          gems INTEGER NOT NULL DEFAULT 0,
-          streak INTEGER NOT NULL DEFAULT 0,
-          freezes INTEGER NOT NULL DEFAULT 0,
-          league_index INTEGER NOT NULL DEFAULT 0,
-          last_active_date TEXT,
-          completed_lessons TEXT NOT NULL DEFAULT '[]',
-          achievements_unlocked TEXT NOT NULL DEFAULT '[]',
-          subscription TEXT NOT NULL DEFAULT 'free',
-          onboarded_subjects TEXT NOT NULL DEFAULT '[]',
-          minutes_per_day INTEGER NOT NULL DEFAULT 15,
-          lessons_per_week INTEGER NOT NULL DEFAULT 7,
-          lessons_per_day INTEGER NOT NULL DEFAULT 1,
-          unlocked_avatars TEXT NOT NULL DEFAULT '["av-fox","av-cat"]',
-          owned_boosters TEXT NOT NULL DEFAULT '{}',
-          lesson_accuracy TEXT NOT NULL DEFAULT '{}',
-          best_flashcard_flip TEXT NOT NULL DEFAULT '{}',
-          best_flashcard_match TEXT NOT NULL DEFAULT '{}',
-          best_test_score TEXT NOT NULL DEFAULT '{}',
-          created_at TEXT NOT NULL,
-          updated_at TEXT NOT NULL
-        )
-      `)
-      .then(() => client.execute('CREATE INDEX IF NOT EXISTS idx_users_league_points ON users(league_index, points DESC)'))
-      // Миграции для баз, созданных до появления этих колонок — на новых
-      // базах CREATE TABLE уже создаёт их, тут просто игнорируем ошибку,
-      // если колонка уже существует
-      .then(() => client.execute("ALTER TABLE users ADD COLUMN subscription TEXT NOT NULL DEFAULT 'free'").catch(() => {}))
-      .then(() => client.execute("ALTER TABLE users ADD COLUMN onboarded_subjects TEXT NOT NULL DEFAULT '[]'").catch(() => {}))
-      .then(() => client.execute('ALTER TABLE users ADD COLUMN minutes_per_day INTEGER NOT NULL DEFAULT 15').catch(() => {}))
-      .then(() => client.execute('ALTER TABLE users ADD COLUMN lessons_per_week INTEGER NOT NULL DEFAULT 7').catch(() => {}))
-      .then(() => client.execute('ALTER TABLE users ADD COLUMN lessons_per_day INTEGER NOT NULL DEFAULT 1').catch(() => {}))
-      .then(() => client.execute("ALTER TABLE users ADD COLUMN unlocked_avatars TEXT NOT NULL DEFAULT '[\"av-fox\",\"av-cat\"]'").catch(() => {}))
-      .then(() => client.execute("ALTER TABLE users ADD COLUMN owned_boosters TEXT NOT NULL DEFAULT '{}'").catch(() => {}))
-      .then(() => client.execute("ALTER TABLE users ADD COLUMN lesson_accuracy TEXT NOT NULL DEFAULT '{}'").catch(() => {}))
-      .then(() => client.execute("ALTER TABLE users ADD COLUMN best_flashcard_flip TEXT NOT NULL DEFAULT '{}'").catch(() => {}))
-      .then(() => client.execute("ALTER TABLE users ADD COLUMN best_flashcard_match TEXT NOT NULL DEFAULT '{}'").catch(() => {}))
-      .then(() => client.execute("ALTER TABLE users ADD COLUMN best_test_score TEXT NOT NULL DEFAULT '{}'").catch(() => {}))
-      .then(() =>
-        client.execute(`
-          CREATE TABLE IF NOT EXISTS managers (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            email TEXT UNIQUE NOT NULL,
-            password_hash TEXT NOT NULL,
-            created_at TEXT NOT NULL
-          )
-        `)
-      )
-      .then(() =>
-        // Контент курсов — уроки, карточки, теория, тесты. Каждая запись —
-        // один JSON-документ (структура как в исходных src/data/*.json),
-        // ключ (subject, kind) — один документ на предмет на тип контента.
-        // Отдельные уроки внутри курса редактируются как часть общего
-        // JSON-документа предмета (см. server/src/content.js)
-        client.execute(`
-          CREATE TABLE IF NOT EXISTS content (
-            subject TEXT NOT NULL,
-            kind TEXT NOT NULL,
-            data TEXT NOT NULL,
-            updated_at TEXT NOT NULL,
-            PRIMARY KEY (subject, kind)
-          )
-        `)
-      )
+    ready = runInit().catch((err) => {
+      // Если инициализация упала (временная сеть/лимит Turso) — не кэшируем
+      // отклонённый промис навсегда: следующий вызов init() должен получить
+      // шанс попробовать снова, а не мгновенно проваливаться до перезапуска
+      // инстанса
+      ready = null
+      throw err
+    })
   }
   return ready
+}
+
+async function runInit() {
+  await client.execute(`
+    CREATE TABLE IF NOT EXISTS users (
+      telegram_id TEXT PRIMARY KEY,
+      telegram_username TEXT,
+      name TEXT NOT NULL DEFAULT 'Ученик',
+      avatar_id TEXT,
+      subject TEXT,
+      primary_subject TEXT,
+      selected_subjects TEXT DEFAULT '[]',
+      goal TEXT,
+      points INTEGER NOT NULL DEFAULT 0,
+      gems INTEGER NOT NULL DEFAULT 0,
+      streak INTEGER NOT NULL DEFAULT 0,
+      freezes INTEGER NOT NULL DEFAULT 0,
+      league_index INTEGER NOT NULL DEFAULT 0,
+      last_active_date TEXT,
+      completed_lessons TEXT NOT NULL DEFAULT '[]',
+      achievements_unlocked TEXT NOT NULL DEFAULT '[]',
+      subscription TEXT NOT NULL DEFAULT 'free',
+      onboarded_subjects TEXT NOT NULL DEFAULT '[]',
+      minutes_per_day INTEGER NOT NULL DEFAULT 15,
+      lessons_per_week INTEGER NOT NULL DEFAULT 7,
+      lessons_per_day INTEGER NOT NULL DEFAULT 1,
+      unlocked_avatars TEXT NOT NULL DEFAULT '["av-fox","av-cat"]',
+      owned_boosters TEXT NOT NULL DEFAULT '{}',
+      lesson_accuracy TEXT NOT NULL DEFAULT '{}',
+      best_flashcard_flip TEXT NOT NULL DEFAULT '{}',
+      best_flashcard_match TEXT NOT NULL DEFAULT '{}',
+      best_test_score TEXT NOT NULL DEFAULT '{}',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    )
+  `)
+  await client.execute('CREATE INDEX IF NOT EXISTS idx_users_league_points ON users(league_index, points DESC)')
+
+  // ВАЖНО ДЛЯ НАГРУЗКИ: раньше здесь безусловно, при КАЖДОМ холодном старте
+  // serverless-функции, выполнялись 10 последовательных ALTER TABLE — а это
+  // НЕ разовая операция: на serverless-хостинге (Vercel) холодные старты
+  // происходят постоянно, особенно под всплеском одновременных запросов
+  // (под каждый одновременный всплеск может подниматься новый инстанс
+  // функции). После первого успешного деплоя все эти колонки уже
+  // существуют, поэтому 10 ALTER TABLE гарантированно проваливались и
+  // проглатывались через .catch(() => {}) — но сервер всё равно ждал все
+  // 10 последовательных сетевых round-trip'ов до Turso ПЕРЕД тем, как
+  // ответить хоть на один реальный запрос. При множестве одновременных
+  // холодных стартов (как раз наш случай — 1000+ пользователей) это и
+  // лишняя нагрузка на саму базу, и заметная задержка первого ответа
+  // каждого инстанса.
+  //
+  // Теперь делаем ОДНУ дешёвую проверку схемы (PRAGMA, 1 round-trip) и
+  // пропускаем миграции целиком, если последняя из добавленных колонок уже
+  // на месте — то есть в подавляющем большинстве случаев (после первого
+  // деплоя — всегда) миграционный блок не делает ни одного лишнего запроса
+  const columns = await client.execute("PRAGMA table_info('users')")
+  const existingCols = new Set(columns.rows.map((r) => r.name))
+  if (!existingCols.has('best_test_score')) {
+    const migrations = [
+      ['subscription', "ALTER TABLE users ADD COLUMN subscription TEXT NOT NULL DEFAULT 'free'"],
+      ['onboarded_subjects', "ALTER TABLE users ADD COLUMN onboarded_subjects TEXT NOT NULL DEFAULT '[]'"],
+      ['minutes_per_day', 'ALTER TABLE users ADD COLUMN minutes_per_day INTEGER NOT NULL DEFAULT 15'],
+      ['lessons_per_week', 'ALTER TABLE users ADD COLUMN lessons_per_week INTEGER NOT NULL DEFAULT 7'],
+      ['lessons_per_day', 'ALTER TABLE users ADD COLUMN lessons_per_day INTEGER NOT NULL DEFAULT 1'],
+      ['unlocked_avatars', "ALTER TABLE users ADD COLUMN unlocked_avatars TEXT NOT NULL DEFAULT '[\"av-fox\",\"av-cat\"]'"],
+      ['owned_boosters', "ALTER TABLE users ADD COLUMN owned_boosters TEXT NOT NULL DEFAULT '{}'"],
+      ['lesson_accuracy', "ALTER TABLE users ADD COLUMN lesson_accuracy TEXT NOT NULL DEFAULT '{}'"],
+      ['best_flashcard_flip', "ALTER TABLE users ADD COLUMN best_flashcard_flip TEXT NOT NULL DEFAULT '{}'"],
+      ['best_flashcard_match', "ALTER TABLE users ADD COLUMN best_flashcard_match TEXT NOT NULL DEFAULT '{}'"],
+      ['best_test_score', "ALTER TABLE users ADD COLUMN best_test_score TEXT NOT NULL DEFAULT '{}'"],
+    ]
+    for (const [col, sql] of migrations) {
+      if (existingCols.has(col)) continue
+      await client.execute(sql).catch(() => {})
+    }
+  }
+
+  await client.execute(`
+    CREATE TABLE IF NOT EXISTS managers (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      email TEXT UNIQUE NOT NULL,
+      password_hash TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `)
+
+  // Контент курсов — уроки, карточки, теория, тесты. Каждая запись — один
+  // JSON-документ (структура как в исходных src/data/*.json), ключ
+  // (subject, kind) — один документ на предмет на тип контента. Отдельные
+  // уроки внутри курса редактируются как часть общего JSON-документа
+  // предмета (см. server/src/content.js)
+  await client.execute(`
+    CREATE TABLE IF NOT EXISTS content (
+      subject TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      data TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      PRIMARY KEY (subject, kind)
+    )
+  `)
 }
 
 function rowToProfile(row) {
@@ -163,10 +197,21 @@ export async function getUser(telegramId) {
 
 // Создаёт или обновляет профиль пользователя. Вызывается и сразу после
 // онбординга (регистрация в общей базе), и при последующей синхронизации
-// прогресса — поэтому все поля необязательны, обновляются только переданные
-export async function upsertUser(telegramId, fields) {
+// прогресса — поэтому все поля необязательны, обновляются только переданные.
+//
+// ВАЖНО ДЛЯ НАГРУЗКИ: раньше эта функция ВСЕГДА сама делала getUser(),
+// даже когда вызывающий код (routes.js) уже перед этим сходил в базу за
+// тем же самым пользователем по другой причине (проверка "уже
+// зарегистрирован?" при онбординге, проверка "существует ли?" при
+// синхронизации) — то есть на каждый POST /users/sync уходило 2 чтения +
+// 1 запись = 3 обращения к Turso вместо 1 чтения + 1 записи. А это САМЫЙ
+// частый запрос в приложении: он летит после каждого пройденного урока,
+// теста, раунда карточек. При третьем опциональном параметре
+// existingHint вызывающий код может передать уже полученный профиль —
+// тогда повторного чтения не будет
+export async function upsertUser(telegramId, fields, existingHint) {
   await init()
-  const existing = await getUser(telegramId)
+  const existing = existingHint !== undefined ? existingHint : await getUser(telegramId)
   const now = new Date().toISOString()
 
   const merged = {

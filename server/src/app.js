@@ -1,7 +1,9 @@
 import express from 'express'
 import cors from 'cors'
+import compression from 'compression'
 import { router } from './routes.js'
 import { ensureManager } from './managers.js'
+import { rateLimit } from './rateLimit.js'
 
 // Собственно Express-приложение — вынесено отдельно от запуска локального
 // сервера (index.js), чтобы им же могла пользоваться serverless-функция
@@ -24,7 +26,19 @@ export function createApp() {
   // вообще не нужен, запросы идут с того же источника
   const allowedOrigin = process.env.ALLOWED_ORIGIN
   app.use(cors(allowedOrigin ? { origin: allowedOrigin } : {}))
+  // Сжимает JSON-ответы gzip/br (в первую очередь — контент курсов, это
+  // самые крупные payload'ы в приложении) — заметно меньше трафика и
+  // быстрее ответ на мобильном интернете внутри Telegram
+  app.use(compression())
   app.use(express.json())
+
+  // Общий предохранитель на весь /api — щедрый лимит, не мешает обычному
+  // использованию, но не даёт одному сорвавшемуся с цепи клиенту (баг в
+  // коде, скрипт) положить инстанс запросами
+  app.use('/api', rateLimit({ windowMs: 60_000, max: 300, keyPrefix: 'api' }))
+  // Отдельный, куда более строгий лимит на вход в панель менеджера — это
+  // единственный эндпоинт, куда можно подбирать пароль
+  app.use('/api/admin/login', rateLimit({ windowMs: 60_000, max: 10, keyPrefix: 'admin-login' }))
 
   app.use('/api', router)
 
