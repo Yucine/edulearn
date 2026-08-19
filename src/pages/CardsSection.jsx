@@ -357,6 +357,15 @@ function MatchMode({ topic, onExit }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [topic])
 
+  // Отмечаем "ученик открыл режим соотнесения" сразу при входе — так
+  // подсказка гида не будет всплывать заново, даже если раунд не доигран
+  // до конца (полное прохождение отдельно отмечается в finish() ниже и
+  // по-настоящему продвигает тур дальше)
+  useEffect(() => {
+    markTourVisited('pick-match')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   useEffect(() => {
     if (done) return
     if (timeLeft <= 0) {

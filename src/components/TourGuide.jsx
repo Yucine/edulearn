@@ -14,7 +14,13 @@ function computeStep(user) {
       key: 'lesson',
       text: 'Привет! Я Квант, буду подсказывать. Это твоя дорога уроков — нажми на подсвеченный урок, чтобы начать!',
       targetSelector: '[data-tour-target="lesson-current"]',
-      visitOnRoute: null, // засчитывается автоматически, когда появится первый пройденный урок
+      // Как только ученик открыл сам урок (даже если не прошёл его до
+      // конца) — засчитываем это как "увидел подсказку" и больше её не
+      // показываем на дороге уроков, пока не выйдет обратно. Заново
+      // подсказка не появится, даже если урок не завершён — иначе она бы
+      // мешала при каждом возврате на дорогу (это и был баг)
+      visitOnRoute: '/lesson',
+      hideOnceVisited: true,
     }
   }
 
@@ -63,7 +69,13 @@ function computeStep(user) {
       key: 'pick-match',
       text: 'Выбери любую тему карточек и попробуй режим «Соотнесение на время».',
       targetSelector: '[data-tour-target="match-mode-button"]',
-      visitOnRoute: null, // засчитывается после реального прохождения раунда соотнесения
+      // Полное прохождение раунда отмечается флагом tourVisited.materials
+      // (см. CardsSection.jsx, MatchMode.finish) — а сам факт, что ученик
+      // уже ОТКРЫЛ режим соотнесения (даже если вышел, не доиграв),
+      // отмечается отдельным флагом ниже и просто прячет подсказку, не
+      // продвигая тур дальше по-настоящему
+      visitOnRoute: null,
+      hideOnceVisited: true,
     }
   }
 
@@ -102,6 +114,12 @@ export default function TourGuide() {
   // навёлся на кнопку), подсказку прячем сразу — не дожидаясь завершения
   const onLessonRoute = location.pathname.startsWith('/lesson') || Boolean(activeGameSession)
   const step = computeStep(user)
+  // Для шагов с hideOnceVisited (см. computeStep) подсказка прячется, как
+  // только ученик один раз открыл нужный экран/режим — даже если не довёл
+  // дело до конца. Тур при этом логически остаётся на том же шаге (ждёт
+  // реального завершения действия для перехода к следующему), просто сам
+  // всплывающий баннер и прожектор больше не показываются повторно
+  const hiddenBecauseAlreadyVisited = Boolean(step?.hideOnceVisited && user.tourVisited[step.key])
 
   useEffect(() => {
     if (!step?.visitOnRoute) return
@@ -114,7 +132,7 @@ export default function TourGuide() {
   // Непрерывно отслеживаем положение реального элемента-цели и рисуем
   // "прожектор" точно поверх него
   useEffect(() => {
-    if (!step?.targetSelector || onLessonRoute || dismissedKey === step?.key) {
+    if (!step?.targetSelector || onLessonRoute || dismissedKey === step?.key || hiddenBecauseAlreadyVisited) {
       setRect(null)
       return
     }
@@ -133,7 +151,7 @@ export default function TourGuide() {
     }
     rafRef.current = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(rafRef.current)
-  }, [step, onLessonRoute, dismissedKey, location.pathname])
+  }, [step, onLessonRoute, dismissedKey, hiddenBecauseAlreadyVisited, location.pathname])
 
   // Когда весь тур пройден (step === null) — один раз переводим на профиль
   // и предлагаем подписку, если она ещё не куплена
@@ -146,7 +164,7 @@ export default function TourGuide() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step])
 
-  if (!step || onLessonRoute || dismissedKey === step.key) return null
+  if (!step || onLessonRoute || dismissedKey === step.key || hiddenBecauseAlreadyVisited) return null
 
   const pad = 8
   const overlayColor = 'rgba(20,20,50,0.6)'
