@@ -316,7 +316,7 @@ export async function getAllUsers() {
   const res = await client.execute(`
     SELECT telegram_id, telegram_username, name, avatar_id, subject, points, gems,
            streak, freezes, league_index, last_active_date, created_at, updated_at,
-           completed_lessons, subscription
+           completed_lessons, subscription, selected_subjects, onboarded_subjects
     FROM users
     ORDER BY updated_at DESC
   `)
@@ -326,6 +326,8 @@ export async function getAllUsers() {
     name: r.name,
     avatarId: r.avatar_id,
     subject: r.subject,
+    selectedSubjects: JSON.parse(r.selected_subjects || '[]'),
+    onboardedSubjects: JSON.parse(r.onboarded_subjects || '[]'),
     points: Number(r.points),
     gems: Number(r.gems),
     streak: Number(r.streak),

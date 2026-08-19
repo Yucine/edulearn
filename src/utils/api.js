@@ -99,6 +99,8 @@ export const api = {
   // ADMIN_EMAIL/ADMIN_PASSWORD создают первый аккаунт при запуске сервера)
   adminLogin: (email, password) => apiPostRaw('/api/admin/login', { email, password }),
   adminUsers: (email, password) => apiPostRaw('/api/admin/users', { email, password }),
+  adminUpdateUser: (email, password, telegramId, fields) =>
+    apiPostRaw('/api/admin/users/update', { email, password, telegramId, ...fields }),
   adminGetContent: (email, password, subject, kind) => apiPostRaw('/api/admin/content', { email, password, subject, kind }),
   adminSaveContent: (email, password, subject, kind, data) =>
     apiPostRaw('/api/admin/content/save', { email, password, subject, kind, data }),

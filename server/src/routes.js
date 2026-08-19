@@ -28,6 +28,55 @@ router.post('/admin/users', requireManager, async (_req, res, next) => {
   }
 })
 
+// Редактирование профиля пользователя менеджером: имя, доступ к предметам,
+// уровень подписки. Доступ к предмету = состоит ли он в selectedSubjects
+// (какие предметы вообще видны ученику) — при открытии нового предмета он
+// сразу считается "прошедшим" короткий персональный онбординг (onboardedSubjects),
+// то есть сразу появляется переключателем у ученика, без анкеты цели/плана;
+// при закрытии предмета он просто перестаёт быть виден в переключателе, а
+// накопленный по нему прогресс (пройденные уроки и т.д.) не удаляется —
+// если менеджер откроет доступ обратно, прогресс окажется на месте
+router.post('/admin/users/update', requireManager, async (req, res, next) => {
+  try {
+    const { telegramId, name, subscription, selectedSubjects } = req.body
+    if (!telegramId) return res.status(400).json({ error: 'Нужен telegramId' })
+
+    const existing = await getUser(String(telegramId))
+    if (!existing) return res.status(404).json({ error: 'Пользователь не найден' })
+
+    const fields = {}
+
+    if (typeof name === 'string' && name.trim()) {
+      fields.name = name.trim()
+    }
+
+    if (subscription === 'free' || subscription === 'premium') {
+      fields.subscription = subscription
+    }
+
+    if (Array.isArray(selectedSubjects)) {
+      const clean = selectedSubjects.filter((id) => typeof id === 'string' && id)
+      fields.selectedSubjects = clean
+      // Предметы, доступ к которым уже был открыт и остаётся открытым,
+      // сохраняют статус "онбординг пройден"; заново открытые менеджером
+      // предметы сразу считаются открытыми (без анкеты цели/плана)
+      fields.onboardedSubjects = clean
+      // Если активный сейчас предмет ученика закрыли — переключаем на
+      // первый из оставшихся открытых, иначе ученик останется на
+      // недоступном предмете
+      if (clean.length > 0 && !clean.includes(existing.subject)) {
+        fields.subject = clean[0]
+        fields.primarySubject = clean.includes(existing.primarySubject) ? existing.primarySubject : clean[0]
+      }
+    }
+
+    const profile = await upsertUser(String(telegramId), fields, existing)
+    res.json({ profile })
+  } catch (err) {
+    next(err)
+  }
+})
+
 // Контент курса (уроки/карточки/теория/тесты) — читать может кто угодно
 // (нужно приложению ученика), редактировать — только менеджер.
 //

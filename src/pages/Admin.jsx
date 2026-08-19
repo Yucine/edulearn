@@ -1,10 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../utils/api'
 import { SUBSCRIPTION_LABELS } from '../utils/subscription'
 import subjects from '../data/subjects.json'
 import Icon from '../components/Icon'
-import JsonTreeEditor from '../components/admin/JsonTreeEditor'
+import CourseEditor from '../components/admin/CourseEditor'
+import FlashcardsEditor from '../components/admin/FlashcardsEditor'
+import TheoryEditor from '../components/admin/TheoryEditor'
+import TestsEditor from '../components/admin/TestsEditor'
 
 const CONTENT_KINDS = [
   { id: 'course', label: 'Уроки' },
@@ -12,6 +15,13 @@ const CONTENT_KINDS = [
   { id: 'theory', label: 'Теория' },
   { id: 'tests', label: 'Тесты' },
 ]
+
+const CONTENT_EDITORS = {
+  course: CourseEditor,
+  flashcards: FlashcardsEditor,
+  theory: TheoryEditor,
+  tests: TestsEditor,
+}
 
 // Панель менеджера — вход по почте и паролю (аккаунт создаётся на сервере
 // из ADMIN_EMAIL/ADMIN_PASSWORD, см. server/.env.example). Два раздела:
@@ -122,9 +132,14 @@ export default function Admin() {
 function UsersTab({ email, password }) {
   const [users, setUsers] = useState(null)
   const [error, setError] = useState('')
+  const [editingUser, setEditingUser] = useState(null)
+
+  const reload = () => {
+    api.adminUsers(email, password).then((res) => setUsers(res.users)).catch((e) => setError(e.message))
+  }
 
   useEffect(() => {
-    api.adminUsers(email, password).then((res) => setUsers(res.users)).catch((e) => setError(e.message))
+    reload()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -141,11 +156,17 @@ function UsersTab({ email, password }) {
 
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-[12.5px] mb-1" style={{ color: 'var(--ink-soft)' }}>{users.length} пользователей в базе</p>
+      <p className="text-[12.5px] mb-1" style={{ color: 'var(--ink-soft)' }}>{users.length} пользователей в базе · нажмите на карточку, чтобы отредактировать</p>
       {users.map((u) => {
         const subjectMeta = subjects.find((s) => s.id === u.subject)
+        const openSubjects = subjects.filter((s) => (u.selectedSubjects || []).includes(s.id))
         return (
-          <div key={u.telegramId} className="rounded-2xl p-3.5" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}>
+          <button
+            key={u.telegramId}
+            onClick={() => setEditingUser(u)}
+            className="text-left rounded-2xl p-3.5"
+            style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}
+          >
             <div className="flex items-center justify-between mb-1.5">
               <p className="font-bold text-[14px]">{u.name || 'Ученик'}</p>
               <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full" style={{ background: 'var(--surface-muted)', color: 'var(--ink-soft)' }}>
@@ -158,12 +179,157 @@ function UsersTab({ email, password }) {
               <span className="flex items-center gap-1"><Icon name="Flame" size={12} /> {u.streak}</span>
               <span className="flex items-center gap-1"><Icon name="Gem" size={12} /> {u.gems}</span>
               <span className="flex items-center gap-1"><Icon name="Trophy" size={12} /> {u.lessonsCompleted} уроков</span>
-              {subjectMeta && <span className="flex items-center gap-1"><Icon name={subjectMeta.icon} size={12} /> {subjectMeta.name}</span>}
               <span>обновлён {new Date(u.updatedAt).toLocaleString('ru-RU')}</span>
             </div>
-          </div>
+            {openSubjects.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                {openSubjects.map((s) => (
+                  <span
+                    key={s.id}
+                    className="flex items-center gap-1 text-[10.5px] font-bold px-2 py-1 rounded-full"
+                    style={{ background: `${s.color}18`, color: s.color }}
+                  >
+                    <Icon name={s.icon} size={11} /> {s.name}{s.id === u.subject ? ' (активный)' : ''}
+                  </span>
+                ))}
+              </div>
+            )}
+            {subjectMeta && openSubjects.length === 0 && (
+              <span className="flex items-center gap-1 text-[11.5px] mt-1" style={{ color: 'var(--ink-faint)' }}>
+                <Icon name={subjectMeta.icon} size={12} /> {subjectMeta.name}
+              </span>
+            )}
+          </button>
         )
       })}
+
+      {editingUser && (
+        <UserEditSheet
+          user={editingUser}
+          email={email}
+          password={password}
+          onClose={() => setEditingUser(null)}
+          onSaved={(profile) => {
+            setUsers((prev) => prev.map((u) => (u.telegramId === profile.telegramId ? { ...u, ...profile, lessonsCompleted: u.lessonsCompleted } : u)))
+            setEditingUser(null)
+          }}
+        />
+      )}
+    </div>
+  )
+}
+
+// Карточка редактирования одного ученика — открывается по клику на строку
+// в списке. Три вещи, которые менеджер может поменять: имя, доступ к
+// предметам (открыть/закрыть — влияет на то, какие предметы ученик видит
+// переключателем на дороге уроков) и уровень подписки
+function UserEditSheet({ user, email, password, onClose, onSaved }) {
+  const [name, setName] = useState(user.name || '')
+  const [subscription, setSubscription] = useState(user.subscription || 'free')
+  const [openSubjectIds, setOpenSubjectIds] = useState(user.selectedSubjects || [])
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+
+  const toggleSubject = (id) => {
+    setOpenSubjectIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
+  }
+
+  const save = async () => {
+    setSaving(true)
+    setError('')
+    try {
+      const res = await api.adminUpdateUser(email, password, user.telegramId, {
+        name,
+        subscription,
+        selectedSubjects: openSubjectIds,
+      })
+      onSaved(res.profile)
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
+      <div className="absolute inset-0" style={{ background: 'rgba(20,20,40,0.5)' }} onClick={onClose} />
+      <div
+        className="relative w-full sm:max-w-[400px] rounded-t-3xl sm:rounded-3xl p-5 max-h-[88vh] overflow-y-auto"
+        style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-pop)' }}
+      >
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="font-display text-[17px] font-bold">Редактировать ученика</h2>
+          <button onClick={onClose} className="w-8 h-8 rounded-full flex items-center justify-center" style={{ background: 'var(--surface-muted)' }}>
+            <Icon name="X" size={16} />
+          </button>
+        </div>
+
+        <p className="text-[11px] font-bold mb-1.5" style={{ color: 'var(--ink-faint)' }}>Имя</p>
+        <input
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          className="w-full px-3.5 py-2.5 rounded-xl border-2 text-[14px] font-semibold outline-none mb-4"
+          style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
+        />
+
+        <p className="text-[11px] font-bold mb-1.5" style={{ color: 'var(--ink-faint)' }}>Подписка</p>
+        <div className="flex gap-2 mb-4">
+          {['free', 'premium'].map((tier) => (
+            <button
+              key={tier}
+              onClick={() => setSubscription(tier)}
+              className="flex-1 py-2.5 rounded-xl font-bold text-[13px]"
+              style={{
+                background: subscription === tier ? 'var(--primary)' : 'var(--surface-muted)',
+                color: subscription === tier ? '#fff' : 'var(--ink-soft)',
+              }}
+            >
+              {SUBSCRIPTION_LABELS[tier]}
+            </button>
+          ))}
+        </div>
+
+        <p className="text-[11px] font-bold mb-1.5" style={{ color: 'var(--ink-faint)' }}>Доступ к предметам</p>
+        <p className="text-[11.5px] mb-2" style={{ color: 'var(--ink-faint)' }}>
+          Отмеченные предметы видны ученику на дороге уроков; прогресс по закрытому предмету не удаляется — его
+          можно открыть обратно в любой момент.
+        </p>
+        <div className="flex flex-col gap-1.5 mb-5">
+          {subjects.map((s) => {
+            const checked = openSubjectIds.includes(s.id)
+            return (
+              <button
+                key={s.id}
+                onClick={() => toggleSubject(s.id)}
+                className="flex items-center justify-between px-3.5 py-2.5 rounded-xl border-2"
+                style={{ borderColor: checked ? s.color : 'var(--border)', background: checked ? `${s.color}12` : 'var(--bg)' }}
+              >
+                <span className="flex items-center gap-2 font-semibold text-[13.5px]">
+                  <Icon name={s.icon} size={16} style={{ color: s.color }} /> {s.name}
+                </span>
+                <div
+                  className="w-5 h-5 rounded-md flex items-center justify-center"
+                  style={{ background: checked ? s.color : 'var(--surface-muted)' }}
+                >
+                  {checked && <Icon name="Check" size={13} style={{ color: '#fff' }} />}
+                </div>
+              </button>
+            )
+          })}
+        </div>
+
+        {error && <p className="text-[12.5px] font-semibold mb-3" style={{ color: 'var(--coral)' }}>{error}</p>}
+        <button
+          onClick={save}
+          disabled={saving}
+          className="w-full py-3 rounded-2xl font-bold text-white"
+          style={{ background: 'var(--primary)' }}
+        >
+          {saving ? 'Сохраняю…' : 'Сохранить'}
+        </button>
+      </div>
     </div>
   )
 }
@@ -171,12 +337,13 @@ function UsersTab({ email, password }) {
 function ContentTab({ email, password }) {
   const [subject, setSubject] = useState('physics')
   const [kind, setKind] = useState('course')
-  const [data, setData] = useState(null) // распарсенный документ — редактируется деревом
+  const [data, setData] = useState(null) // распарсенный документ — редактируется формой
   const [rawMode, setRawMode] = useState(false)
   const [rawText, setRawText] = useState('')
   const [loading, setLoading] = useState(false)
   const [status, setStatus] = useState(null) // null | 'loaded' | 'saved' | 'error'
   const [message, setMessage] = useState('')
+  const fileInputRef = useRef(null)
 
   const load = async (s, k) => {
     setLoading(true)
@@ -195,8 +362,8 @@ function ContentTab({ email, password }) {
     }
   }
 
-  // При переключении в режим "Сырой JSON" синхронизируем текст с деревом,
-  // и наоборот — при возврате из сырого JSON в дерево, парсим текст обратно
+  // При переключении в режим "Сырой JSON" синхронизируем текст с формой,
+  // и наоборот — при возврате из сырого JSON в форму парсим текст обратно
   const toggleRaw = () => {
     if (!rawMode) {
       setRawText(JSON.stringify(data, null, 2))
@@ -209,9 +376,32 @@ function ContentTab({ email, password }) {
         setStatus(null)
       } catch {
         setStatus('error')
-        setMessage('Это не корректный JSON — проверьте синтаксис (запятые, кавычки, скобки), прежде чем вернуться к дереву')
+        setMessage('Это не корректный JSON — проверьте синтаксис (запятые, кавычки, скобки), прежде чем вернуться к форме')
       }
     }
+  }
+
+  // Загрузка готового JSON-файла с компьютера — заменяет текущее
+  // содержимое (в обоих режимах — и в форме, и в сыром JSON), проверка на
+  // корректность синтаксиса та же, что и при сохранении
+  const handleFileUpload = (e) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result)
+        setData(parsed)
+        setRawText(JSON.stringify(parsed, null, 2))
+        setStatus('loaded')
+        setMessage('')
+      } catch {
+        setStatus('error')
+        setMessage('Файл не похож на корректный JSON')
+      }
+    }
+    reader.readAsText(file)
+    e.target.value = '' // чтобы можно было загрузить тот же файл повторно
   }
 
   const save = async () => {
@@ -239,13 +429,18 @@ function ContentTab({ email, password }) {
     }
   }
 
+  const Editor = CONTENT_EDITORS[kind]
+
   return (
     <div>
+      <input ref={fileInputRef} type="file" accept="application/json" onChange={handleFileUpload} className="hidden" />
+
       <div className="rounded-2xl p-3.5 mb-4 flex items-start gap-2.5" style={{ background: 'var(--surface-muted)' }}>
         <Icon name="Info" size={16} className="mt-0.5 shrink-0" style={{ color: 'var(--ink-soft)' }} />
         <p className="text-[12px]" style={{ color: 'var(--ink-soft)' }}>
-          Разделы ниже разворачиваются по клику. У каждого урока/карточки/заметки — кнопки «дублировать» и «удалить»,
-          внизу списка — «Добавить». Для точечной правки формул/JSON есть режим «Сырой JSON».
+          Разделы/темы/уроки разворачиваются по клику — у каждого есть кнопки «дублировать» и «удалить», внизу
+          списка — «Добавить». Можно также загрузить готовый файл JSON целиком или переключиться на его прямое
+          редактирование текстом.
         </p>
       </div>
 
@@ -268,14 +463,23 @@ function ContentTab({ email, password }) {
         </select>
       </div>
 
-      <button
-        onClick={() => load(subject, kind)}
-        disabled={loading}
-        className="w-full mb-3 py-2.5 rounded-xl font-bold text-[13px]"
-        style={{ background: 'var(--surface-muted)', color: 'var(--ink)' }}
-      >
-        {loading ? 'Загружаю…' : data ? 'Загрузить заново (отменит несохранённые правки)' : 'Загрузить'}
-      </button>
+      <div className="flex gap-2 mb-3">
+        <button
+          onClick={() => load(subject, kind)}
+          disabled={loading}
+          className="flex-1 py-2.5 rounded-xl font-bold text-[13px]"
+          style={{ background: 'var(--surface-muted)', color: 'var(--ink)' }}
+        >
+          {loading ? 'Загружаю…' : data ? 'Загрузить заново (отменит несохранённые правки)' : 'Загрузить из базы'}
+        </button>
+        <button
+          onClick={() => fileInputRef.current?.click()}
+          className="px-4 py-2.5 rounded-xl font-bold text-[13px] flex items-center gap-1.5"
+          style={{ background: 'var(--surface-muted)', color: 'var(--primary)' }}
+        >
+          <Icon name="FileCheck" size={14} /> JSON-файл
+        </button>
+      </div>
 
       {data !== null && (
         <>
@@ -288,7 +492,7 @@ function ContentTab({ email, password }) {
               className="text-[11.5px] font-bold px-2.5 py-1.5 rounded-lg"
               style={{ background: 'var(--surface-muted)', color: 'var(--primary)' }}
             >
-              {rawMode ? '← К дереву' : 'Сырой JSON'}
+              {rawMode ? '← К редактору' : 'Сырой JSON'}
             </button>
           </div>
 
@@ -302,7 +506,7 @@ function ContentTab({ email, password }) {
             />
           ) : (
             <div className="mb-3 max-h-[520px] overflow-y-auto pr-0.5">
-              <JsonTreeEditor value={data} onChange={setData} />
+              {Editor && <Editor data={data} onChange={setData} subject={subject} email={email} password={password} />}
             </div>
           )}
 
