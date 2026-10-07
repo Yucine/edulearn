@@ -13,6 +13,7 @@ import StatInfoModal from '../components/StatInfoModal'
 import { todayKey } from '../utils/dates'
 import { SUBSCRIPTION_LABELS } from '../utils/subscription'
 import { useSubscriptionTier } from '../utils/useSubscriptionTier'
+import subjects from '../data/subjects.json'
 
 const TABS = [
   { id: 'overview', label: 'Обзор' },
@@ -20,33 +21,6 @@ const TABS = [
   { id: 'subscription', label: 'Подписка' },
 ]
 
-const TIERS = [
-  {
-    id: 'free',
-    name: 'Бесплатная',
-    price: '0 ₽',
-    features: [
-      'Весь курс и все типы заданий',
-      '5 единиц энергии с восстановлением',
-      'Теория и конспекты недоступны',
-      'Вместо рекламы — просьба поддержать проект',
-    ],
-    accent: 'var(--ink-soft)',
-  },
-  {
-    id: 'fan',
-    name: 'Фанат',
-    price: 'По поддержке проекта',
-    features: [
-      'Весь функционал приложения',
-      'Бесконечная энергия',
-      'Все конспекты и теория',
-      'Без рекламных экранов',
-    ],
-    accent: 'var(--primary)',
-    highlighted: true,
-  },
-]
 
 export default function Profile() {
   const user = useAppStore((s) => s.user)
@@ -377,62 +351,54 @@ function ShopTab({ user }) {
 function SubscriptionTab({ user }) {
   const activeTier = useSubscriptionTier(user, user.subject)
   const entry = user.subjectSubscriptions?.[user.subject]
-  const donationUrl = import.meta.env.VITE_DONATION_URL || ''
+  const donationUrl = import.meta.env.VITE_DONATION_URL || 'https://www.patreon.com/'
+  const subjectName = subjects.find((s) => s.id === user.subject)?.name || user.subject || 'текущий предмет'
 
   return (
-    <div className="px-4 flex flex-col gap-3">
-      <div className="rounded-2xl p-3.5" style={{ background: 'var(--surface-muted)' }}>
-        <p className="font-bold text-[13.5px] mb-1">Подписка по предмету</p>
-        <p className="text-[12px]" style={{ color: 'var(--ink-soft)' }}>
-          {subjects.find((s) => s.id === user.subject)?.name || user.subject || 'Текущий предмет'}: <b>{SUBSCRIPTION_LABELS[activeTier]}</b>
-          {entry?.expiresAt ? ` до ${entry.expiresAt.split('-').reverse().join('.')}` : ''}
+    <div className="px-4 pb-6">
+      <div
+        className="rounded-[28px] p-6 text-center overflow-hidden relative"
+        style={{
+          background: 'linear-gradient(145deg, #EEF0FF 0%, #F7F4FF 55%, var(--surface) 100%)',
+          boxShadow: 'var(--shadow-card)',
+        }}
+      >
+        <div className="w-20 h-20 mx-auto mb-4 rounded-3xl flex items-end justify-center overflow-hidden" style={{ background: 'rgba(79,93,255,0.08)' }}>
+          <Icon name="HeartHandshake" size={36} style={{ color: 'var(--primary)' }} />
+        </div>
+        <p className="font-display text-[22px] font-bold mb-2">EduQuest работает бесплатно</p>
+        <p className="text-[13.5px] leading-relaxed max-w-[320px] mx-auto mb-5" style={{ color: 'var(--ink-soft)' }}>
+          Все основные возможности приложения доступны бесплатно. Если EduQuest помогает тебе учиться,
+          мы будем очень рады поддержке проекта — она помогает нам создавать новые уроки, задания и материалы.
+        </p>
+
+        <a
+          href={donationUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="w-full max-w-[320px] mx-auto py-3.5 rounded-2xl font-bold text-[14px] text-white flex items-center justify-center gap-2"
+          style={{ background: 'var(--primary)', boxShadow: 'var(--shadow-pop)' }}
+        >
+          <Icon name="Heart" size={17} />
+          Поддержать на Patreon
+          <Icon name="ExternalLink" size={15} />
+        </a>
+
+        <p className="text-[11px] mt-3" style={{ color: 'var(--ink-faint)' }}>
+          Сейчас выбран предмет: {subjectName}
         </p>
       </div>
 
-      {TIERS.map((tier) => {
-        const active = activeTier === tier.id
-        return (
-          <div
-            key={tier.id}
-            className="rounded-2xl p-4 relative overflow-hidden"
-            style={{
-              background: 'var(--surface)',
-              border: tier.highlighted ? `2px solid ${tier.accent}` : '2px solid var(--border)',
-              boxShadow: tier.highlighted ? 'var(--shadow-pop)' : 'var(--shadow-card)',
-            }}
-          >
-            {tier.highlighted && (
-              <span className="absolute top-3 right-3 text-[10px] font-bold px-2 py-0.5 rounded-full text-white" style={{ background: tier.accent }}>
-                Для поддержки проекта
-              </span>
-            )}
-            <p className="font-display font-bold text-[17px]" style={{ color: tier.accent }}>{tier.name}</p>
-            <p className="font-mono-num font-bold text-[18px] mb-3">{tier.price}</p>
-            <ul className="flex flex-col gap-1.5 mb-4">
-              {tier.features.map((f) => (
-                <li key={f} className="flex items-start gap-2 text-[12.5px]" style={{ color: 'var(--ink-soft)' }}>
-                  <Icon name="Check" size={14} style={{ color: 'var(--mint)' }} className="mt-0.5 shrink-0" />
-                  {f}
-                </li>
-              ))}
-            </ul>
-            {tier.id === 'fan' && donationUrl && (
-              <a
-                href={donationUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="block w-full py-2.5 rounded-xl font-bold text-[13.5px] text-center text-white"
-                style={{ background: tier.accent }}
-              >
-                Поддержать проект
-              </a>
-            )}
-            {active && (
-              <p className="mt-2 text-center text-[11.5px] font-semibold" style={{ color: 'var(--ink-faint)' }}>Текущий доступ</p>
-            )}
-          </div>
-        )
-      })}
+      <div className="rounded-2xl p-4 mt-3" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}>
+        <div className="flex items-center gap-2 mb-1.5">
+          <Icon name="Sparkles" size={17} style={{ color: 'var(--primary)' }} />
+          <p className="font-bold text-[14px]">Режим «Фанат»</p>
+        </div>
+        <p className="text-[12.5px] leading-relaxed" style={{ color: 'var(--ink-soft)' }}>
+          Для поддержавших проект доступны бесконечная энергия и теория с конспектами по предмету.
+          {activeTier === 'fan' && entry?.expiresAt ? ` Доступ действует до ${entry.expiresAt.split('-').reverse().join('.')}.` : ''}
+        </p>
+      </div>
     </div>
   )
 }

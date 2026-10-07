@@ -67,7 +67,7 @@ export default function LessonPreviewSheet({ lesson, status, reason, accuracy, o
             >
               <Icon name="Lock" size={18} className="shrink-0" />
               {reason === 'accuracy'
-                ? 'Пройди каждый урок раздела с точностью от 80%'
+                ? 'Пройди все уроки этой темы с точностью от 80%'
                 : 'Заверши предыдущий урок'}
             </div>
           )}

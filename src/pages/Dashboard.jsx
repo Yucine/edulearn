@@ -8,6 +8,7 @@ import LessonPath from '../components/LessonPath'
 import LessonPreviewSheet from '../components/LessonPreviewSheet'
 import SubjectOnboardingModal from '../components/SubjectOnboardingModal'
 import AddSubjectPicker from '../components/AddSubjectPicker'
+import subjects from '../data/subjects.json'
 
 export default function Dashboard() {
   const user = useAppStore((s) => s.user)
@@ -26,6 +27,7 @@ export default function Dashboard() {
   }, [user.subject])
 
   const course = getCourseStructure(user.subject)
+  const hasMoreSubjects = subjects.some((s) => !user.onboardedSubjects.includes(s.id))
 
   return (
     <div>
@@ -76,6 +78,8 @@ export default function Dashboard() {
         onLessonClick={(lesson, status, reason) => setSelected({ lesson, status, reason })}
         subjectId={user.subject}
         user={user}
+        onAddSubject={() => setShowPicker(true)}
+        showAddSubject={hasMoreSubjects}
       />
 
       {selected && (

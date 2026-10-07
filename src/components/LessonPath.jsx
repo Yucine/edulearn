@@ -7,10 +7,10 @@ import { buildSmoothPath, computeNodeOffset, computeContinuousOffset, isExtremum
 
 const NODE_SPACING = 122
 const SECTION_HEADER_HEIGHT = 64
-const BADGE_SIZE = 58
+const BADGE_SIZE = 76
 const CURVE_SAMPLE_STEP = 6 // px — шаг дискретизации самой линии дороги, для гладкости
 
-export default function LessonPath({ course, completedLessons, onLessonClick, user }) {
+export default function LessonPath({ course, completedLessons, onLessonClick, user, onAddSubject, showAddSubject = true }) {
   const containerRef = useRef(null)
   const [centerX, setCenterX] = useState(190)
 
@@ -127,8 +127,11 @@ export default function LessonPath({ course, completedLessons, onLessonClick, us
   const svgPoints = layout.curvePoints.map((p) => ({ x: centerX + p.x, y: p.y }))
   const pathD = buildSmoothPath(svgPoints)
 
+  const courseCompleted = layout.nodes.length > 0 && layout.nodes.every((n) => completedLessons.includes(n.lesson.id))
+  const containerHeight = layout.totalHeight + (courseCompleted && onAddSubject && showAddSubject ? 112 : 0)
+
   return (
-    <div ref={containerRef} className="relative px-4 pt-2" style={{ height: layout.totalHeight }}>
+    <div ref={containerRef} className="relative px-4 pt-2" style={{ height: containerHeight }}>
       <svg
         className="absolute left-0 top-0 pointer-events-none"
         width="100%"
@@ -162,32 +165,55 @@ export default function LessonPath({ course, completedLessons, onLessonClick, us
         // нет ни одного урока (ни один узел дороги не заходит дальше амплитуды)
         const side = n.x >= 0 ? -1 : 1
         const badgeGap = 16
-        const badgeCenterOffset = PATH_AMPLITUDE + BADGE_SIZE / 2 + badgeGap
+        const badgeCenterOffset = Math.min(104, PATH_AMPLITUDE + BADGE_SIZE / 2 + badgeGap)
         return (
           <div key={n.lesson.id} className="relative" style={{ position: 'absolute', top: n.y, left: 0, right: 0 }}>
             {n.showBadge && (
               <div
-                className="absolute rounded-full flex items-center justify-center overflow-hidden"
+                className="absolute flex items-center justify-center pointer-events-none"
                 style={{
                   left: `calc(50% + ${side * (badgeCenterOffset + 8)}px)`,
                   transform: 'translateX(-50%)',
                   top: 32 - BADGE_SIZE / 2 - 12,
-                  width: BADGE_SIZE + 24,
-                  height: BADGE_SIZE + 24,
-                  background: 'var(--surface)',
-                  boxShadow: 'var(--shadow-pop)',
-                  border: '3px solid var(--surface)',
+                  width: BADGE_SIZE,
+                  height: BADGE_SIZE,
                   zIndex: 2,
                 }}
                 title={n.badgeTitle}
               >
-                <Mascot pose={layout.sectionHeaders.find((h) => h.id === n.lesson.sectionId)?.mascotPose || 'thinking'} size={76} alt={n.badgeTitle ? `Квант — ${n.badgeTitle}` : 'Квант'} />
+                <Mascot pose={layout.sectionHeaders.find((h) => h.id === n.lesson.sectionId)?.mascotPose || 'thinking'} size={BADGE_SIZE} alt={n.badgeTitle ? `Квант — ${n.badgeTitle}` : 'Квант'} />
               </div>
             )}
             <LessonNode lesson={n.lesson} status={n.status} offsetX={n.x} index={i} onClick={onLessonClick} accuracy={user.lessonAccuracy[n.lesson.id] ?? 100} reason={n.reason} />
           </div>
         )
       })}
+
+      {onAddSubject && showAddSubject && courseCompleted && (
+        <div
+          className="absolute left-4 right-4 flex justify-center"
+          style={{ top: layout.totalHeight - 10 }}
+        >
+          <button
+            onClick={onAddSubject}
+            className="w-full max-w-[360px] rounded-3xl px-5 py-4 flex items-center gap-3 text-left border-2"
+            style={{
+              background: 'var(--surface)',
+              borderColor: 'var(--primary)',
+              boxShadow: 'var(--shadow-card)',
+            }}
+          >
+            <div className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" style={{ background: 'rgba(79,93,255,0.10)' }}>
+              <Icon name="PlusCircle" size={23} style={{ color: 'var(--primary)' }} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="font-display font-bold text-[14.5px]">Готов двигаться дальше?</p>
+              <p className="text-[12px] mt-0.5" style={{ color: 'var(--ink-soft)' }}>Выбери ещё один предмет и начни новый путь.</p>
+            </div>
+            <Icon name="ChevronRight" size={19} style={{ color: 'var(--primary)' }} className="shrink-0" />
+          </button>
+        </div>
+      )}
     </div>
   )
 }

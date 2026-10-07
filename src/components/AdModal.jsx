@@ -4,7 +4,7 @@ import { useAppStore } from '../store/useAppStore'
 import Icon from './Icon'
 import Mascot from './Mascot'
 
-const DONATION_URL = import.meta.env.VITE_DONATION_URL || ''
+const DONATION_URL = import.meta.env.VITE_DONATION_URL || 'https://www.patreon.com/'
 const SOCIAL_URL = import.meta.env.VITE_SOCIAL_URL || ''
 
 // Вместо рекламы показываем поддержку проекта. После подтверждения доната
