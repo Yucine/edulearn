@@ -72,27 +72,6 @@ export default function LessonPreviewSheet({ lesson, status, reason, accuracy, o
             </div>
           )}
 
-          {status === 'subscription-locked' && (
-            <>
-              <div
-                className="w-full rounded-2xl p-3.5 mb-3 flex items-center gap-2.5"
-                style={{ background: 'rgba(255,176,32,0.12)' }}
-              >
-                <Icon name="Crown" size={20} style={{ color: '#FF7A45' }} />
-                <p className="text-[12.5px]" style={{ color: 'var(--ink)' }}>
-                  Этот урок доступен на тарифе «Продвинутый» или «Профи»
-                </p>
-              </div>
-              <button
-                onClick={() => navigate('/profile', { state: { openSubscription: true } })}
-                className="w-full rounded-2xl py-3.5 text-center font-bold text-white"
-                style={{ background: 'linear-gradient(135deg, #FFB020, #FF7A45)', boxShadow: 'var(--shadow-pop)' }}
-              >
-                Посмотреть тарифы
-              </button>
-            </>
-          )}
-
           {(status === 'current' || status === 'available') && (
             <button
               onClick={() => navigate(`/lesson/${lesson.id}`)}

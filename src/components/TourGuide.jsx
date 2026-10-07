@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
+import Mascot from './Mascot'
 import { useAppStore } from '../store/useAppStore'
+import { useSubscriptionTier } from '../utils/useSubscriptionTier'
 import { getTabLockInfo } from '../utils/featureUnlocks'
 
 // Гид-кот подсказывает СЛЕДУЮЩИЙ шаг, исходя из реального прогресса
@@ -49,7 +51,7 @@ function computeStep(user) {
     }
     return {
       key: 'pick-cat',
-      text: 'Выбери котика 🐱 и купи его за 0 кристаллов — это твоя первая покупка в магазине!',
+      text: 'Выбери котика и купи его за 0 кристаллов — это твоя первая покупка в магазине!',
       targetSelector: '[data-tour-target="avatar-cat"]',
       visitOnRoute: null, // засчитывается, когда выбрана именно аватарка-котик
     }
@@ -105,6 +107,7 @@ export default function TourGuide() {
   const navigate = useNavigate()
   const user = useAppStore((s) => s.user)
   const markTourVisited = useAppStore((s) => s.markTourVisited)
+  const activeSubjectTier = useSubscriptionTier(user, user.subject)
   const activeGameSession = useAppStore((s) => s.activeGameSession)
   const [rect, setRect] = useState(null)
   const rafRef = useRef(null)
@@ -158,7 +161,7 @@ export default function TourGuide() {
   useEffect(() => {
     if (step || user.tourVisited.subscriptionPrompted) return
     markTourVisited('subscriptionPrompted')
-    if (user.subscription === 'free') {
+    if (activeSubjectTier === 'free') {
       navigate('/profile', { state: { openSubscription: true } })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -220,10 +223,10 @@ export default function TourGuide() {
             style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-pop)', border: '2px solid var(--secondary)' }}
           >
             <div
-              className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 text-[24px]"
-              style={{ background: 'linear-gradient(135deg, var(--secondary), var(--primary))' }}
+              className="w-14 h-14 rounded-2xl flex items-end justify-center shrink-0 overflow-hidden"
+              style={{ background: 'linear-gradient(135deg, #EEF0FF, #F7F4FF)' }}
             >
-              🐱
+              <Mascot pose={step.key === 'pick-match' ? 'idea' : 'thinking'} size={64} />
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-[10.5px] font-bold mb-0.5" style={{ color: 'var(--secondary)' }}>Квант</p>

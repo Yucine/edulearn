@@ -46,8 +46,6 @@ export default function LessonNode({ lesson, status, offsetX, index, onClick, ac
           background:
             status === 'locked'
               ? 'var(--surface-muted)'
-              : status === 'subscription-locked'
-              ? 'linear-gradient(135deg, #FFB020, #FF7A45)'
               : status === 'done'
               ? accuracyGradient(accuracy)
               : `linear-gradient(135deg, ${meta.color}, var(--secondary))`,
@@ -56,7 +54,7 @@ export default function LessonNode({ lesson, status, offsetX, index, onClick, ac
         }}
       >
         <Icon
-          name={status === 'locked' ? 'Lock' : status === 'subscription-locked' ? 'Crown' : status === 'done' ? 'Check' : meta.icon}
+          name={status === 'locked' ? 'Lock' : status === 'done' ? 'Check' : meta.icon}
           size={isFinal ? 30 : 24}
           style={{ color: status === 'locked' ? 'var(--ink-faint)' : '#fff' }}
           strokeWidth={2.6}

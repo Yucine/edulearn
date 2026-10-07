@@ -1,4 +1,5 @@
 import shopData from '../data/shop.json'
+import Icon from './Icon'
 
 // Рамка аватара меняет цвет в зависимости от текущего стрика —
 // простая, но наглядная механика прогрессии статуса
@@ -27,9 +28,9 @@ export default function AvatarBadge({ avatarId, streak, size = 56 }) {
     >
       <div
         className="rounded-full flex items-center justify-center w-full h-full"
-        style={{ background: 'var(--surface)', fontSize: size * 0.5 }}
+        style={{ background: 'var(--surface)',  }}
       >
-        {avatar.emoji}
+        <Icon name={avatar.icon || 'User'} size={Math.round(size * 0.5)} style={{ color: 'var(--primary)' }} />
       </div>
     </div>
   )

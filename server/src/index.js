@@ -11,11 +11,11 @@ const PORT = process.env.PORT || 3001
 app.listen(PORT, () => {
   console.log(`EduQuest backend слушает порт ${PORT}`)
   if (!process.env.TELEGRAM_BOT_TOKEN) {
-    console.warn('⚠️  TELEGRAM_BOT_TOKEN не задан — initData не будет проверяться (годится только для локальной разработки, см. .env.example)')
+    console.warn('TELEGRAM_BOT_TOKEN не задан — initData не будет проверяться (годится только для локальной разработки, см. .env.example)')
   }
   if (process.env.TURSO_DATABASE_URL) {
-    console.log('🗄️  База данных: Turso (облачная)')
+    console.log('База данных: Turso (облачная)')
   } else {
-    console.log('🗄️  База данных: локальный файл (server/data/eduquest.db)')
+    console.log('База данных: локальный файл (server/data/eduquest.db)')
   }
 })

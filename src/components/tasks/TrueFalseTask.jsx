@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { motion } from 'framer-motion'
 import Icon from '../Icon'
 import Formula from '../Formula'
+import TaskImage from './TaskImage'
 
 export default function TrueFalseTask({ task, hintLevel, onAnswer, hideFeedback = false }) {
   const [picked, setPicked] = useState(null)
@@ -18,14 +19,16 @@ export default function TrueFalseTask({ task, hintLevel, onAnswer, hideFeedback 
         {task.question}
       </p>
 
+      <TaskImage task={task} />
+
       {hintLevel >= 1 && (
         <div className="flex items-start gap-2 mt-3 mb-2 p-3 rounded-xl" style={{ background: 'rgba(255,176,32,0.12)' }}>
           <Icon name="Lightbulb" size={16} style={{ color: 'var(--amber)' }} className="mt-0.5 shrink-0" />
           <p className="text-[13px]" style={{ color: 'var(--ink-soft)' }}>{task.hint}</p>
         </div>
       )}
-      {hintLevel >= 2 && (task.latex || task.formula) && (
-        <div className="mb-2 p-3 rounded-xl text-center" style={{ background: 'var(--surface-muted)' }}>
+      {(task.latex || task.formula) && (
+        <div className="mb-3 p-3 rounded-xl text-center" style={{ background: 'var(--surface-muted)' }}>
           <Formula latex={task.latex} fallback={task.formula} color="var(--primary)" />
         </div>
       )}

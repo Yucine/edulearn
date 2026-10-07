@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { motion } from 'framer-motion'
 import Icon from './Icon'
+import Mascot from './Mascot'
 
 export default function AchievementOverlay({ achievement, onDone }) {
   // Автоматически закрывается через 10 секунд, даже если не нажать кнопку
@@ -37,13 +38,13 @@ export default function AchievementOverlay({ achievement, onDone }) {
       ))}
 
       <motion.div
-        initial={{ scale: 0.3, rotate: -20 }}
-        animate={{ scale: [0.3, 1.2, 1], rotate: 0 }}
+        initial={{ scale: 0.3, rotate: -10 }}
+        animate={{ scale: [0.3, 1.12, 1], rotate: 0 }}
         transition={{ duration: 0.6, ease: 'easeOut' }}
-        className="w-24 h-24 rounded-full flex items-center justify-center"
+        className="w-32 h-32 rounded-[30px] flex items-end justify-center overflow-hidden"
         style={{ background: 'rgba(255,255,255,0.2)', border: '3px solid rgba(255,255,255,0.5)' }}
       >
-        <Icon name={achievement.icon} size={48} style={{ color: '#fff' }} />
+        <Mascot pose="excited" size={140} />
       </motion.div>
 
       <motion.p

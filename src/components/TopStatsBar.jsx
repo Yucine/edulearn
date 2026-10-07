@@ -4,6 +4,7 @@ import Icon from './Icon'
 import AvatarBadge from './AvatarBadge'
 import StatInfoModal from './StatInfoModal'
 import { todayKey } from '../utils/dates'
+import { useSubscriptionTier } from '../utils/useSubscriptionTier'
 
 const STAT_INFO = {
   points: {
@@ -28,6 +29,7 @@ const STAT_INFO = {
 export default function TopStatsBar({ user }) {
   const navigate = useNavigate()
   const extendedToday = user.lastActiveDate === todayKey()
+  const isFan = useSubscriptionTier(user, user.subject) === 'fan'
   const [activeInfo, setActiveInfo] = useState(null)
 
   const openInfo = (e, base) => {
@@ -52,12 +54,12 @@ export default function TopStatsBar({ user }) {
 
       <div className="flex items-center gap-1.5">
         {/* Энергия вместо очков — только на бесплатном тарифе */}
-        {user.subscription === 'free' ? (
+        {!isFan ? (
           <button
             onClick={(e) => openInfo(e, {
               icon: 'Zap', color: 'var(--amber)', bg: 'rgba(255,176,32,0.12)',
               title: 'Энергия',
-              description: `Тратится по 1 на урок, максимум ${5}. Восстанавливается со временем. На Премиум — безграничная.`,
+              description: `Тратится по 1 на урок, максимум ${5}. Восстанавливается со временем. На тарифе «Фанат» энергия бесконечная.`,
             })}
             className="flex items-center gap-1 px-2 py-1.5 rounded-full"
             style={{ background: user.energy > 0 ? 'rgba(255,176,32,0.13)' : 'rgba(255,90,110,0.13)' }}

@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import LessonNode from './LessonNode'
+import Mascot from './Mascot'
+import Icon from './Icon'
 import { buildSmoothPath, computeNodeOffset, computeContinuousOffset, isExtremum, PATH_AMPLITUDE } from '../utils/path'
-import { isLessonAllowedBySubscription } from '../utils/subscription'
 
 const NODE_SPACING = 122
 const SECTION_HEADER_HEIGHT = 64
 const BADGE_SIZE = 58
 const CURVE_SAMPLE_STEP = 6 // px — шаг дискретизации самой линии дороги, для гладкости
 
-export default function LessonPath({ course, completedLessons, onLessonClick, subjectId, user }) {
+export default function LessonPath({ course, completedLessons, onLessonClick, user }) {
   const containerRef = useRef(null)
   const [centerX, setCenterX] = useState(190)
 
@@ -27,13 +28,14 @@ export default function LessonPath({ course, completedLessons, onLessonClick, su
 
   const layout = useMemo(() => {
     const nodes = []
-    const sectionHeaders = [] // { title, emoji, y }
+    const sectionHeaders = [] // { title, icon, y, mascotPose }
     const curvePoints = [] // плотные точки для гладкой линии дороги
     let y = 20
 
     course.sections.forEach((section, sectionIdx) => {
       if (section.topics.length === 0) return
-      sectionHeaders.push({ id: section.id, title: section.title, emoji: section.emoji, y })
+      const mascotPoses = ['idea', 'confident', 'thinking', 'happy', 'excited', 'mouse', 'chasing']
+      sectionHeaders.push({ id: section.id, title: section.title, icon: section.icon, y, mascotPose: mascotPoses[sectionIdx % mascotPoses.length] })
       y += SECTION_HEADER_HEIGHT
 
       // Длина раздела нужна заранее — от неё зависит частота волны (см. path.js),
@@ -65,11 +67,11 @@ export default function LessonPath({ course, completedLessons, onLessonClick, su
           if (showBadge) badgeAssignedForSection = true
 
           nodes.push({
-            lesson: { ...lesson, sectionId: section.id, topicId: topic.id, topicEmoji: topic.emoji, topicTitle: topic.title },
+            lesson: { ...lesson, sectionId: section.id, topicId: topic.id, topicIcon: topic.icon, topicTitle: topic.title },
             x: offsetX,
             y,
             showBadge,
-            badgeEmoji: section.emoji,
+            badgeIcon: section.icon,
             badgeTitle: section.title,
             isFirstInSection: localCursor === 0,
             nonFinalLessonIds: topicNonFinalLessonIds,
@@ -92,7 +94,7 @@ export default function LessonPath({ course, completedLessons, onLessonClick, su
   }, [course])
 
   // Статусы: done / locked (жди прохождения предыдущего урока ЭТОГО раздела) /
-  // subscription-locked / current (первый доступный урок — с пульсацией) /
+  // current (первый доступный урок — с пульсацией) /
   // available (тоже доступен, но не "главный" следующий). Первый урок КАЖДОГО
   // раздела всегда доступен — можно начать с любого раздела, не завершив
   // предыдущий. А вот ВНУТРИ раздела уроки (и темы) идут строго по порядку
@@ -113,15 +115,6 @@ export default function LessonPath({ course, completedLessons, onLessonClick, su
     if (n.lesson.type === 'final') {
       const allGoodEnough = n.nonFinalLessonIds.every((id) => (user.lessonAccuracy[id] || 0) >= 80)
       if (!allGoodEnough) return { ...n, status: 'locked', reason: 'accuracy' }
-    }
-
-    // На бесплатном тарифе уроки больше НЕ ограничиваются подпиской —
-    // единственное ограничение бесплатного тарифа на прохождение уроков —
-    // энергия (см. spendEnergy в сторе). isLessonAllowedBySubscription
-    // сейчас всегда true — оставлено как точка расширения, если в будущем
-    // понадобится другая логика
-    if (!isLessonAllowedBySubscription(n.lesson, subjectId, user)) {
-      return { ...n, status: 'subscription-locked' }
     }
 
     if (!currentAssigned) {
@@ -158,7 +151,7 @@ export default function LessonPath({ course, completedLessons, onLessonClick, su
             className="px-4 py-2 rounded-full font-display font-bold text-[13px] flex items-center gap-1.5"
             style={{ background: 'var(--surface)', color: 'var(--primary)', boxShadow: 'var(--shadow-card)' }}
           >
-            <span>{h.emoji}</span> {h.title}
+            <Icon name={h.icon || 'BookOpen'} size={15} /> {h.title}
           </motion.div>
         </div>
       ))}
@@ -176,20 +169,19 @@ export default function LessonPath({ course, completedLessons, onLessonClick, su
               <div
                 className="absolute rounded-full flex items-center justify-center overflow-hidden"
                 style={{
-                  left: `calc(50% + ${side * badgeCenterOffset}px)`,
+                  left: `calc(50% + ${side * (badgeCenterOffset + 8)}px)`,
                   transform: 'translateX(-50%)',
-                  top: 32 - BADGE_SIZE / 2,
-                  width: BADGE_SIZE,
-                  height: BADGE_SIZE,
+                  top: 32 - BADGE_SIZE / 2 - 12,
+                  width: BADGE_SIZE + 24,
+                  height: BADGE_SIZE + 24,
                   background: 'var(--surface)',
-                  boxShadow: 'var(--shadow-card)',
+                  boxShadow: 'var(--shadow-pop)',
                   border: '3px solid var(--surface)',
-                  fontSize: 28,
                   zIndex: 2,
                 }}
                 title={n.badgeTitle}
               >
-                {n.badgeEmoji}
+                <Mascot pose={layout.sectionHeaders.find((h) => h.id === n.lesson.sectionId)?.mascotPose || 'thinking'} size={76} alt={n.badgeTitle ? `Квант — ${n.badgeTitle}` : 'Квант'} />
               </div>
             )}
             <LessonNode lesson={n.lesson} status={n.status} offsetX={n.x} index={i} onClick={onLessonClick} accuracy={user.lessonAccuracy[n.lesson.id] ?? 100} reason={n.reason} />

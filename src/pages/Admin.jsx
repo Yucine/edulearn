@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../utils/api'
-import { SUBSCRIPTION_LABELS } from '../utils/subscription'
+import { SUBSCRIPTION_LABELS, SUBSCRIPTION_TIERS, getSubscriptionForSubject } from '../utils/subscription'
 import subjects from '../data/subjects.json'
 import Icon from '../components/Icon'
 import CourseEditor from '../components/admin/CourseEditor'
@@ -170,7 +170,11 @@ function UsersTab({ email, password }) {
             <div className="flex items-center justify-between mb-1.5">
               <p className="font-bold text-[14px]">{u.name || 'Ученик'}</p>
               <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full" style={{ background: 'var(--surface-muted)', color: 'var(--ink-soft)' }}>
-                {SUBSCRIPTION_LABELS[u.subscription] || u.subscription || 'бесплатная'}
+                {(() => {
+                  const tier = getSubscriptionForSubject(u, u.subject)
+                  const expiresAt = u.subjectSubscriptions?.[u.subject]?.expiresAt
+                  return `${SUBSCRIPTION_LABELS[tier]}${tier === 'fan' && expiresAt ? ` до ${expiresAt.split('-').reverse().join('.')}` : ''}`
+                })()}
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px]" style={{ color: 'var(--ink-faint)' }}>
@@ -225,13 +229,23 @@ function UsersTab({ email, password }) {
 // переключателем на дороге уроков) и уровень подписки
 function UserEditSheet({ user, email, password, onClose, onSaved }) {
   const [name, setName] = useState(user.name || '')
-  const [subscription, setSubscription] = useState(user.subscription || 'free')
   const [openSubjectIds, setOpenSubjectIds] = useState(user.selectedSubjects || [])
+  const [subjectSubscriptions, setSubjectSubscriptions] = useState(() => ({ ...(user.subjectSubscriptions || {}) }))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
   const toggleSubject = (id) => {
-    setOpenSubjectIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
+    setOpenSubjectIds((prev) => {
+      const opening = !prev.includes(id)
+      if (opening && !subjectSubscriptions[id]) {
+        setSubjectSubscriptions((current) => ({ ...current, [id]: { tier: 'free' } }))
+      }
+      return opening ? [...prev, id] : prev.filter((x) => x !== id)
+    })
+  }
+
+  const updateSubjectSubscription = (id, patch) => {
+    setSubjectSubscriptions((prev) => ({ ...prev, [id]: { ...(prev[id] || { tier: 'free' }), ...patch } }))
   }
 
   const save = async () => {
@@ -240,8 +254,8 @@ function UserEditSheet({ user, email, password, onClose, onSaved }) {
     try {
       const res = await api.adminUpdateUser(email, password, user.telegramId, {
         name,
-        subscription,
         selectedSubjects: openSubjectIds,
+        subjectSubscriptions: Object.fromEntries(openSubjectIds.map((id) => [id, subjectSubscriptions[id] || { tier: 'free' }])),
       })
       onSaved(res.profile)
     } catch (e) {
@@ -275,21 +289,7 @@ function UserEditSheet({ user, email, password, onClose, onSaved }) {
         />
 
         <p className="text-[11px] font-bold mb-1.5" style={{ color: 'var(--ink-faint)' }}>Подписка</p>
-        <div className="flex gap-2 mb-4">
-          {['free', 'premium'].map((tier) => (
-            <button
-              key={tier}
-              onClick={() => setSubscription(tier)}
-              className="flex-1 py-2.5 rounded-xl font-bold text-[13px]"
-              style={{
-                background: subscription === tier ? 'var(--primary)' : 'var(--surface-muted)',
-                color: subscription === tier ? '#fff' : 'var(--ink-soft)',
-              }}
-            >
-              {SUBSCRIPTION_LABELS[tier]}
-            </button>
-          ))}
-        </div>
+        <p className="text-[11.5px] mb-4" style={{ color: 'var(--ink-faint)' }}>Тариф назначается отдельно для каждого открытого предмета и может иметь срок окончания.</p>
 
         <p className="text-[11px] font-bold mb-1.5" style={{ color: 'var(--ink-faint)' }}>Доступ к предметам</p>
         <p className="text-[11.5px] mb-2" style={{ color: 'var(--ink-faint)' }}>
@@ -299,23 +299,41 @@ function UserEditSheet({ user, email, password, onClose, onSaved }) {
         <div className="flex flex-col gap-1.5 mb-5">
           {subjects.map((s) => {
             const checked = openSubjectIds.includes(s.id)
+            const sub = subjectSubscriptions[s.id] || { tier: 'free' }
             return (
-              <button
-                key={s.id}
-                onClick={() => toggleSubject(s.id)}
-                className="flex items-center justify-between px-3.5 py-2.5 rounded-xl border-2"
-                style={{ borderColor: checked ? s.color : 'var(--border)', background: checked ? `${s.color}12` : 'var(--bg)' }}
-              >
-                <span className="flex items-center gap-2 font-semibold text-[13.5px]">
-                  <Icon name={s.icon} size={16} style={{ color: s.color }} /> {s.name}
-                </span>
-                <div
-                  className="w-5 h-5 rounded-md flex items-center justify-center"
-                  style={{ background: checked ? s.color : 'var(--surface-muted)' }}
+              <div key={s.id} className="rounded-xl border-2 p-3" style={{ borderColor: checked ? s.color : 'var(--border)', background: checked ? `${s.color}12` : 'var(--bg)' }}>
+                <button
+                  onClick={() => toggleSubject(s.id)}
+                  className="w-full flex items-center justify-between text-left"
                 >
-                  {checked && <Icon name="Check" size={13} style={{ color: '#fff' }} />}
-                </div>
-              </button>
+                  <span className="flex items-center gap-2 font-semibold text-[13.5px]">
+                    <Icon name={s.icon} size={16} style={{ color: s.color }} /> {s.name}
+                  </span>
+                  <div className="w-5 h-5 rounded-md flex items-center justify-center" style={{ background: checked ? s.color : 'var(--surface-muted)' }}>
+                    {checked && <Icon name="Check" size={13} style={{ color: '#fff' }} />}
+                  </div>
+                </button>
+                {checked && (
+                  <div className="mt-2.5 grid grid-cols-2 gap-2">
+                    <select
+                      value={sub.tier || 'free'}
+                      onChange={(e) => updateSubjectSubscription(s.id, { tier: e.target.value, ...(e.target.value === 'free' ? { expiresAt: undefined } : {}) })}
+                      className="px-2.5 py-2 rounded-lg border text-[12px] font-semibold"
+                      style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                    >
+                      {SUBSCRIPTION_TIERS.map((tier) => <option key={tier} value={tier}>{SUBSCRIPTION_LABELS[tier]}</option>)}
+                    </select>
+                    <input
+                      type="date"
+                      value={sub.expiresAt || ''}
+                      disabled={sub.tier !== 'fan'}
+                      onChange={(e) => updateSubjectSubscription(s.id, { expiresAt: e.target.value })}
+                      className="px-2.5 py-2 rounded-lg border text-[12px] font-semibold disabled:opacity-40"
+                      style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                    />
+                  </div>
+                )}
+              </div>
             )
           })}
         </div>

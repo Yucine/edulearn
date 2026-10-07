@@ -38,7 +38,7 @@ router.post('/admin/users', requireManager, async (_req, res, next) => {
 // если менеджер откроет доступ обратно, прогресс окажется на месте
 router.post('/admin/users/update', requireManager, async (req, res, next) => {
   try {
-    const { telegramId, name, subscription, selectedSubjects } = req.body
+    const { telegramId, name, subscription, selectedSubjects, subjectSubscriptions } = req.body
     if (!telegramId) return res.status(400).json({ error: 'Нужен telegramId' })
 
     const existing = await getUser(String(telegramId))
@@ -50,8 +50,21 @@ router.post('/admin/users/update', requireManager, async (req, res, next) => {
       fields.name = name.trim()
     }
 
-    if (subscription === 'free' || subscription === 'premium') {
-      fields.subscription = subscription
+    if (subscription === 'free' || subscription === 'fan' || subscription === 'premium') {
+      fields.subscription = subscription === 'premium' ? 'fan' : subscription
+    }
+
+    if (subjectSubscriptions && typeof subjectSubscriptions === 'object' && !Array.isArray(subjectSubscriptions)) {
+      const clean = {}
+      for (const [subjectId, value] of Object.entries(subjectSubscriptions)) {
+        if (!value || typeof value !== 'object') continue
+        const tier = value.tier === 'premium' ? 'fan' : value.tier
+        if (tier !== 'free' && tier !== 'fan') continue
+        const expiresAt = typeof value.expiresAt === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.expiresAt) ? value.expiresAt : null
+        if (tier === 'fan' && !expiresAt) return res.status(400).json({ error: `Для предмета ${subjectId} у тарифа «Фанат» укажите срок` })
+        clean[subjectId] = tier === 'fan' ? { tier, expiresAt } : { tier }
+      }
+      fields.subjectSubscriptions = clean
     }
 
     if (Array.isArray(selectedSubjects)) {
@@ -199,7 +212,7 @@ router.post('/users/sync', requireTelegramAuth, async (req, res, next) => {
     const {
       name, avatarId, subject, selectedSubjects, onboardedSubjects, goal,
       minutesPerDay, lessonsPerWeek, lessonsPerDay, points, gems, streak, freezes,
-      lastActiveDate, completedLessons, achievementsUnlocked, subscription,
+      lastActiveDate, completedLessons, achievementsUnlocked, donationSupported,
       unlockedAvatars, ownedBoosters, lessonAccuracy,
       bestFlashcardFlipByTopic, bestFlashcardMatchByTopic, bestTestScoreByTest,
     } = req.body
@@ -208,7 +221,7 @@ router.post('/users/sync', requireTelegramAuth, async (req, res, next) => {
       telegramUsername: tgUser.username || null,
       name, avatarId, subject, selectedSubjects, onboardedSubjects, goal,
       minutesPerDay, lessonsPerWeek, lessonsPerDay, points, gems, streak, freezes,
-      lastActiveDate, completedLessons, achievementsUnlocked, subscription,
+      lastActiveDate, completedLessons, achievementsUnlocked, donationSupported,
       unlockedAvatars, ownedBoosters, lessonAccuracy,
       bestFlashcardFlipByTopic, bestFlashcardMatchByTopic, bestTestScoreByTest,
     }, existing)

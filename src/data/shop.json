@@ -1,18 +1,78 @@
 {
   "boosters": [
-    { "id": "sh-freeze", "type": "freeze", "name": "Заморозка стрика", "description": "Сохраняет стрик, если ты пропустишь день занятий", "price": 30, "icon": "Snowflake" },
-    { "id": "sh-turbo", "name": "Торопыга", "type": "booster", "description": "Двойные очки за уроки в течение 30 минут", "price": 40, "icon": "Zap" },
-    { "id": "sh-second-chance", "name": "Второй шанс", "type": "booster", "description": "Следующая ошибка не помешает — выбери другой ответ без штрафа", "price": 35, "icon": "RotateCcw" },
-    { "id": "sh-bear", "name": "Медвежья услуга", "type": "booster", "description": "Показывает подсказку сразу к следующему заданию", "price": 25, "icon": "Lightbulb" }
+    {
+      "id": "sh-freeze",
+      "type": "freeze",
+      "name": "Заморозка стрика",
+      "description": "Сохраняет стрик, если ты пропустишь день занятий",
+      "price": 30,
+      "icon": "Snowflake"
+    },
+    {
+      "id": "sh-turbo",
+      "name": "Торопыга",
+      "type": "booster",
+      "description": "Двойные очки за уроки в течение 30 минут",
+      "price": 40,
+      "icon": "Zap"
+    },
+    {
+      "id": "sh-second-chance",
+      "name": "Второй шанс",
+      "type": "booster",
+      "description": "Следующая ошибка не помешает — выбери другой ответ без штрафа",
+      "price": 35,
+      "icon": "RotateCcw"
+    },
+    {
+      "id": "sh-bear",
+      "name": "Медвежья услуга",
+      "type": "booster",
+      "description": "Показывает подсказку сразу к следующему заданию",
+      "price": 25,
+      "icon": "Lightbulb"
+    }
   ],
   "avatars": [
-    { "id": "av-fox", "emoji": "🦊", "price": 0 },
-    { "id": "av-cat", "emoji": "🐱", "price": 0 },
-    { "id": "av-owl", "emoji": "🦉", "price": 50 },
-    { "id": "av-dragon", "emoji": "🐉", "price": 120 },
-    { "id": "av-unicorn", "emoji": "🦄", "price": 150 },
-    { "id": "av-astronaut", "emoji": "🧑‍🚀", "price": 200 },
-    { "id": "av-robot", "emoji": "🤖", "price": 180 },
-    { "id": "av-wizard", "emoji": "🧙", "price": 220 }
+    {
+      "id": "av-fox",
+      "price": 0,
+      "icon": "Smile"
+    },
+    {
+      "id": "av-cat",
+      "price": 0,
+      "icon": "Cat"
+    },
+    {
+      "id": "av-owl",
+      "price": 50,
+      "icon": "Bird"
+    },
+    {
+      "id": "av-dragon",
+      "price": 120,
+      "icon": "Flame"
+    },
+    {
+      "id": "av-unicorn",
+      "price": 150,
+      "icon": "Sparkles"
+    },
+    {
+      "id": "av-astronaut",
+      "price": 200,
+      "icon": "Rocket"
+    },
+    {
+      "id": "av-robot",
+      "price": 180,
+      "icon": "Bot"
+    },
+    {
+      "id": "av-wizard",
+      "price": 220,
+      "icon": "Wand2"
+    }
   ]
 }

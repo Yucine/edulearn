@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import Icon from './Icon'
+import Mascot from './Mascot'
 
 const ENCOURAGEMENTS_HIGH = ['Блестяще! Ты почти не ошибался', 'Идеальный урок!', 'Так держать, ты в отличной форме']
 const ENCOURAGEMENTS_MID = ['Хорошая работа!', 'Отличный прогресс', 'Ты справляешься всё лучше']
@@ -36,10 +36,10 @@ export default function RewardModal({ result, onContinue }) {
           initial={{ scale: 0, rotate: -20 }}
           animate={{ scale: 1, rotate: 0 }}
           transition={{ delay: 0.15, type: 'spring', stiffness: 300, damping: 12 }}
-          className="w-20 h-20 rounded-full mx-auto flex items-center justify-center mb-4"
-          style={{ background: 'linear-gradient(135deg, var(--mint), #17A862)', boxShadow: 'var(--shadow-pop)' }}
+          className="w-24 h-24 rounded-3xl mx-auto flex items-end justify-center mb-3 overflow-hidden"
+          style={{ background: 'linear-gradient(135deg, #E8FFF2, #F2F0FF)', boxShadow: 'var(--shadow-pop)' }}
         >
-          <Icon name="Check" size={40} style={{ color: '#fff' }} strokeWidth={3} />
+          <Mascot pose={result.accuracy >= 85 ? 'happy' : 'confident'} size={104} animate />
         </motion.div>
 
         <h2 className="font-display text-[24px] font-bold mb-1">Урок пройден!</h2>

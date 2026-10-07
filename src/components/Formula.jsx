@@ -6,8 +6,13 @@
 // зависимости, а значит и без риска, что стили не подключатся.
 
 const SYMBOLS = {
-  pi: 'π', mu: 'μ', rho: 'ρ', Delta: 'Δ', pm: '±', cdot: '·',
-  approx: '≈', Rightarrow: '⇒', uparrow: '↑', downarrow: '↓', times: '×',
+  pi: 'π', mu: 'μ', rho: 'ρ', alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ',
+  Delta: 'Δ', theta: 'θ', lambda: 'λ', sigma: 'σ', Sigma: 'Σ', omega: 'ω', Omega: 'Ω',
+  pm: '±', mp: '∓', cdot: '·', times: '×', div: '÷',
+  approx: '≈', equiv: '≡', ne: '≠', leq: '≤', geq: '≥', lt: '<', gt: '>',
+  Rightarrow: '⇒', Leftarrow: '⇐', Leftrightarrow: '⇔', to: '→', infty: '∞',
+  uparrow: '↑', downarrow: '↓', degree: '°',
+  sum: '∑', prod: '∏', int: '∫',
 }
 
 // --------------------------- Парсер ---------------------------
@@ -52,6 +57,14 @@ function parseLatex(str) {
     if (name === 'text') return { type: 'group', content: parseArg() }
     if (name === 'vec') return { type: 'vec', content: parseArg() }
     if (name === 'qquad' || name === 'quad') return { type: 'space', size: name === 'qquad' ? 1.4 : 0.7 }
+    if (name === 'left' || name === 'right') {
+      // LaTeX left/right delimiters are layout hints; the delimiter itself follows
+      // immediately and is rendered by the normal parser.
+      return { type: 'space', size: 0 }
+    }
+    if (name === 'sin' || name === 'cos' || name === 'tan' || name === 'ln' || name === 'log') {
+      return { type: 'text', value: name }
+    }
     if (name in SYMBOLS) return { type: 'text', value: SYMBOLS[name] }
     return { type: 'text', value: name }
   }

@@ -6,6 +6,8 @@ import { getTheory } from '../data/theory'
 import { primeContent } from '../utils/courseCache'
 import Formula from '../components/Formula'
 import Icon from '../components/Icon'
+import { useSubscriptionTier } from '../utils/useSubscriptionTier'
+import Mascot from '../components/Mascot'
 
 // Раздел "Теория" внутри объединённой страницы "Материалы" — предмет
 // выбирается снаружи (общий переключатель на всю страницу материалов)
@@ -14,7 +16,7 @@ export default function TheorySection({ subjectId, onDepthChange }) {
   const [, forceRerender] = useState(0)
   const user = useAppStore((s) => s.user)
   const navigate = useNavigate()
-  const isPremium = user.subscription === 'premium'
+  const isFan = useSubscriptionTier(user, subjectId) === 'fan'
 
   const data = getTheory(subjectId)
   const activeNote = noteId
@@ -44,11 +46,11 @@ export default function TheorySection({ subjectId, onDepthChange }) {
           {data.sections.map((section) => (
             <div key={section.id}>
               <p className="font-bold text-[14px] mb-2 flex items-center gap-1.5">
-                <span>{section.emoji}</span> {section.title}
+                <Icon name={section.icon || 'BookOpen'} size={16} style={{ color: 'var(--primary)' }} /> {section.title}
               </p>
               <div className="flex flex-col gap-2">
                 {section.notes.map((note) => {
-                  const locked = note.premiumOnly && !isPremium
+                  const locked = !isFan
                   return (
                     <button
                       key={note.id}
@@ -62,7 +64,7 @@ export default function TheorySection({ subjectId, onDepthChange }) {
                           {locked && <Icon name="Lock" size={13} style={{ color: 'var(--ink-faint)' }} className="shrink-0" />}
                         </p>
                         <p className="text-[12px] mt-0.5 truncate" style={{ color: 'var(--ink-soft)' }}>
-                          {locked ? 'Доступно на Премиум' : note.summary}
+                          {locked ? 'Доступно на тарифе «Фанат»' : note.summary}
                         </p>
                       </div>
                       <Icon name="ChevronRight" size={20} style={{ color: 'var(--ink-faint)' }} className="shrink-0 ml-2" />
@@ -81,27 +83,32 @@ export default function TheorySection({ subjectId, onDepthChange }) {
             <Icon name="ChevronLeft" size={16} /> Назад к списку
           </button>
 
-          <h2 className="font-display text-[22px] font-bold mb-4">{activeNote.title}</h2>
+          <div className="flex items-end gap-2.5 mb-4">
+            <div className="w-14 h-14 rounded-2xl flex items-end justify-center overflow-hidden shrink-0" style={{ background: '#EEF0FF' }}>
+              <Mascot pose="idea" size={66} />
+            </div>
+            <h2 className="font-display text-[22px] font-bold pb-1">{activeNote.title}</h2>
+          </div>
 
-          {/* Заглушка видеоразбора — доступно только на Премиум */}
+          {/* Заглушка видеоразбора — доступно только на тарифе «Фанат» */}
           <div className="rounded-2xl mb-5 overflow-hidden relative" style={{ background: '#1B1B33', aspectRatio: '16/9' }}>
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
               <div
                 className="w-14 h-14 rounded-full flex items-center justify-center"
-                style={{ background: isPremium ? 'rgba(255,255,255,0.15)' : 'rgba(255,255,255,0.1)' }}
+                style={{ background: isFan ? 'rgba(255,255,255,0.15)' : 'rgba(255,255,255,0.1)' }}
               >
-                <Icon name={isPremium ? 'Sparkles' : 'Lock'} size={24} style={{ color: '#fff' }} />
+                <Icon name={isFan ? 'Sparkles' : 'Lock'} size={24} style={{ color: '#fff' }} />
               </div>
               <p className="text-white/90 text-[12.5px] font-semibold">
-                {isPremium ? 'Видеоразбор темы (скоро)' : 'Видео доступно на Премиум'}
+                {isFan ? 'Видеоразбор темы (скоро)' : 'Видео доступно на тарифе «Фанат»'}
               </p>
-              {!isPremium && (
+              {!isFan && (
                 <button
                   onClick={() => navigate('/profile', { state: { openSubscription: true } })}
                   className="mt-1 px-4 py-1.5 rounded-full text-[11.5px] font-bold"
                   style={{ background: '#fff', color: '#1B1B33' }}
                 >
-                  Оформить Премиум
+                  Поддержать проект
                 </button>
               )}
             </div>
@@ -112,6 +119,16 @@ export default function TheorySection({ subjectId, onDepthChange }) {
               <div key={i}>
                 <p className="font-bold text-[14px] mb-1">{block.heading}</p>
                 <p className="text-[14px] leading-relaxed mb-2" style={{ color: 'var(--ink-soft)' }}>{block.text}</p>
+                {block.image && (
+                  <img
+                    src={block.image}
+                    alt={block.imageAlt || block.heading || activeNote.title}
+                    loading="lazy"
+                    className="block w-full rounded-2xl mb-3 object-contain max-h-[420px] border"
+                    style={{ background: 'var(--surface-muted)', borderColor: 'var(--border)' }}
+                    onError={(e) => { e.currentTarget.parentElement?.removeChild(e.currentTarget) }}
+                  />
+                )}
                 {block.latex && (
                   <div className="rounded-2xl py-4 text-center" style={{ background: 'var(--surface-muted)' }}>
                     <Formula latex={block.latex} size="md" color="var(--primary)" />

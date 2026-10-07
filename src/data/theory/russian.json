@@ -4,7 +4,6 @@
     {
       "id": "th-orthography",
       "title": "Орфография",
-      "emoji": "✍️",
       "notes": [
         {
           "id": "note-vowels",
@@ -30,7 +29,8 @@
             "answer": "весна (проверочное слово — вёсны)"
           }
         }
-      ]
+      ],
+      "icon": "PenLine"
     }
   ]
 }

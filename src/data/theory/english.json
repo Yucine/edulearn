@@ -4,7 +4,6 @@
     {
       "id": "th-grammar",
       "title": "Grammar",
-      "emoji": "🇬🇧",
       "notes": [
         {
           "id": "note-present-simple",
@@ -30,7 +29,8 @@
             "answer": "She doesn't like tea."
           }
         }
-      ]
+      ],
+      "icon": "Languages"
     }
   ]
 }

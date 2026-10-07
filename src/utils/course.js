@@ -21,10 +21,10 @@ export function getFlatLessons(subjectId) {
           ...lesson,
           sectionId: section.id,
           sectionTitle: section.title,
-          sectionEmoji: section.emoji,
+          sectionIcon: section.icon,
           topicId: topic.id,
           topicTitle: topic.title,
-          topicEmoji: topic.emoji,
+          topicIcon: topic.icon,
         })
       }
     }

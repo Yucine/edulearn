@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { motion } from 'framer-motion'
-import Icon from './Icon'
+import Mascot from './Mascot'
 
 export default function StreakUpOverlay({ streak, onDone }) {
   // Автоматически закрывается через 10 секунд, даже если не нажать кнопку
@@ -35,11 +35,12 @@ export default function StreakUpOverlay({ streak, onDone }) {
       ))}
 
       <motion.div
-        initial={{ scale: 0.3, rotate: -25 }}
-        animate={{ scale: [0.3, 1.25, 1], rotate: 0 }}
+        initial={{ scale: 0.3, rotate: -10 }}
+        animate={{ scale: [0.3, 1.15, 1], rotate: 0 }}
         transition={{ duration: 0.7, ease: 'easeOut' }}
+        className="w-36 h-36 flex items-end justify-center"
       >
-        <Icon name="Flame" size={96} style={{ color: '#fff' }} strokeWidth={1.8} className="fill-white/20" />
+        <Mascot pose="excited" size={148} />
       </motion.div>
 
       <motion.p

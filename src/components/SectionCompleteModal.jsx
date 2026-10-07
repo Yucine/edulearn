@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
 import Icon from './Icon'
+import Mascot from './Mascot'
 
 // Показывается один раз — сразу после того, как учеником закрыт ПОСЛЕДНИЙ
 // урок раздела целиком (все темы раздела пройдены). Предлагает закрепить
@@ -18,10 +19,10 @@ export default function SectionCompleteModal({ notice, onTakeTest, onSkip }) {
         initial={{ scale: 0.4, rotate: -15 }}
         animate={{ scale: [0.4, 1.15, 1], rotate: 0 }}
         transition={{ duration: 0.6, ease: 'easeOut' }}
-        className="w-24 h-24 rounded-[28px] flex items-center justify-center mb-5 text-[46px]"
+        className="w-28 h-28 rounded-[30px] flex items-end justify-center mb-4 overflow-hidden"
         style={{ background: 'rgba(255,255,255,0.18)' }}
       >
-        {notice.sectionEmoji || '🎉'}
+        <Mascot pose="happy" size={124} />
       </motion.div>
 
       <motion.p

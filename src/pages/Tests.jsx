@@ -61,7 +61,7 @@ export default function Tests() {
       <div className="px-4 flex flex-col gap-2.5">
         {subjectData.tests.map((test) => {
           const best = user.bestTestScoreByTest[test.id]
-          const locked = test.premiumOnly && user.subscription !== 'premium'
+          const locked = false // все тесты доступны обоим тарифам
           return (
             <button
               key={test.id}
@@ -80,7 +80,6 @@ export default function Tests() {
               <div className="flex items-center gap-3 text-[11.5px]" style={{ color: 'var(--ink-faint)' }}>
                 <span className="flex items-center gap-1"><Icon name="Timer" size={13} /> {test.timeLimitMin} мин</span>
                 <span className="flex items-center gap-1"><Icon name="Target" size={13} /> {test.tasks.length} заданий</span>
-                {locked && <span className="font-bold" style={{ color: 'var(--amber)' }}>Только на Премиум</span>}
                 {!locked && best && (
                   <span className="flex items-center gap-1 font-bold" style={{ color: 'var(--mint)' }}>
                     <Icon name="Trophy" size={13} /> лучший результат {best.correct}/{best.total}

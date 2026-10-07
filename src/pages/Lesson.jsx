@@ -7,6 +7,7 @@ import { primeCourseCache } from '../utils/courseCache'
 import { syncTelegramBackButton } from '../utils/telegram'
 import Icon from '../components/Icon'
 import Formula from '../components/Formula'
+import TaskImage from '../components/tasks/TaskImage'
 import RewardModal from '../components/RewardModal'
 import StreakUpOverlay from '../components/StreakUpOverlay'
 import SectionCompleteModal from '../components/SectionCompleteModal'
@@ -17,6 +18,7 @@ import ChoiceTask from '../components/tasks/ChoiceTask'
 import InputTask from '../components/tasks/InputTask'
 import TrueFalseTask from '../components/tasks/TrueFalseTask'
 import MatchTask from '../components/tasks/MatchTask'
+import Mascot from '../components/Mascot'
 
 const TASK_COMPONENTS = {
   choice: ChoiceTask,
@@ -299,14 +301,14 @@ function LessonRunner({ lesson, subjectId }) {
         </div>
         <h2 className="font-display text-[20px] font-bold mb-2">Энергия закончилась</h2>
         <p className="text-[13.5px] mb-6 max-w-[280px]" style={{ color: 'var(--ink-soft)' }}>
-          На бесплатном тарифе на урок тратится 1 энергия. Она восстановится через несколько часов — или оформи Премиум для безграничной энергии.
+          На бесплатном тарифе на урок тратится 1 энергия. Она восстановится через несколько часов. На тарифе «Фанат» энергия бесконечная.
         </p>
         <button
           onClick={() => navigate('/profile', { state: { openSubscription: true } })}
           className="w-full max-w-[280px] py-3.5 rounded-2xl font-bold text-white mb-3"
           style={{ background: 'linear-gradient(135deg, #FFB020, #FF7A45)' }}
         >
-          Оформить Премиум
+          Посмотреть тариф «Фанат»
         </button>
         <button onClick={() => navigate('/dashboard')} className="text-[13px] font-semibold" style={{ color: 'var(--ink-soft)' }}>
           Вернуться к урокам
@@ -345,6 +347,36 @@ function LessonRunner({ lesson, subjectId }) {
       </div>
 
       <div className="flex-1 px-5 py-5">
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="flex items-end gap-2.5 mb-4"
+        >
+          <div
+            className="w-14 h-14 rounded-2xl flex items-end justify-center shrink-0 overflow-hidden"
+            style={{ background: 'linear-gradient(135deg, #EEF0FF, #F7F4FF)' }}
+          >
+            <Mascot
+              pose={pendingCorrect === true ? 'happy' : pendingCorrect === false ? 'sad' : phase === 'theory' ? 'idea' : 'thinking'}
+              size={64}
+            />
+          </div>
+          <div
+            className="rounded-2xl rounded-bl-sm px-3.5 py-2.5 flex-1 max-w-[290px]"
+            style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}
+          >
+            <p className="text-[12.5px] leading-snug font-medium" style={{ color: 'var(--ink)' }}>
+              {pendingCorrect === true
+                ? 'Отлично! Двигаемся дальше.'
+                : pendingCorrect === false
+                ? 'Ничего страшного. Разберёмся и попробуем ещё раз.'
+                : phase === 'theory'
+                ? 'Сначала разберём идею, потом закрепим её на практике.'
+                : 'Давай решим это задание вместе. Не спеши.'}
+            </p>
+          </div>
+        </motion.div>
+
         <AnimatePresence mode="wait">
           {phase === 'theory' && lesson.theory[theoryIdx] && (
             <motion.div
@@ -366,6 +398,16 @@ function LessonRunner({ lesson, subjectId }) {
               <p className="text-[15px] leading-relaxed mb-5" style={{ color: 'var(--ink-soft)' }}>
                 {lesson.theory[theoryIdx].text}
               </p>
+              {lesson.theory[theoryIdx].image && (
+                <img
+                  src={lesson.theory[theoryIdx].image}
+                  alt={lesson.theory[theoryIdx].imageAlt || lesson.theory[theoryIdx].heading}
+                  loading="lazy"
+                  className="block w-full rounded-2xl mb-5 object-contain max-h-[420px] border"
+                  style={{ background: 'var(--surface-muted)', borderColor: 'var(--border)' }}
+                  onError={(e) => { e.currentTarget.parentElement?.removeChild(e.currentTarget) }}
+                />
+              )}
               {(lesson.theory[theoryIdx].latex || lesson.theory[theoryIdx].formula) && (
                 <div
                   className="rounded-2xl py-5 text-center"
@@ -395,6 +437,7 @@ function LessonRunner({ lesson, subjectId }) {
                 <span className="font-bold text-[14px]" style={{ color: 'var(--coral)' }}>Правильный ответ</span>
               </div>
               <p className="font-display text-[18px] font-bold mb-4">{revealTask.question}</p>
+              <TaskImage task={revealTask} />
               {revealTask.type === 'input' && (
                 <div className="rounded-2xl py-4 text-center font-mono-num text-[20px] font-bold mb-3" style={{ background: 'var(--surface-muted)', color: 'var(--mint)' }}>
                   {revealTask.correct}
@@ -516,6 +559,7 @@ function LessonRunner({ lesson, subjectId }) {
 
       {rewardStep === 'ad' && (
         <AdModal
+          mode={pendingAd || 'donation'}
           onClose={() => advanceReward('ad')}
         />
       )}
