@@ -104,3 +104,18 @@ button {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Тёмная тема — те же компоненты используют токены, поэтому тема переключается целиком. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #11121B;
+  --surface: #1B1D2B;
+  --surface-muted: #25283A;
+  --ink: #F1F2FF;
+  --ink-soft: #B0B4D0;
+  --ink-faint: #7D829F;
+  --border: #343750;
+  --shadow-card: 0 2px 12px rgba(0,0,0,.22);
+  --shadow-pop: 0 12px 28px rgba(0,0,0,.35);
+}

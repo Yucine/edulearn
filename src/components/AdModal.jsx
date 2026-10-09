@@ -32,7 +32,7 @@ export default function AdModal({ mode = 'donation', onClose }) {
         <Icon name="X" size={18} style={{ color: '#fff' }} />
       </button>
 
-      <div className="w-28 h-28 rounded-3xl flex items-end justify-center mb-4 overflow-hidden" style={{ background: 'rgba(255,255,255,0.2)' }}>
+      <div className="w-28 h-28 flex items-center justify-center mb-4">
         <Mascot pose={isSocial ? 'happy' : 'confident'} size={120} />
       </div>
       <h2 className="font-display text-[22px] font-bold text-white mb-2">

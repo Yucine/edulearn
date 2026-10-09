@@ -7,6 +7,7 @@ import { primeCourseCache } from '../utils/courseCache'
 import { syncTelegramBackButton } from '../utils/telegram'
 import Icon from '../components/Icon'
 import Formula from '../components/Formula'
+import RichText from '../components/RichText'
 import TaskImage from '../components/tasks/TaskImage'
 import RewardModal from '../components/RewardModal'
 import StreakUpOverlay from '../components/StreakUpOverlay'
@@ -18,7 +19,6 @@ import ChoiceTask from '../components/tasks/ChoiceTask'
 import InputTask from '../components/tasks/InputTask'
 import TrueFalseTask from '../components/tasks/TrueFalseTask'
 import MatchTask from '../components/tasks/MatchTask'
-import Mascot from '../components/Mascot'
 
 const TASK_COMPONENTS = {
   choice: ChoiceTask,
@@ -376,36 +376,13 @@ function LessonRunner({ lesson, subjectId }) {
         <h1 className="font-display text-[18px] font-bold leading-tight" style={{ color: 'var(--ink)' }}>{lesson.title}</h1>
       </div>
 
-      <div className="flex-1 px-5 py-4">
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="flex items-end gap-2.5 mb-4"
-        >
-          <div
-            className="w-14 h-14 rounded-2xl flex items-end justify-center shrink-0 overflow-hidden"
-            style={{ background: 'linear-gradient(135deg, #EEF0FF, #F7F4FF)' }}
-          >
-            <Mascot
-              pose={pendingCorrect === true ? 'happy' : pendingCorrect === false ? 'sad' : phase === 'theory' ? 'idea' : 'thinking'}
-              size={64}
-            />
+      <div className="flex-1 px-5 py-4 md:px-10 md:py-8 md:max-w-[920px] md:w-full md:mx-auto">
+        {phase === 'tasks' && pendingCorrect === false && (
+          <div className="flex items-center gap-3 mb-4 rounded-2xl p-3" style={{ background: 'rgba(255,90,110,0.08)' }}>
+            <img src="/mascot/sad.webp" alt="Квант подсказывает после ошибки" className="w-16 h-16 object-contain shrink-0" />
+            <p className="text-[13px] leading-snug" style={{ color: 'var(--ink)' }}>{wrongPhrase || 'Ничего страшного — попробуй ещё раз.'}</p>
           </div>
-          <div
-            className="rounded-2xl rounded-bl-sm px-3.5 py-2.5 flex-1 max-w-[290px]"
-            style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}
-          >
-            <p className="text-[12.5px] leading-snug font-medium" style={{ color: 'var(--ink)' }}>
-              {pendingCorrect === true
-                ? 'Отлично! Двигаемся дальше.'
-                : pendingCorrect === false
-                ? 'Ничего страшного. Разберёмся и попробуем ещё раз.'
-                : phase === 'theory'
-                ? 'Сначала разберём идею, потом закрепим её на практике.'
-                : 'Давай решим это задание вместе. Не спеши.'}
-            </p>
-          </div>
-        </motion.div>
+        )}
 
         <AnimatePresence mode="wait">
           {phase === 'theory' && lesson.theory[theoryIdx] && (
@@ -426,7 +403,7 @@ function LessonRunner({ lesson, subjectId }) {
                 {lesson.theory[theoryIdx].heading}
               </h2>
               <p className="text-[15px] leading-relaxed mb-5" style={{ color: 'var(--ink-soft)' }}>
-                {lesson.theory[theoryIdx].text}
+                <RichText>{lesson.theory[theoryIdx].text}</RichText>
               </p>
               {lesson.theory[theoryIdx].image && (
                 <img
@@ -499,7 +476,7 @@ function LessonRunner({ lesson, subjectId }) {
               exit={{ opacity: 0, x: -24 }}
               transition={{ duration: 0.25 }}
             >
-              <TaskComponent task={activeTask} hintLevel={hintLevel} onAnswer={handleAnswer} />
+              <TaskComponent task={activeTask} hintLevel={hintLevel} deferFormula onAnswer={handleAnswer} />
 
               {pendingCorrect !== null && (
                 <>

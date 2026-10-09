@@ -436,7 +436,7 @@ function MatchMode({ topic, onExit }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {/* Левая колонка — строго формулы */}
         <div className="flex flex-col gap-2.5">
           <AnimatePresence>

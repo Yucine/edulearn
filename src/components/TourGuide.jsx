@@ -219,12 +219,11 @@ export default function TourGuide() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -10, scale: 0.95 }}
             transition={{ type: 'spring', stiffness: 300, damping: 24 }}
-            className="pointer-events-auto w-full max-w-[380px] rounded-3xl p-3.5 flex items-start gap-2.5 relative"
+            className="pointer-events-none w-full max-w-[380px] rounded-3xl p-3.5 flex items-start gap-2.5 relative"
             style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-pop)', border: '2px solid var(--secondary)' }}
           >
             <div
-              className="w-14 h-14 rounded-2xl flex items-end justify-center shrink-0 overflow-hidden"
-              style={{ background: 'linear-gradient(135deg, #EEF0FF, #F7F4FF)' }}
+              className="w-14 h-14 flex items-center justify-center shrink-0"
             >
               <Mascot pose={step.key === 'pick-match' ? 'idea' : 'thinking'} size={64} />
             </div>
@@ -234,7 +233,7 @@ export default function TourGuide() {
             </div>
             <button
               onClick={() => setDismissedKey(step.key)}
-              className="absolute top-2 right-2.5 text-[10px] font-semibold"
+              className="pointer-events-auto absolute top-2 right-2.5 text-[10px] font-semibold"
               style={{ color: 'var(--ink-faint)', opacity: 0.7 }}
             >
               Скрыть

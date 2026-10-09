@@ -3,6 +3,8 @@ import { motion } from 'framer-motion'
 import Icon from './Icon'
 import Mascot from './Mascot'
 
+const ACHIEVEMENT_POSES = ['excited', 'happy', 'idea', 'confident', 'chasing', 'sleeping', 'sad']
+
 export default function AchievementOverlay({ achievement, onDone }) {
   // Автоматически закрывается через 10 секунд, даже если не нажать кнопку
   useEffect(() => {
@@ -13,6 +15,8 @@ export default function AchievementOverlay({ achievement, onDone }) {
   }, [achievement])
 
   if (!achievement) return null
+  const poseIndex = [...String(achievement.id || achievement.name || 'achievement')].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % ACHIEVEMENT_POSES.length
+  const mascotPose = ACHIEVEMENT_POSES[poseIndex]
 
   return (
     <motion.div
@@ -41,10 +45,9 @@ export default function AchievementOverlay({ achievement, onDone }) {
         initial={{ scale: 0.3, rotate: -10 }}
         animate={{ scale: [0.3, 1.12, 1], rotate: 0 }}
         transition={{ duration: 0.6, ease: 'easeOut' }}
-        className="w-32 h-32 rounded-[30px] flex items-end justify-center overflow-hidden"
-        style={{ background: 'rgba(255,255,255,0.2)', border: '3px solid rgba(255,255,255,0.5)' }}
+        className="w-36 h-36 flex items-center justify-center"
       >
-        <Mascot pose="excited" size={140} />
+        <Mascot pose={mascotPose} size={140} />
       </motion.div>
 
       <motion.p

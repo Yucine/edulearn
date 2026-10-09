@@ -3,6 +3,7 @@ import { useAppStore } from '../store/useAppStore'
 import CardsSection from './CardsSection'
 import TheorySection from './TheorySection'
 import Mascot from '../components/Mascot'
+import RichText from '../components/RichText'
 
 const MODES = [
   { id: 'cards', label: 'Карточки' },
@@ -32,7 +33,7 @@ export default function Materials() {
       {!isDeep && (
         <div className="px-4">
           <div className="flex items-end gap-2 mb-2">
-            <div className="w-12 h-12 rounded-2xl flex items-end justify-center overflow-hidden shrink-0" style={{ background: '#EEF0FF' }}>
+            <div className="w-12 h-12 flex items-center justify-center shrink-0">
               <Mascot pose="idea" size={56} />
             </div>
             <div>

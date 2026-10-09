@@ -6,6 +6,36 @@ import { getContent, saveContent } from './content.js'
 
 export const router = Router()
 
+// Telegram webhook: приветствие при /start с кнопками запуска Mini App и поддержки.
+// Установите webhook на https://<домен>/api/telegram/webhook через setWebhook.
+router.post('/telegram/webhook', async (req, res) => {
+  const token = process.env.TELEGRAM_BOT_TOKEN
+  const expectedSecret = process.env.TELEGRAM_WEBHOOK_SECRET
+  if (expectedSecret && req.get('x-telegram-bot-api-secret-token') !== expectedSecret) {
+    return res.status(401).json({ error: 'Invalid webhook secret' })
+  }
+  const message = req.body?.message
+  if (!message?.chat?.id || !/^\/start(?:\s|$)/.test(message.text || '')) return res.json({ ok: true })
+  if (!token) return res.status(503).json({ error: 'TELEGRAM_BOT_TOKEN is not configured' })
+  const appUrl = process.env.WEB_APP_URL
+  const donationUrl = process.env.PATREON_URL || process.env.VITE_DONATION_URL || 'https://www.patreon.com/'
+  const buttons = []
+  if (appUrl) buttons.push([{ text: 'Открыть EduQuest', web_app: { url: appUrl } }])
+  buttons.push([{ text: 'Поддержать проект', url: donationUrl }])
+  try {
+    const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ chat_id: message.chat.id, text: 'Привет! Добро пожаловать в EduQuest! Учись небольшими шагами, проходи уроки и отслеживай свой прогресс. Приложение работает бесплатно, а если хочешь помочь проекту развиваться — будем благодарны за поддержку.', reply_markup: { inline_keyboard: buttons } }),
+    })
+    if (!response.ok) console.error('Telegram welcome failed:', await response.text())
+    return res.json({ ok: response.ok })
+  } catch (error) {
+    console.error('Telegram webhook error:', error)
+    return res.status(502).json({ error: 'Telegram API unavailable' })
+  }
+})
+
+
 // Проверка почты и пароля менеджера — сравнение хэша в базе (см. managers.js)
 async function requireManager(req, res, next) {
   const ok = await verifyManager(req.body.email, req.body.password)

@@ -5,6 +5,7 @@ import { useAppStore } from '../store/useAppStore'
 import { getTheory } from '../data/theory'
 import { primeContent } from '../utils/courseCache'
 import Formula from '../components/Formula'
+import RichText from '../components/RichText'
 import Icon from '../components/Icon'
 import { useSubscriptionTier } from '../utils/useSubscriptionTier'
 import Mascot from '../components/Mascot'
@@ -84,7 +85,7 @@ export default function TheorySection({ subjectId, onDepthChange }) {
           </button>
 
           <div className="flex items-end gap-2.5 mb-4">
-            <div className="w-14 h-14 rounded-2xl flex items-end justify-center overflow-hidden shrink-0" style={{ background: '#EEF0FF' }}>
+            <div className="w-14 h-14 flex items-center justify-center shrink-0">
               <Mascot pose="idea" size={66} />
             </div>
             <h2 className="font-display text-[22px] font-bold pb-1">{activeNote.title}</h2>
@@ -118,7 +119,7 @@ export default function TheorySection({ subjectId, onDepthChange }) {
             {activeNote.content.map((block, i) => (
               <div key={i}>
                 <p className="font-bold text-[14px] mb-1">{block.heading}</p>
-                <p className="text-[14px] leading-relaxed mb-2" style={{ color: 'var(--ink-soft)' }}>{block.text}</p>
+                <p className="text-[14px] leading-relaxed mb-2" style={{ color: 'var(--ink-soft)' }}><RichText>{block.text}</RichText></p>
                 {block.image && (
                   <img
                     src={block.image}
@@ -143,17 +144,17 @@ export default function TheorySection({ subjectId, onDepthChange }) {
               <p className="font-bold text-[13.5px] mb-2 flex items-center gap-1.5" style={{ color: 'var(--secondary)' }}>
                 <Icon name="Lightbulb" size={16} /> Разбор задачи
               </p>
-              <p className="text-[13.5px] mb-3" style={{ color: 'var(--ink)' }}>{activeNote.example.condition}</p>
+              <p className="text-[13.5px] mb-3" style={{ color: 'var(--ink)' }}><RichText>{activeNote.example.condition}</RichText></p>
               <ol className="flex flex-col gap-2 mb-3">
                 {activeNote.example.steps.map((step, i) => (
                   <li key={i} className="flex gap-2 text-[13px]" style={{ color: 'var(--ink-soft)' }}>
                     <span className="font-bold shrink-0" style={{ color: 'var(--secondary)' }}>{i + 1}.</span>
-                    {step}
+                    <RichText>{step}</RichText>
                   </li>
                 ))}
               </ol>
               <div className="rounded-xl py-2.5 text-center font-bold text-[13.5px]" style={{ background: 'var(--surface)', color: 'var(--mint)' }}>
-                Ответ: {activeNote.example.answer}
+                Ответ: <RichText>{activeNote.example.answer}</RichText>
               </div>
             </div>
           )}

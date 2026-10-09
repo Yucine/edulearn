@@ -7,6 +7,7 @@ import leaderboardData from '../data/leaderboard.json'
 import { getAllAchievements } from '../utils/allAchievements'
 import { getTabLockInfo } from '../utils/featureUnlocks'
 import Icon from '../components/Icon'
+import Mascot from '../components/Mascot'
 import AvatarBadge from '../components/AvatarBadge'
 import AllAchievementsModal from '../components/AllAchievementsModal'
 import StatInfoModal from '../components/StatInfoModal'
@@ -132,7 +133,7 @@ export default function Profile() {
       )}
 
       {/* Tabs */}
-      <div className="px-4 flex gap-2 mb-4">
+      <div className="px-4 flex gap-2 mb-4 items-center">
         {TABS.map((t) => {
           const showSubNudge =
             t.id === 'subscription' &&
@@ -161,6 +162,7 @@ export default function Profile() {
             </button>
           )
         })}
+        <ThemeToggle />
       </div>
 
       {tab === 'overview' && <OverviewTab user={user} />}
@@ -359,12 +361,12 @@ function SubscriptionTab({ user }) {
       <div
         className="rounded-[28px] p-6 text-center overflow-hidden relative"
         style={{
-          background: 'linear-gradient(145deg, #EEF0FF 0%, #F7F4FF 55%, var(--surface) 100%)',
+          background: 'linear-gradient(145deg, var(--surface-muted) 0%, var(--surface) 75%)',
           boxShadow: 'var(--shadow-card)',
         }}
       >
-        <div className="w-20 h-20 mx-auto mb-4 rounded-3xl flex items-end justify-center overflow-hidden" style={{ background: 'rgba(79,93,255,0.08)' }}>
-          <Icon name="HeartHandshake" size={36} style={{ color: 'var(--primary)' }} />
+        <div className="w-24 h-24 mx-auto mb-4 flex items-center justify-center">
+          <Mascot pose="happy" size={96} alt="Квант приглашает поддержать проект" />
         </div>
         <p className="font-display text-[22px] font-bold mb-2">EduQuest работает бесплатно</p>
         <p className="text-[13.5px] leading-relaxed max-w-[320px] mx-auto mb-5" style={{ color: 'var(--ink-soft)' }}>
@@ -400,5 +402,21 @@ function SubscriptionTab({ user }) {
         </p>
       </div>
     </div>
+  )
+}
+
+function ThemeToggle() {
+  const [dark, setDark] = useState(() => typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark')
+  const toggle = () => {
+    const next = !dark
+    setDark(next)
+    if (next) document.documentElement.dataset.theme = 'dark'
+    else delete document.documentElement.dataset.theme
+    try { localStorage.setItem('eduquest-theme', next ? 'dark' : 'light') } catch {}
+  }
+  return (
+    <button onClick={toggle} aria-label={dark ? 'Включить светлую тему' : 'Включить тёмную тему'} title={dark ? 'Светлая тема' : 'Тёмная тема'} className="shrink-0 w-11 h-11 rounded-xl flex items-center justify-center" style={{ background: 'var(--surface-muted)', color: 'var(--ink)' }}>
+      <Icon name={dark ? 'Sun' : 'Moon'} size={19} />
+    </button>
   )
 }

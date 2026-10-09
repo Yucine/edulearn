@@ -130,8 +130,7 @@ function OpenInTelegramGate() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-8 text-center" style={{ background: 'linear-gradient(180deg, #EEF0FF, var(--bg) 40%)' }}>
       <div
-        className="w-24 h-24 rounded-[28px] flex items-end justify-center mb-5 overflow-hidden"
-        style={{ background: 'linear-gradient(135deg, #EEF0FF, #F7F4FF)', boxShadow: 'var(--shadow-pop)' }}
+        className="w-24 h-24 flex items-center justify-center mb-5"
       >
         <Mascot pose="confident" size={102} />
       </div>
@@ -148,8 +147,7 @@ function BootSplash() {
   return (
     <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--bg)' }}>
       <div
-        className="w-20 h-20 rounded-2xl flex items-end justify-center overflow-hidden animate-pulse"
-        style={{ background: 'linear-gradient(135deg, #EEF0FF, #F7F4FF)' }}
+        className="w-20 h-20 flex items-center justify-center animate-pulse"
       >
         <Mascot pose="thinking" size={86} />
       </div>

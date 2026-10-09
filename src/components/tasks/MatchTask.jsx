@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import Icon from '../Icon'
 import Formula from '../Formula'
 import TaskImage from './TaskImage'
+import RichText from '../RichText'
 
 function shuffle(arr) {
   return [...arr].sort(() => Math.random() - 0.5)
@@ -133,11 +134,11 @@ export default function MatchTask({ task, hintLevel, onAnswer }) {
   return (
     <div>
       <p className="font-display text-[19px] font-bold mb-1 leading-snug" style={{ color: 'var(--ink)' }}>
-        {task.question}
+        <RichText>{task.question}</RichText>
       </p>
 
       <TaskImage task={task} />
-      {(task.latex || task.formula) && (
+      {(!deferFormula || hintLevel >= 1) && (task.latex || task.formula) && (
         <div className="mb-3 p-3 rounded-xl text-center" style={{ background: 'var(--surface-muted)' }}>
           <Formula latex={task.latex} fallback={task.formula} color="var(--primary)" />
         </div>

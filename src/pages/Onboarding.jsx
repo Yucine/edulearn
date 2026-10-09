@@ -29,8 +29,7 @@ function MascotBubble({ children }) {
   return (
     <div className="flex items-start gap-3 mb-7">
       <div
-        className="w-14 h-14 rounded-2xl flex items-end justify-center shrink-0 overflow-hidden"
-        style={{ background: 'linear-gradient(135deg, #EEF0FF, #F7F4FF)' }}
+        className="w-14 h-14 flex items-center justify-center shrink-0"
       >
         <Mascot pose="thinking" size={64} />
       </div>
@@ -95,7 +94,7 @@ export default function Onboarding() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col px-6 py-8" style={{ background: 'linear-gradient(180deg, #EEF0FF, var(--bg) 40%)' }}>
+    <div className="min-h-screen flex flex-col px-6 py-8 md:px-10 md:py-10 md:max-w-[1000px] md:mx-auto md:w-full" style={{ background: 'linear-gradient(180deg, #EEF0FF, var(--bg) 40%)' }}>
       {step > STEP_WELCOME && (
         <div className="flex gap-1.5 mb-6">
           {(telegramUser
@@ -115,8 +114,7 @@ export default function Onboarding() {
                 initial={{ scale: 0.6, rotate: -10 }}
                 animate={{ scale: 1, rotate: 0 }}
                 transition={{ type: 'spring', stiffness: 200, damping: 12 }}
-                className="w-28 h-28 rounded-[32px] flex items-end justify-center mb-5 overflow-hidden"
-                style={{ background: 'linear-gradient(135deg, #EEF0FF, #F7F4FF)', boxShadow: 'var(--shadow-pop)' }}
+                className="w-28 h-28 flex items-center justify-center mb-5"
               >
                 <Mascot pose="confident" size={118} animate />
               </motion.div>
@@ -138,8 +136,7 @@ export default function Onboarding() {
                 initial={{ scale: 0.6, rotate: 10 }}
                 animate={{ scale: 1, rotate: 0 }}
                 transition={{ type: 'spring', stiffness: 200, damping: 12 }}
-                className="w-28 h-28 rounded-[32px] flex items-end justify-center mb-5 overflow-hidden"
-                style={{ background: 'linear-gradient(135deg, #EEF0FF, #F7F4FF)', boxShadow: 'var(--shadow-pop)' }}
+                className="w-28 h-28 flex items-center justify-center mb-5"
               >
                 <Mascot pose="excited" size={118} animate />
               </motion.div>
@@ -160,7 +157,7 @@ export default function Onboarding() {
         {step === STEP_SUBJECTS && (
           <motion.div key="subjects" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} className="flex-1 flex flex-col">
             <MascotBubble>С какого предмета начнём? Остальные предметы можно будет добавить позже прямо на странице уроков.</MascotBubble>
-            <div className="grid grid-cols-2 gap-3 mb-6">
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-6">
               {subjects.map((s) => (
                 <button
                   key={s.id}

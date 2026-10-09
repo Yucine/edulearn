@@ -16,8 +16,7 @@ function MascotBubble({ children }) {
   return (
     <div className="flex items-start gap-3 mb-6">
       <div
-        className="w-14 h-14 rounded-2xl flex items-end justify-center shrink-0 overflow-hidden"
-        style={{ background: 'linear-gradient(135deg, #EEF0FF, #F7F4FF)' }}
+        className="w-14 h-14 flex items-center justify-center shrink-0"
       >
         <Mascot pose="thinking" size={64} />
       </div>

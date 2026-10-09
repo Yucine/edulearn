@@ -178,6 +178,10 @@ export default function LessonPath({ course, completedLessons, onLessonClick, us
                   width: BADGE_SIZE,
                   height: BADGE_SIZE,
                   zIndex: 2,
+                  background: 'transparent',
+                  border: 'none',
+                  borderRadius: 0,
+                  boxShadow: 'none',
                 }}
                 title={n.badgeTitle}
               >
