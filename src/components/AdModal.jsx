@@ -12,13 +12,7 @@ const SOCIAL_URL = import.meta.env.VITE_SOCIAL_URL || ''
 // настроить через VITE_SOCIAL_URL.
 export default function AdModal({ mode = 'donation', onClose }) {
   const setDonationSupported = useAppStore((s) => s.setDonationSupported)
-  const [openedDonation, setOpenedDonation] = useState(false)
   const isSocial = mode === 'social'
-
-  const markSupported = () => {
-    setDonationSupported(true)
-    onClose()
-  }
 
   return (
     <motion.div
@@ -57,21 +51,14 @@ export default function AdModal({ mode = 'donation', onClose }) {
               href={DONATION_URL}
               target="_blank"
               rel="noreferrer"
-              onClick={() => setOpenedDonation(true)}
+              onClick={() => { setDonationSupported(true); onClose() }}
               className="w-full max-w-[280px] py-3.5 rounded-2xl font-bold mb-3 text-center"
               style={{ background: '#fff', color: '#FF7A45' }}
             >
               Перейти к донату
             </a>
           )}
-          <button
-            onClick={markSupported}
-            disabled={!openedDonation}
-            className="w-full max-w-[280px] py-3.5 rounded-2xl font-bold mb-3 disabled:opacity-40"
-            style={{ background: 'rgba(255,255,255,0.18)', color: '#fff' }}
-          >
-            Я поддержал проект
-          </button>
+
         </>
       )}
 

@@ -397,8 +397,10 @@ function MatchMode({ topic, onExit }) {
   }
 
   const pickRight = (card) => {
-    if (done || !selectedLeft || matchedIds.includes(card.id)) return
-    if (selectedLeft.id === card.id) {
+    if (done || !selectedLeft) return
+    const answerKey = (value) => String(value ?? '').trim().toLocaleLowerCase('ru').replace(/ё/g, 'е')
+    const sameAnswer = answerKey(selectedLeft.matchGroup ?? selectedLeft.answer ?? selectedLeft.formula ?? selectedLeft.latex) === answerKey(card.matchGroup ?? card.answer ?? card.formula ?? card.latex)
+    if (sameAnswer) {
       setCorrectCount((c) => c + 1)
       setMatchedIds((m) => [...m, card.id])
       setSelectedLeft(null)
@@ -470,7 +472,7 @@ function MatchMode({ topic, onExit }) {
         <div className="flex flex-col gap-2.5">
           <AnimatePresence>
             {rightCards.map((card) => {
-              const isDone = matchedIds.includes(card.id)
+              const isDone = false // один ответ разрешено использовать для нескольких заданий
               const isWrong = wrongFlash.includes(card.id) && wrongFlash[1] === card.id
               return (
                 <motion.button
@@ -480,7 +482,7 @@ function MatchMode({ topic, onExit }) {
                   animate={{ opacity: isDone ? 0.35 : 1, scale: 1, x: isWrong ? [0, -6, 6, -4, 4, 0] : 0 }}
                   exit={{ opacity: 0, scale: 0.7 }}
                   onClick={() => pickRight(card)}
-                  disabled={isDone}
+                  disabled={false}
                   className="rounded-2xl p-3.5 min-h-[76px] flex items-center justify-center text-center border-2"
                   style={{
                     borderColor: isDone ? 'var(--mint)' : 'var(--border)',

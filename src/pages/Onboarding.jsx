@@ -70,12 +70,13 @@ export default function Onboarding() {
 
   const startingScore = hasTakenRt ? rtScore : 40
 
-  const plan =
+  const calculatedPlan =
     goal === 'grades'
       ? calcGradeGoalPlan(currentGrade, desiredGrade)
       : goal === 'exam'
       ? calcExamGoalPlan(startingScore, expectedScore)
       : calcWeeklyPlan(minutes)
+  const plan = { ...calculatedPlan, lessonsPerDay: Math.max(5, Math.min(20, calculatedPlan.lessonsPerDay)), lessonsPerWeek: Math.max(5, Math.min(20, calculatedPlan.lessonsPerDay)) * 7 }
 
   const finish = (finalName) => {
     completeOnboarding({
@@ -269,7 +270,7 @@ export default function Onboarding() {
             <div className="flex-1 flex flex-col items-center justify-center text-center">
               <div className="rounded-3xl px-8 py-6 mb-4" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}>
                 <p className="font-mono-num font-bold text-[40px]" style={{ color: 'var(--primary)' }}>{plan.lessonsPerDay}</p>
-                <p className="text-[13px] font-semibold" style={{ color: 'var(--ink-soft)' }}>{plan.lessonsPerDay === 1 ? 'урок' : 'урока'} в день (~{plan.lessonsPerWeek} в неделю)</p>
+                <p className="text-[13px] font-semibold" style={{ color: 'var(--ink-soft)' }}>уроков в день (~{plan.lessonsPerWeek} в неделю)</p>
               </div>
               <p className="text-[12.5px] max-w-[280px]" style={{ color: 'var(--ink-faint)' }}>
                 План подстроится по ходу занятий — если будешь заниматься больше или меньше запланированного

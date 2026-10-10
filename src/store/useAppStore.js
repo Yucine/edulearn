@@ -32,7 +32,7 @@ const initialUser = {
   goal: null, // 'gaps' | 'exam' | 'grades'
   minutesPerDay: 15,
   lessonsPerWeek: 21,
-  lessonsPerDay: 3,
+  lessonsPerDay: 5,
   lessonsDoneToday: 0,
   dayKey: todayKey(),
 
@@ -120,8 +120,8 @@ export const useAppStore = create(
             onboardedSubjects: [subjects[0]],
             goal,
             minutesPerDay: minutesPerDay || state.user.minutesPerDay,
-            lessonsPerWeek: plan.lessonsPerWeek,
-            lessonsPerDay: plan.lessonsPerDay,
+            lessonsPerWeek: Math.max(5, Math.min(20, Number(plan.lessonsPerDay) || 5)) * 7,
+            lessonsPerDay: Math.max(5, Math.min(20, Number(plan.lessonsPerDay) || 5)),
           },
         }))
         // Регистрируем аккаунт в общей базе — привязан к telegram-аккаунту,
@@ -131,8 +131,8 @@ export const useAppStore = create(
         api.registerOnboarding({
           name, subjects, goal,
           minutesPerDay: minutesPerDay || 15,
-          lessonsPerWeek: plan.lessonsPerWeek,
-          lessonsPerDay: plan.lessonsPerDay,
+          lessonsPerWeek: Math.max(5, Math.min(20, Number(plan.lessonsPerDay) || 5)) * 7,
+          lessonsPerDay: Math.max(5, Math.min(20, Number(plan.lessonsPerDay) || 5)),
         })
       },
 
@@ -476,6 +476,14 @@ export const useAppStore = create(
           return { user: { ...state.user, gems: state.user.gems - item.price, ownedBoosters: owned } }
         })
         return { ok: true }
+      },
+
+      consumeBooster: (itemId) => {
+        const count = Number(get().user.ownedBoosters?.[itemId] || 0)
+        if (count <= 0) return false
+        set((state) => ({ user: { ...state.user, ownedBoosters: { ...state.user.ownedBoosters, [itemId]: Math.max(0, Number(state.user.ownedBoosters?.[itemId] || 0) - 1) } } }))
+        get().syncToServer()
+        return true
       },
 
       buyAvatar: (avatarId) => {

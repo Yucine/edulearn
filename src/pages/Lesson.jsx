@@ -103,6 +103,10 @@ export default function Lesson() {
 function LessonRunner({ lesson, subjectId }) {
   const navigate = useNavigate()
   const completeLesson = useAppStore((s) => s.completeLesson)
+  const ownedBoosters = useAppStore((s) => s.user.ownedBoosters || {})
+  const consumeBooster = useAppStore((s) => s.consumeBooster)
+  const [showBearConfirm, setShowBearConfirm] = useState(false)
+  const [bearHintTaskId, setBearHintTaskId] = useState(null)
   const lastLessonResult = useAppStore((s) => s.lastLessonResult)
   const clearLessonResult = useAppStore((s) => s.clearLessonResult)
   const sectionCompleteNotice = useAppStore((s) => s.sectionCompleteNotice)
@@ -298,6 +302,8 @@ function LessonRunner({ lesson, subjectId }) {
   useEffect(() => {
     const onKeyDown = (e) => {
       if (e.key !== 'Enter') return
+      const target = e.target
+      if (target instanceof HTMLElement && (target.matches('input, textarea, select, button') || target.isContentEditable)) return
       if (phase === 'theory') {
         advanceTheory()
       } else if (revealTask) {
@@ -336,7 +342,7 @@ function LessonRunner({ lesson, subjectId }) {
   }
   const activeTask = lesson.tasks.find((t) => t.id === activeTaskId)
   const attempts = attemptsMap[activeTaskId] || 0
-  const hintLevel = attempts >= 2 ? 2 : attempts >= 1 ? 1 : 0
+  const hintLevel = (attempts >= 2 ? 2 : attempts >= 1 ? 1 : 0) || (bearHintTaskId === activeTaskId ? 1 : 0)
   const TaskComponent = activeTask ? TASK_COMPONENTS[activeTask.type] : null
 
   const progressPct = Math.min(100, Math.round((currentStepNum / totalSteps) * 100))
@@ -344,6 +350,15 @@ function LessonRunner({ lesson, subjectId }) {
   return (
     <div className="min-h-screen flex flex-col" style={{ background: 'var(--bg)' }}>
       <PraiseOverlay text={milestone} />
+      {showBearConfirm && (
+        <div className="fixed inset-0 z-[90] flex items-center justify-center p-5" style={{ background: 'rgba(10,12,20,.65)' }}>
+          <div className="w-full max-w-sm rounded-3xl p-5" style={{ background: 'var(--surface)', color: 'var(--ink)' }}>
+            <div className="flex items-center gap-2 mb-2"><Icon name="Lightbulb" size={22} style={{ color: 'var(--amber)' }} /><h2 className="font-display text-lg font-bold">Использовать «Медвежью услугу»?</h2></div>
+            <p className="text-sm mb-5" style={{ color: 'var(--ink-soft)' }}>Бустер будет потрачен, а подсказка к текущему заданию появится сразу.</p>
+            <div className="flex gap-2"><button onClick={() => setShowBearConfirm(false)} className="flex-1 py-3 rounded-xl font-bold" style={{ background: 'var(--surface-muted)' }}>Отмена</button><button onClick={() => { if (consumeBooster('sh-bear')) { setBearHintTaskId(activeTaskId); setShowBearConfirm(false) } }} className="flex-1 py-3 rounded-xl font-bold text-white" style={{ background: 'var(--primary)' }}>Использовать</button></div>
+          </div>
+        </div>
+      )}
       <ConfirmExitModal open={showExitConfirm} onConfirm={confirmExitLesson} onCancel={() => setShowExitConfirm(false)} />
 
       {/* Верхняя панель с прогрессом */}
@@ -476,6 +491,11 @@ function LessonRunner({ lesson, subjectId }) {
               exit={{ opacity: 0, x: -24 }}
               transition={{ duration: 0.25 }}
             >
+              <div className="flex justify-end mb-2">
+                <button onClick={() => setShowBearConfirm(true)} disabled={Number(ownedBoosters['sh-bear'] || 0) < 1 || hintLevel >= 1} title="Показать подсказку за бустер" className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold disabled:opacity-35" style={{ background: 'var(--surface-muted)', color: 'var(--ink)' }}>
+                  <Icon name="Lightbulb" size={16} style={{ color: 'var(--amber)' }} /> Подсказка ×{ownedBoosters['sh-bear'] || 0}
+                </button>
+              </div>
               <TaskComponent task={activeTask} hintLevel={hintLevel} deferFormula onAnswer={handleAnswer} />
 
               {pendingCorrect !== null && (

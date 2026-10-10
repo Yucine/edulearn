@@ -59,7 +59,7 @@ export default function InputTask({ task, hintLevel, onAnswer, hideFeedback = fa
         value={value}
         disabled={!!status}
         onChange={(e) => setValue(e.target.value)}
-        onKeyDown={(e) => e.key === 'Enter' && submit()}
+        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); submit() } }}
         placeholder="Введи ответ"
         className="w-full mt-4 px-4 py-3.5 rounded-2xl border-2 font-mono-num text-[16px] font-bold outline-none"
         style={{
