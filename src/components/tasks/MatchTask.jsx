@@ -48,6 +48,8 @@ function buildManyModel(task) {
 //    ответ может использоваться для нескольких вопросов.
 export default function MatchTask({ task, hintLevel, onAnswer }) {
   const leftIsFormula = task.leftIsFormula !== false
+  const rightIsFormula = task.rightIsFormula === true
+  const deferFormula = true
   const isMany = task.matchMode === 'many'
 
   const lefts = useMemo(() => {
@@ -100,9 +102,11 @@ export default function MatchTask({ task, hintLevel, onAnswer }) {
       return
     }
 
-    if (matched.includes(r.pairIdx)) return
-    if (selectedLeft.pairIdx === r.pairIdx) {
-      const nextMatched = [...matched, r.pairIdx]
+    if (matched.includes(selectedLeft.pairIdx)) return
+    const expected = String((task.pairs || [])[selectedLeft.pairIdx]?.right ?? '').trim()
+    const chosen = String(r.text ?? '').trim()
+    if (expected === chosen) {
+      const nextMatched = [...matched, selectedLeft.pairIdx]
       setMatched(nextMatched)
       setSelectedLeft(null)
       if (nextMatched.length === task.pairs.length) onAnswer(mistakes === 0)
@@ -119,16 +123,12 @@ export default function MatchTask({ task, hintLevel, onAnswer }) {
     return manyModel.matches.filter((m) => m.leftId === l.id).every((m) => matched.some((x) => x.leftId === l.id && x.rightId === m.rightId))
   }
 
-  const rightDone = (r) => {
-    if (!isMany) return matched.includes(r.pairIdx)
-    // Ответ остаётся активным: его можно выбрать несколько раз.
-    return false
-  }
+  const rightDone = () => false
 
   const renderItem = (item, formula) => formula ? (
     <Formula latex={item.text} fallback={item.text} size="sm" color="var(--secondary-dark)" />
   ) : (
-    <span className="text-[13px] font-semibold">{item.text}</span>
+    <span className="text-[13px] font-semibold"><RichText>{item.text}</RichText></span>
   )
 
   return (
@@ -195,7 +195,7 @@ export default function MatchTask({ task, hintLevel, onAnswer }) {
                   opacity: isDone ? 0.55 : 1,
                 }}
               >
-                {isMany ? <span>{r.text}</span> : <span>{r.text}</span>}
+                {rightIsFormula ? <Formula latex={r.text} fallback={r.text} size="sm" color="var(--secondary-dark)" /> : <RichText>{r.text}</RichText>}
               </motion.button>
             )
           })}

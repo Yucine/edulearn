@@ -18,6 +18,25 @@ export default function Dashboard() {
   const [showPicker, setShowPicker] = useState(false) // список предметов для добавления (по кнопке "+")
   const [, forceRerender] = useState(0)
 
+  // Сохраняем позицию дороги между уроками и даже после перезапуска приложения.
+  // На длинном пути ученик возвращается к последним урокам, а не к самому верху.
+  useEffect(() => {
+    const restore = () => {
+      try {
+        const saved = Number(localStorage.getItem(`eduquest-path-scroll:${user.subject}`) || 0)
+        if (saved > 0) requestAnimationFrame(() => window.scrollTo({ top: saved, behavior: 'auto' }))
+      } catch {}
+    }
+    restore()
+    const restoreLater = [80, 250, 600].map((delay) => setTimeout(restore, delay))
+    const save = () => {
+      try { localStorage.setItem(`eduquest-path-scroll:${user.subject}`, String(window.scrollY || 0)) } catch {}
+    }
+    window.addEventListener('scroll', save, { passive: true })
+    window.addEventListener('pagehide', save)
+    return () => { save(); window.removeEventListener('scroll', save); window.removeEventListener('pagehide', save); restoreLater.forEach(clearTimeout) }
+  }, [user.subject])
+
   // Если менеджер отредактировал курс через панель /admin, актуальная
   // версия подгружается из базы — как только пришла, перерисовываем дорогу
   useEffect(() => {

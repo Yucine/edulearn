@@ -380,15 +380,17 @@ function LessonRunner({ lesson, subjectId }) {
       </div>
 
       <div className="px-5 pt-1">
-        <div className="flex items-center gap-2 mb-1.5">
+        <div className="flex items-center gap-2 mb-1.5 min-w-0">
           <span className="text-[10.5px] font-bold px-2 py-1 rounded-full" style={{ background: 'rgba(79,93,255,0.09)', color: 'var(--primary)' }}>
             {lesson.type === 'new' ? 'Новая тема' : lesson.type === 'reinforce' ? 'Закрепление' : 'Итоговое занятие'}
           </span>
           {lesson.topicTitle && (
             <span className="text-[11px] truncate" style={{ color: 'var(--ink-soft)' }}>{lesson.topicTitle}</span>
           )}
+          {phase === 'tasks' && activeTask && !revealTask && (
+            <button type="button" onClick={() => setShowBearConfirm(true)} disabled={Number(ownedBoosters['sh-bear'] || 0) < 1 || hintLevel >= 1} className="ml-auto shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold disabled:opacity-35" style={{ color: 'var(--amber)' }} title="Показать подсказку за бустер"><Icon name="Lightbulb" size={15} /> ×{ownedBoosters['sh-bear'] || 0}</button>
+          )}
         </div>
-        <h1 className="font-display text-[18px] font-bold leading-tight" style={{ color: 'var(--ink)' }}>{lesson.title}</h1>
       </div>
 
       <div className="flex-1 px-5 py-4 md:px-10 md:py-8 md:max-w-[920px] md:w-full md:mx-auto">
@@ -491,11 +493,6 @@ function LessonRunner({ lesson, subjectId }) {
               exit={{ opacity: 0, x: -24 }}
               transition={{ duration: 0.25 }}
             >
-              <div className="flex justify-end mb-2">
-                <button onClick={() => setShowBearConfirm(true)} disabled={Number(ownedBoosters['sh-bear'] || 0) < 1 || hintLevel >= 1} title="Показать подсказку за бустер" className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold disabled:opacity-35" style={{ background: 'var(--surface-muted)', color: 'var(--ink)' }}>
-                  <Icon name="Lightbulb" size={16} style={{ color: 'var(--amber)' }} /> Подсказка ×{ownedBoosters['sh-bear'] || 0}
-                </button>
-              </div>
               <TaskComponent task={activeTask} hintLevel={hintLevel} deferFormula onAnswer={handleAnswer} />
 
               {pendingCorrect !== null && (
