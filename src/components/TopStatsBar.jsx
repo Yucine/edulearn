@@ -1,10 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Icon from './Icon'
 import AvatarBadge from './AvatarBadge'
 import StatInfoModal from './StatInfoModal'
 import { todayKey } from '../utils/dates'
 import { useSubscriptionTier } from '../utils/useSubscriptionTier'
+import { useAppStore } from '../store/useAppStore'
+import { ENERGY_MAX, ENERGY_REGEN_HOURS } from '../utils/subscription'
 
 const STAT_INFO = {
   points: {
@@ -31,6 +33,17 @@ export default function TopStatsBar({ user }) {
   const extendedToday = user.lastActiveDate === todayKey()
   const isFan = useSubscriptionTier(user, user.subject) === 'fan'
   const [activeInfo, setActiveInfo] = useState(null)
+  const regenEnergy = useAppStore((s) => s.regenEnergy)
+  const [, setClock] = useState(0)
+  useEffect(() => {
+    regenEnergy()
+    const timer = setInterval(() => { regenEnergy(); setClock((n) => n + 1) }, 1000)
+    const onVisible = () => { if (document.visibilityState === 'visible') regenEnergy() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', onVisible) }
+  }, [regenEnergy])
+  const energyRemainingMs = Math.max(0, new Date(user.lastEnergyRegenAt || Date.now()).getTime() + ENERGY_REGEN_HOURS * 3600000 - Date.now())
+  const energyTimer = `${String(Math.floor(energyRemainingMs / 3600000)).padStart(2, '0')}:${String(Math.floor((energyRemainingMs % 3600000) / 60000)).padStart(2, '0')}:${String(Math.floor((energyRemainingMs % 60000) / 1000)).padStart(2, '0')}`
 
   const openInfo = (e, base) => {
     setActiveInfo({ ...base, anchorRect: e.currentTarget.getBoundingClientRect() })
@@ -66,8 +79,9 @@ export default function TopStatsBar({ user }) {
           >
             <Icon name="Zap" size={14} style={{ color: user.energy > 0 ? 'var(--amber)' : 'var(--coral)' }} />
             <span className="font-mono-num text-[12.5px] font-bold" style={{ color: user.energy > 0 ? 'var(--amber)' : 'var(--coral)' }}>
-              {user.energy}
+              {user.energy}/{ENERGY_MAX}
             </span>
+            {user.energy < ENERGY_MAX && <span className="font-mono-num text-[10px] ml-0.5" style={{ color: 'var(--ink-soft)' }} title="До восстановления энергии">{energyTimer}</span>}
           </button>
         ) : (
           <button

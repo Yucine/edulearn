@@ -228,7 +228,13 @@ export default function Formula({ latex, fallback, size = 'md', color }) {
     )
   }
 
-  const nodes = parseLatex(latex)
+  let nodes
+  try {
+    nodes = parseLatex(String(latex))
+  } catch (error) {
+    // A malformed formula from course content must never crash the whole lesson.
+    return <span className="font-mono-num font-bold" style={{ color, fontSize, whiteSpace: 'pre-wrap' }}>{fallback || latex}</span>
+  }
 
   return (
     <span

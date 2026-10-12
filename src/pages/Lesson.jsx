@@ -102,6 +102,8 @@ export default function Lesson() {
 
 function LessonRunner({ lesson, subjectId }) {
   const navigate = useNavigate()
+  const lessonTheory = Array.isArray(lesson.theory) ? lesson.theory : []
+  const lessonTasks = Array.isArray(lesson.tasks) ? lesson.tasks : []
   const completeLesson = useAppStore((s) => s.completeLesson)
   const ownedBoosters = useAppStore((s) => s.user.ownedBoosters || {})
   const consumeBooster = useAppStore((s) => s.consumeBooster)
@@ -206,7 +208,7 @@ function LessonRunner({ lesson, subjectId }) {
 
   useEffect(() => {
     if (lesson && phase === 'tasks' && isQueueEmpty && !lastLessonResult) {
-      completeLesson(lesson, { mistakes: mistakesTotal, correctFirstTry, totalTasks: lesson.tasks.length }, subjectId)
+      completeLesson(lesson, { mistakes: mistakesTotal, correctFirstTry, totalTasks: lessonTasks.length }, subjectId)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, isQueueEmpty, lesson])
@@ -294,7 +296,7 @@ function LessonRunner({ lesson, subjectId }) {
 
   const advanceTheory = () => {
     if (!lesson) return
-    if (theoryIdx + 1 < lesson.theory.length) setTheoryIdx((i) => i + 1)
+    if (theoryIdx + 1 < lessonTheory.length) setTheoryIdx((i) => i + 1)
     else setPhase('tasks')
   }
 
@@ -340,7 +342,7 @@ function LessonRunner({ lesson, subjectId }) {
       </div>
     )
   }
-  const activeTask = lesson.tasks.find((t) => t.id === activeTaskId)
+  const activeTask = lessonTasks.find((t) => t.id === activeTaskId)
   const attempts = attemptsMap[activeTaskId] || 0
   const hintLevel = (attempts >= 2 ? 2 : attempts >= 1 ? 1 : 0) || (bearHintTaskId === activeTaskId ? 1 : 0)
   const TaskComponent = activeTask ? TASK_COMPONENTS[activeTask.type] : null
@@ -394,15 +396,8 @@ function LessonRunner({ lesson, subjectId }) {
       </div>
 
       <div className="flex-1 px-5 py-4 md:px-10 md:py-8 md:max-w-[920px] md:w-full md:mx-auto">
-        {phase === 'tasks' && pendingCorrect === false && (
-          <div className="flex items-center gap-3 mb-4 rounded-2xl p-3" style={{ background: 'rgba(255,90,110,0.08)' }}>
-            <img src="/mascot/sad.webp" alt="Квант подсказывает после ошибки" className="w-16 h-16 object-contain shrink-0" />
-            <p className="text-[13px] leading-snug" style={{ color: 'var(--ink)' }}>{wrongPhrase || 'Ничего страшного — попробуй ещё раз.'}</p>
-          </div>
-        )}
-
         <AnimatePresence mode="wait">
-          {phase === 'theory' && lesson.theory[theoryIdx] && (
+          {phase === 'theory' && lessonTheory[theoryIdx] && (
             <motion.div
               key={`theory-${theoryIdx}`}
               initial={{ opacity: 0, x: 24 }}
@@ -417,29 +412,29 @@ function LessonRunner({ lesson, subjectId }) {
                 <Icon name="Sparkles" size={26} style={{ color: '#fff' }} />
               </div>
               <h2 className="font-display text-[22px] font-bold mb-3" style={{ color: 'var(--ink)' }}>
-                {lesson.theory[theoryIdx].heading}
+                {lessonTheory[theoryIdx].heading}
               </h2>
               <p className="text-[15px] leading-relaxed mb-5" style={{ color: 'var(--ink-soft)' }}>
-                <RichText>{lesson.theory[theoryIdx].text}</RichText>
+                <RichText>{lessonTheory[theoryIdx].text}</RichText>
               </p>
-              {lesson.theory[theoryIdx].image && (
+              {lessonTheory[theoryIdx].image && (
                 <img
-                  src={lesson.theory[theoryIdx].image}
-                  alt={lesson.theory[theoryIdx].imageAlt || lesson.theory[theoryIdx].heading}
+                  src={lessonTheory[theoryIdx].image}
+                  alt={lessonTheory[theoryIdx].imageAlt || lessonTheory[theoryIdx].heading}
                   loading="lazy"
                   className="block w-full rounded-2xl mb-5 object-contain max-h-[420px] border"
                   style={{ background: 'var(--surface-muted)', borderColor: 'var(--border)' }}
                   onError={(e) => { e.currentTarget.parentElement?.removeChild(e.currentTarget) }}
                 />
               )}
-              {(lesson.theory[theoryIdx].latex || lesson.theory[theoryIdx].formula) && (
+              {(lessonTheory[theoryIdx].latex || lessonTheory[theoryIdx].formula) && (
                 <div
                   className="rounded-2xl py-5 text-center"
                   style={{ background: 'var(--surface-muted)' }}
                 >
                   <Formula
-                    latex={lesson.theory[theoryIdx].latex}
-                    fallback={lesson.theory[theoryIdx].formula}
+                    latex={lessonTheory[theoryIdx].latex}
+                    fallback={lessonTheory[theoryIdx].formula}
                     size="lg"
                     color="var(--primary)"
                   />
@@ -500,21 +495,17 @@ function LessonRunner({ lesson, subjectId }) {
                   <motion.div
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="mt-4 p-3 rounded-2xl flex items-start gap-2"
+                    className="mt-4 p-3 rounded-2xl flex items-center gap-3"
                     style={{
                       background: pendingCorrect ? 'rgba(31,190,114,0.08)' : 'rgba(255,90,110,0.08)',
                     }}
                   >
-                    <Icon
-                      name={pendingCorrect ? 'Lightbulb' : 'Sparkles'}
-                      size={16}
-                      style={{ color: pendingCorrect ? 'var(--mint)' : 'var(--coral)' }}
-                      className="mt-0.5 shrink-0"
-                    />
+                    {!pendingCorrect && <img src="/mascot/sad.webp" alt="Квант поддерживает после ошибки" className="w-14 h-14 object-contain shrink-0" />}
+                    {pendingCorrect && <Icon name="CheckCircle2" size={18} style={{ color: 'var(--mint)' }} className="shrink-0" />}
                     <p className="text-[13px]" style={{ color: pendingCorrect ? 'var(--ink)' : 'var(--ink-soft)' }}>
                       {pendingCorrect
                         ? activeTask?.hint || 'Верно! Так держать.'
-                        : wrongPhrase}
+                        : (wrongPhrase || 'Ничего страшного — попробуй ещё раз.')}
                     </p>
                   </motion.div>
 
@@ -552,7 +543,7 @@ function LessonRunner({ lesson, subjectId }) {
             className="w-full py-3.5 rounded-2xl font-bold text-white flex items-center justify-center gap-2"
             style={{ background: 'var(--primary)', boxShadow: 'var(--shadow-pop)' }}
           >
-            {theoryIdx + 1 < lesson.theory.length ? 'Дальше' : 'К заданиям'}
+            {theoryIdx + 1 < lessonTheory.length ? 'Дальше' : 'К заданиям'}
             <Icon name="ChevronRight" size={18} />
           </button>
         </div>

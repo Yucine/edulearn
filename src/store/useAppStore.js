@@ -556,11 +556,18 @@ export const useAppStore = create(
           const regenerated = Math.floor(hoursPassed / ENERGY_REGEN_HOURS)
           if (regenerated <= 0 || state.user.energy >= ENERGY_MAX) return {}
           const newEnergy = Math.min(ENERGY_MAX, state.user.energy + regenerated)
+          // Advance the regeneration anchor by the number of elapsed intervals.
+          // Otherwise every later check would count the same hours again and
+          // grant energy repeatedly. When full, start a fresh countdown only
+          // after the next energy is spent.
+          const nextAnchor = newEnergy >= ENERGY_MAX
+            ? new Date().toISOString()
+            : new Date(new Date(state.user.lastEnergyRegenAt).getTime() + regenerated * ENERGY_REGEN_HOURS * 3_600_000).toISOString()
           return {
             user: {
               ...state.user,
               energy: newEnergy,
-              lastEnergyRegenAt: newEnergy >= ENERGY_MAX ? new Date().toISOString() : state.user.lastEnergyRegenAt,
+              lastEnergyRegenAt: nextAnchor,
             },
           }
         }),
