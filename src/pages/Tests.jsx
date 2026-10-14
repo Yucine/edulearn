@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAppStore } from '../store/useAppStore'
-import { getTests } from '../data/tests'
+import { getTests, TESTS_BY_SUBJECT } from '../data/tests'
 import { primeContent } from '../utils/courseCache'
 import { syncTelegramBackButton } from '../utils/telegram'
 import Icon from '../components/Icon'
@@ -29,7 +29,7 @@ export default function Tests() {
   useEffect(() => {
     const wantedId = location.state?.openTestId
     if (!wantedId) return
-    const test = getTests(user.subject).tests.find((t) => t.id === wantedId)
+    const test = ['physics', 'math', 'russian', 'english'].map((subject) => getTests(subject)).flatMap((data) => data.tests).find((t) => t.id === wantedId)
     if (test) setPreviewTest(test)
     // Сбрасываем state в истории, чтобы повторный заход на /tests (например,
     // кнопкой "назад") не переоткрывал превью снова
@@ -40,12 +40,16 @@ export default function Tests() {
   // Если менеджер отредактировал тесты через панель /admin, актуальная
   // версия подгружается из базы — как только пришла, перерисовываем список
   useEffect(() => {
-    primeContent(user.subject, 'tests').then((updated) => {
+    Promise.all(['physics', 'math', 'russian', 'english'].map((subject) => primeContent(subject, 'tests'))).then((results) => {
+      const updated = results.some(Boolean)
       if (updated) forceRerender((n) => n + 1)
     })
-  }, [user.subject])
+  }, [])
 
-  const subjectData = getTests(user.subject)
+  // Список тестов всегда относится к выбранному предмету. Доступ к разделу
+  // тестов глобально открывается после полного завершения любой темы любого предмета.
+  const activeSubject = user.subject || user.primarySubject || 'physics'
+  const allTests = getTests(activeSubject).tests
 
   if (activeTest) {
     return <TestRunner test={activeTest} onExit={() => setActiveTest(null)} />
@@ -67,7 +71,7 @@ export default function Tests() {
       </div>
 
       <div className="px-4 flex flex-col gap-2.5">
-        {subjectData.tests.map((test) => {
+        {allTests.map((test) => {
           const best = user.bestTestScoreByTest[test.id]
           const locked = false // все тесты доступны обоим тарифам
           return (

@@ -412,7 +412,7 @@ export const useAppStore = create(
         const byTopic = get().user.bestFlashcardMatchByTopic
         const prev = byTopic[topicId] || null
         const isFirstEver = !prev
-        const isPerfect = errors === 0 && correct > 0
+        const isPerfect = errors === 0 && correct > 10
         const isImprovement = isFirstEver || correct > prev.correct || (correct === prev.correct && errors < prev.errors)
         const earnedGems = isImprovement ? (isFirstEver ? 5 : 5 + Math.max(0, correct - prev.correct)) : 0
 

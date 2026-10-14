@@ -328,6 +328,8 @@ function MatchMode({ topic, onExit }) {
   const [rightCards, setRightCards] = useState([]) // определения
   const [selectedLeft, setSelectedLeft] = useState(null)
   const [matchedIds, setMatchedIds] = useState([])
+  const [matchedLeftIds, setMatchedLeftIds] = useState([])
+  const [matchedRightIds, setMatchedRightIds] = useState([])
   const [correctCount, setCorrectCount] = useState(0)
   const [errors, setErrors] = useState(0)
   const [wrongFlash, setWrongFlash] = useState([])
@@ -350,6 +352,8 @@ function MatchMode({ topic, onExit }) {
     setLeftCards(shuffle(picked))
     setRightCards(shuffle(picked))
     setMatchedIds([])
+    setMatchedLeftIds([])
+    setMatchedRightIds([])
   }
 
   useEffect(() => {
@@ -392,17 +396,20 @@ function MatchMode({ topic, onExit }) {
   }
 
   const pickLeft = (card) => {
-    if (done || matchedIds.includes(card.id)) return
+    if (done || matchedLeftIds.includes(card.id)) return
     setSelectedLeft(card)
   }
 
   const pickRight = (card) => {
     if (done || !selectedLeft) return
     const answerKey = (value) => String(value ?? '').trim().toLocaleLowerCase('ru').replace(/ё/g, 'е')
-    const sameAnswer = answerKey(selectedLeft.matchGroup ?? selectedLeft.answer ?? selectedLeft.formula ?? selectedLeft.latex) === answerKey(card.matchGroup ?? card.answer ?? card.formula ?? card.latex)
+    const answerValue = (item) => answerKey(item.matchGroup ?? item.answer ?? item.formula ?? item.latex ?? item.expr)
+    const sameAnswer = answerValue(selectedLeft) === answerValue(card)
     if (sameAnswer) {
       setCorrectCount((c) => c + 1)
       setMatchedIds((m) => [...m, card.id])
+      setMatchedLeftIds((m) => [...m, selectedLeft.id])
+      setMatchedRightIds((m) => [...m, card.id])
       setSelectedLeft(null)
     } else {
       setErrors((e) => e + 1)
@@ -443,7 +450,7 @@ function MatchMode({ topic, onExit }) {
         <div className="flex flex-col gap-2.5">
           <AnimatePresence>
             {leftCards.map((card) => {
-              const isDone = matchedIds.includes(card.id)
+              const isDone = matchedLeftIds.includes(card.id)
               const isSelected = selectedLeft?.id === card.id
               const isWrong = wrongFlash.includes(card.id) && wrongFlash[0] === card.id
               return (
@@ -472,7 +479,7 @@ function MatchMode({ topic, onExit }) {
         <div className="flex flex-col gap-2.5">
           <AnimatePresence>
             {rightCards.map((card) => {
-              const isDone = false // один ответ разрешено использовать для нескольких заданий
+              const isDone = matchedRightIds.includes(card.id) // блокируем именно выбранную карточку; дубликаты ответа остаются доступны
               const isWrong = wrongFlash.includes(card.id) && wrongFlash[1] === card.id
               return (
                 <motion.button
@@ -482,7 +489,7 @@ function MatchMode({ topic, onExit }) {
                   animate={{ opacity: isDone ? 0.35 : 1, scale: 1, x: isWrong ? [0, -6, 6, -4, 4, 0] : 0 }}
                   exit={{ opacity: 0, scale: 0.7 }}
                   onClick={() => pickRight(card)}
-                  disabled={false}
+                  disabled={isDone}
                   className="rounded-2xl p-3.5 min-h-[76px] flex items-center justify-center text-center border-2"
                   style={{
                     borderColor: isDone ? 'var(--mint)' : 'var(--border)',
