@@ -204,6 +204,7 @@ export default function TourGuide() {
               borderRadius: holeRadius,
               border: '3px solid #fff',
               boxShadow: '0 0 0 4px var(--secondary)',
+              pointerEvents: 'none',
             }}
             animate={{ scale: [1, 1.04, 1] }}
             transition={{ duration: 1.2, repeat: Infinity, ease: 'easeInOut' }}

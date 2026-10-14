@@ -56,7 +56,7 @@ export default function Tests() {
       <div className="px-4">
         {showTestsIntro && (
           <div className="mb-4 rounded-2xl p-4 flex items-start gap-3" style={{ background: 'var(--surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-card)' }}>
-            <Mascot pose="idea" size={68} />
+            <Mascot pose="happy" size={68} />
             <div className="flex-1"><p className="font-bold mb-1">Зачем нужны тесты?</p><p className="text-[13px] leading-relaxed" style={{ color: 'var(--ink-soft)' }}>Это пробные экзамены: они помогают проверить знания, привыкнуть к формату ЦТ и понять, какие темы стоит повторить. Результат покажет сильные стороны и пробелы.</p><button className="mt-2 text-sm font-bold" style={{ color: 'var(--primary)' }} onClick={() => { setShowTestsIntro(false); try { localStorage.setItem('eduquest-tests-intro-seen', '1') } catch {} }}>Понятно</button></div>
           </div>
         )}

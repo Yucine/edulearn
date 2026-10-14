@@ -3,7 +3,7 @@ import { motion } from 'framer-motion'
 import Icon from './Icon'
 import Mascot from './Mascot'
 
-const ACHIEVEMENT_POSES = ['excited', 'happy', 'idea', 'confident', 'chasing', 'sleeping', 'sad']
+const ACHIEVEMENT_POSES = ['excited', 'happy', 'idea', 'confident', 'chasing']
 
 export default function AchievementOverlay({ achievement, onDone }) {
   // Автоматически закрывается через 10 секунд, даже если не нажать кнопку

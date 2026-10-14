@@ -11,33 +11,20 @@ function shuffle(arr) {
 
 function buildManyModel(task) {
   if (Array.isArray(task.leftItems) && Array.isArray(task.rightItems) && Array.isArray(task.matches)) {
-    return {
-      leftItems: task.leftItems,
-      rightItems: task.rightItems,
-      matches: task.matches,
-    }
+    return { leftItems: task.leftItems, rightItems: task.rightItems, matches: task.matches }
   }
-  // Удобная обратная совместимость: пары превращаются в связи, а одинаковые
-  // ответы можно переиспользовать, если matchMode = many.
-  const leftMap = new Map()
-  const rightMap = new Map()
+  // Каждая исходная пара создаёт отдельную карточку справа, даже если текст
+  // ответа совпадает. Это сохраняет визуальное количество карточек и позволяет
+  // тускнеть именно найденной паре, а одинаковые ответы засчитываются по тексту.
   const leftItems = []
   const rightItems = []
   const matches = []
   ;(task.pairs || []).forEach((pair, i) => {
-    const leftKey = String(pair.left)
-    const rightKey = String(pair.right)
-    if (!leftMap.has(leftKey)) {
-      const id = `l${leftItems.length}`
-      leftMap.set(leftKey, id)
-      leftItems.push({ id, text: pair.left })
-    }
-    if (!rightMap.has(rightKey)) {
-      const id = `r${rightItems.length}`
-      rightMap.set(rightKey, id)
-      rightItems.push({ id, text: pair.right })
-    }
-    matches.push({ leftId: leftMap.get(leftKey), rightId: rightMap.get(rightKey), id: `m${i}` })
+    const leftId = `l${i}`
+    const rightId = `r${i}`
+    leftItems.push({ id: leftId, text: pair.left, pairIdx: i })
+    rightItems.push({ id: rightId, text: pair.right, pairIdx: i })
+    matches.push({ leftId, rightId, rightText: String(pair.right ?? '').trim(), id: `m${i}` })
   })
   return { leftItems, rightItems, matches }
 }
@@ -71,8 +58,13 @@ export default function MatchTask({ task, hintLevel, onAnswer }) {
   const manyModel = useMemo(() => (isMany ? buildManyModel(task) : null), [task, isMany])
   const finished = isMany ? matched.length === (manyModel?.matches?.length || 0) : matched.length === (task.pairs || []).length
 
-  const isCorrectMany = (leftId, rightId) =>
-    Boolean(manyModel?.matches?.some((m) => m.leftId === leftId && m.rightId === rightId))
+  const isCorrectMany = (leftId, rightId) => {
+    const left = manyModel?.leftItems?.find((item) => item.id === leftId)
+    const right = manyModel?.rightItems?.find((item) => item.id === rightId)
+    if (!left || !right) return false
+    const expected = manyModel.matches.filter((m) => m.leftId === leftId).map((m) => m.rightText ?? manyModel.rightItems.find((r) => r.id === m.rightId)?.text)
+    return expected.some((text) => String(text ?? '').trim() === String(right.text ?? '').trim())
+  }
 
   const pairAlreadyMatched = (leftId, rightId) => matched.some((m) => m.leftId === leftId && m.rightId === rightId)
 
@@ -90,7 +82,8 @@ export default function MatchTask({ task, hintLevel, onAnswer }) {
         return
       }
       if (isCorrectMany(selectedLeft.id, r.id)) {
-        const nextMatched = [...matched, { leftId: selectedLeft.id, rightId: r.id }]
+        const expectedMatch = manyModel.matches.find((m) => m.leftId === selectedLeft.id && !matched.some((x) => x.leftId === m.leftId && x.rightText === (m.rightText ?? String(manyModel.rightItems.find((ri) => ri.id === m.rightId)?.text ?? '').trim())) && String(m.rightText ?? manyModel.rightItems.find((ri) => ri.id === m.rightId)?.text ?? '').trim() === String(r.text ?? '').trim())
+        const nextMatched = [...matched, { leftId: selectedLeft.id, rightId: r.id, rightText: String(r.text ?? '').trim(), matchId: expectedMatch?.id }]
         setMatched(nextMatched)
         setSelectedLeft(null)
         if (nextMatched.length === manyModel.matches.length) onAnswer(mistakes === 0)
@@ -122,10 +115,11 @@ export default function MatchTask({ task, hintLevel, onAnswer }) {
 
   const leftDone = (l) => {
     if (!isMany) return matched.includes(l.pairIdx)
-    return manyModel.matches.filter((m) => m.leftId === l.id).every((m) => matched.some((x) => x.leftId === l.id && x.rightId === m.rightId))
+    const expected = manyModel.matches.filter((m) => m.leftId === l.id).map((m) => String(m.rightText ?? manyModel.rightItems.find((ri) => ri.id === m.rightId)?.text ?? '').trim())
+    return expected.length > 0 && expected.every((text) => matched.some((x) => x.leftId === l.id && x.rightText === text))
   }
 
-  const rightDone = (r) => isMany ? false : matchedRightIds.includes(r.id)
+  const rightDone = (r) => isMany ? matched.some((x) => x.rightId === r.id) : matchedRightIds.includes(r.id)
 
   const renderItem = (item, formula) => formula ? (
     <Formula latex={item.text} fallback={item.text} size="sm" color="var(--secondary-dark)" />
@@ -166,13 +160,13 @@ export default function MatchTask({ task, hintLevel, onAnswer }) {
               <motion.button
                 key={l.id}
                 onClick={() => pickLeft(l)}
-                disabled={!isMany && isDone}
+                disabled={isDone}
                 animate={isWrong ? { x: [0, -6, 6, -4, 4, 0] } : {}}
                 className="px-3 py-3 rounded-xl text-left border-2 min-h-[52px] flex items-center justify-center"
                 style={{
                   borderColor: isDone ? 'var(--mint)' : isSelected ? 'var(--primary)' : 'var(--border)',
                   background: isDone ? 'rgba(31,190,114,0.1)' : isSelected ? 'rgba(79,93,255,0.08)' : 'var(--surface)',
-                  opacity: isDone ? 0.55 : 1,
+                  opacity: isDone ? 0.38 : 1,
                 }}
               >
                 {renderItem(l, isMany ? leftIsFormula : leftIsFormula)}
@@ -188,13 +182,13 @@ export default function MatchTask({ task, hintLevel, onAnswer }) {
               <motion.button
                 key={r.id}
                 onClick={() => pickRight(r)}
-                disabled={!isMany && isDone}
+                disabled={isDone}
                 animate={isWrong ? { x: [0, -6, 6, -4, 4, 0] } : {}}
                 className="px-3 py-3 rounded-xl text-[13px] font-semibold text-left border-2 min-h-[52px] flex items-center"
                 style={{
                   borderColor: isDone ? 'var(--mint)' : isWrong ? 'var(--coral)' : 'var(--border)',
                   background: isDone ? 'rgba(31,190,114,0.1)' : isWrong ? 'rgba(255,90,110,0.1)' : 'var(--surface)',
-                  opacity: isDone ? 0.55 : 1,
+                  opacity: isDone ? 0.38 : 1,
                 }}
               >
                 {rightIsFormula ? <Formula latex={r.text} fallback={r.text} size="sm" color="var(--secondary-dark)" /> : <RichText>{r.text}</RichText>}

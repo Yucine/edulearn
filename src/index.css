@@ -136,3 +136,10 @@ button {
     user-select: text;
   }
 }
+
+/* Desktop Mini App / browser: use the available horizontal canvas instead of
+   keeping the entire experience in a phone-sized centered column. */
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  #root { width: 100%; min-height: 100vh; }
+  body { min-width: 900px; }
+}

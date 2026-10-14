@@ -29,7 +29,7 @@ export default function AppShell({ children, withBottomNav = true }) {
 
       <div className="w-full flex justify-center md:flex-1 md:min-w-0">
         <div
-          className="relative w-full max-w-[430px] md:max-w-[1100px] min-h-screen flex flex-col"
+          className="relative w-full max-w-[430px] md:max-w-none min-h-screen flex flex-col"
           style={{ background: 'var(--bg)', boxShadow: inTelegram ? 'none' : '0 0 60px rgba(31,34,90,0.06)' }}
         >
           <div className={`flex-1 flex flex-col ${withBottomNav ? 'pb-20 md:pb-8' : ''} md:pt-2`}>{children}</div>
