@@ -123,3 +123,16 @@ button {
   --shadow-card: 0 2px 12px rgba(0,0,0,.22);
   --shadow-pop: 0 12px 28px rgba(0,0,0,.35);
 }
+
+/* На компьютере интерфейс ощущается как приложение: случайное выделение
+   текста отключено, при этом поля ввода остаются редактируемыми. */
+@media (hover: hover) and (pointer: fine) and (min-width: 900px) {
+  body, #root, #root *:not(input):not(textarea):not([contenteditable="true"]) {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  input, textarea, [contenteditable="true"] {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+}

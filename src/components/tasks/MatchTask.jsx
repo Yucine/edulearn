@@ -64,6 +64,7 @@ export default function MatchTask({ task, hintLevel, onAnswer }) {
 
   const [selectedLeft, setSelectedLeft] = useState(null)
   const [matched, setMatched] = useState([])
+  const [matchedRightIds, setMatchedRightIds] = useState([])
   const [wrongFlash, setWrongFlash] = useState(null)
   const [mistakes, setMistakes] = useState(0)
 
@@ -108,6 +109,7 @@ export default function MatchTask({ task, hintLevel, onAnswer }) {
     if (expected === chosen) {
       const nextMatched = [...matched, selectedLeft.pairIdx]
       setMatched(nextMatched)
+      setMatchedRightIds((ids) => [...ids, r.id])
       setSelectedLeft(null)
       if (nextMatched.length === task.pairs.length) onAnswer(mistakes === 0)
     } else {
@@ -123,7 +125,7 @@ export default function MatchTask({ task, hintLevel, onAnswer }) {
     return manyModel.matches.filter((m) => m.leftId === l.id).every((m) => matched.some((x) => x.leftId === l.id && x.rightId === m.rightId))
   }
 
-  const rightDone = () => false
+  const rightDone = (r) => isMany ? false : matchedRightIds.includes(r.id)
 
   const renderItem = (item, formula) => formula ? (
     <Formula latex={item.text} fallback={item.text} size="sm" color="var(--secondary-dark)" />

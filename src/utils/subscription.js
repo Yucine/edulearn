@@ -9,7 +9,7 @@ export const SUBSCRIPTION_LABELS = {
 
 export const SUBSCRIPTION_TIERS = ['free', 'fan']
 export const ENERGY_MAX = 5
-export const ENERGY_REGEN_HOURS = 3
+export const ENERGY_REGEN_HOURS = 0.5
 export const DONATION_PROMPT_EVERY_N_LESSONS = 3
 export const SOCIAL_PROMPT_EVERY_N_LESSONS = 10
 

@@ -33,6 +33,7 @@ export default function TopStatsBar({ user }) {
   const extendedToday = user.lastActiveDate === todayKey()
   const isFan = useSubscriptionTier(user, user.subject) === 'fan'
   const [activeInfo, setActiveInfo] = useState(null)
+  const [showEnergyTimer, setShowEnergyTimer] = useState(false)
   const regenEnergy = useAppStore((s) => s.regenEnergy)
   const [, setClock] = useState(0)
   useEffect(() => {
@@ -69,11 +70,11 @@ export default function TopStatsBar({ user }) {
         {/* Энергия вместо очков — только на бесплатном тарифе */}
         {!isFan ? (
           <button
-            onClick={(e) => openInfo(e, {
+            onClick={(e) => { setShowEnergyTimer((v) => !v); openInfo(e, {
               icon: 'Zap', color: 'var(--amber)', bg: 'rgba(255,176,32,0.12)',
               title: 'Энергия',
-              description: `Тратится по 1 на урок, максимум ${5}. Восстанавливается со временем. На тарифе «Фанат» энергия бесконечная.`,
-            })}
+              description: `Тратится по 1 на урок, максимум ${ENERGY_MAX}. Каждые 30 минут восстанавливается 1 единица. На тарифе «Фанат» энергия бесконечная.`,
+            }) }}
             className="flex items-center gap-1 px-2 py-1.5 rounded-full"
             style={{ background: user.energy > 0 ? 'rgba(255,176,32,0.13)' : 'rgba(255,90,110,0.13)' }}
           >
@@ -81,7 +82,7 @@ export default function TopStatsBar({ user }) {
             <span className="font-mono-num text-[12.5px] font-bold" style={{ color: user.energy > 0 ? 'var(--amber)' : 'var(--coral)' }}>
               {user.energy}/{ENERGY_MAX}
             </span>
-            {user.energy < ENERGY_MAX && <span className="font-mono-num text-[10px] ml-0.5" style={{ color: 'var(--ink-soft)' }} title="До восстановления энергии">{energyTimer}</span>}
+            {showEnergyTimer && user.energy < ENERGY_MAX && <span className="font-mono-num text-[10px] ml-0.5" style={{ color: 'var(--ink-soft)' }} title="До восстановления энергии">{energyTimer}</span>}
           </button>
         ) : (
           <button

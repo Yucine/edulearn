@@ -6,6 +6,7 @@ import { getTests } from '../data/tests'
 import { primeContent } from '../utils/courseCache'
 import { syncTelegramBackButton } from '../utils/telegram'
 import Icon from '../components/Icon'
+import Mascot from '../components/Mascot'
 import ConfirmExitModal from '../components/ConfirmExitModal'
 import PreviewSheet from '../components/PreviewSheet'
 import ChoiceTask from '../components/tasks/ChoiceTask'
@@ -21,6 +22,7 @@ export default function Tests() {
   const [activeTest, setActiveTest] = useState(null)
   const [previewTest, setPreviewTest] = useState(null) // тест, для которого сейчас показано превью перед стартом
   const [, forceRerender] = useState(0)
+  const [showTestsIntro, setShowTestsIntro] = useState(() => { try { return localStorage.getItem('eduquest-tests-intro-seen') !== '1' } catch { return true } })
 
   // Если сюда пришли из уведомления "раздел закрыт — пройди тест" (см.
   // SectionCompleteModal), сразу открываем превью нужного теста
@@ -52,6 +54,12 @@ export default function Tests() {
   return (
     <div className="pt-4 pb-4">
       <div className="px-4">
+        {showTestsIntro && (
+          <div className="mb-4 rounded-2xl p-4 flex items-start gap-3" style={{ background: 'var(--surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-card)' }}>
+            <Mascot pose="idea" size={68} />
+            <div className="flex-1"><p className="font-bold mb-1">Зачем нужны тесты?</p><p className="text-[13px] leading-relaxed" style={{ color: 'var(--ink-soft)' }}>Это пробные экзамены: они помогают проверить знания, привыкнуть к формату ЦТ и понять, какие темы стоит повторить. Результат покажет сильные стороны и пробелы.</p><button className="mt-2 text-sm font-bold" style={{ color: 'var(--primary)' }} onClick={() => { setShowTestsIntro(false); try { localStorage.setItem('eduquest-tests-intro-seen', '1') } catch {} }}>Понятно</button></div>
+          </div>
+        )}
         <h1 className="font-display text-[22px] font-bold mb-1">Тесты</h1>
         <p className="text-[13px] mb-4" style={{ color: 'var(--ink-soft)' }}>
           Пробные тесты в формате экзамена — без подсказок, на время
