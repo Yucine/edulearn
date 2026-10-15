@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import Sidebar from './Sidebar'
-import Icon from './Icon'
-import { isTelegramMiniApp } from '../utils/telegram'
+import { isTelegramMiniApp, getTelegramWebApp } from '../utils/telegram'
 
 // Оболочка приложения:
 // - На мобильном (< lg): классический "телефонный" узкий столбец, контент
@@ -11,23 +10,27 @@ import { isTelegramMiniApp } from '../utils/telegram'
 // - Внутри Telegram Mini App своя рамка уже есть — не дублируем её тенью.
 export default function AppShell({ children, withBottomNav = true }) {
   const inTelegram = isTelegramMiniApp()
-  const [isFullscreen, setIsFullscreen] = useState(false)
   useEffect(() => {
     try { if (localStorage.getItem('eduquest-theme') === 'dark') document.documentElement.dataset.theme = 'dark' } catch {}
-    const update = () => setIsFullscreen(Boolean(document.fullscreenElement))
-    document.addEventListener('fullscreenchange', update)
-    return () => document.removeEventListener('fullscreenchange', update)
+    // Telegram Mini Apps must be expanded via Telegram's API; browser fullscreen
+    // requires a user gesture and is intentionally not forced on phones.
+    const tg = getTelegramWebApp()
+    const desktop = window.matchMedia('(min-width: 768px)').matches && !('ontouchstart' in window && navigator.maxTouchPoints > 0)
+    if (tg && desktop) { try { tg.expand?.(); tg.requestFullscreen?.() } catch {} }
+    document.documentElement.classList.toggle('eduquest-desktop', desktop)
+    const onResize = () => {
+      const isDesktop = window.matchMedia('(min-width: 768px)').matches && !(('ontouchstart' in window) && navigator.maxTouchPoints > 0)
+      document.documentElement.classList.toggle('eduquest-desktop', isDesktop)
+      if (tg && isDesktop) { try { tg.expand?.(); tg.requestFullscreen?.() } catch {} }
+    }
+    window.addEventListener('resize', onResize)
+    return () => { window.removeEventListener('resize', onResize); document.documentElement.classList.remove('eduquest-desktop') }
   }, [])
-  const toggleFullscreen = async () => {
-    try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen() } catch {}
-  }
-
   return (
-    <div className="min-h-screen w-full flex justify-center md:justify-start" style={{ background: 'var(--bg)' }}>
+    <div className="min-h-screen w-full flex justify-start items-start" style={{ background: 'var(--bg)' }}>
       {withBottomNav && <Sidebar />}
-      {!inTelegram && <button onClick={toggleFullscreen} className="hidden md:flex fixed top-3 right-3 z-50 items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold border" style={{ background: 'var(--surface)', color: 'var(--ink)', borderColor: 'var(--border)', boxShadow: 'var(--shadow-card)' }}><Icon name={isFullscreen ? 'Minimize' : 'Maximize'} size={17} />{isFullscreen ? 'Оконный режим' : 'На весь экран'}</button>}
 
-      <div className="w-full flex justify-center md:flex-1 md:min-w-0">
+      <div className="w-full flex justify-start md:flex-1 md:min-w-0">
         <div
           className="relative w-full max-w-[430px] md:max-w-none min-h-screen flex flex-col"
           style={{ background: 'var(--bg)', boxShadow: inTelegram ? 'none' : '0 0 60px rgba(31,34,90,0.06)' }}

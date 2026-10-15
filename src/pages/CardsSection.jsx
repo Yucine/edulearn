@@ -327,6 +327,7 @@ function MatchMode({ topic, onExit }) {
   const [leftCards, setLeftCards] = useState([]) // формулы
   const [rightCards, setRightCards] = useState([]) // определения
   const [selectedLeft, setSelectedLeft] = useState(null)
+  const [selectedRight, setSelectedRight] = useState(null)
   const [matchedIds, setMatchedIds] = useState([])
   const [matchedLeftIds, setMatchedLeftIds] = useState([])
   const [matchedRightIds, setMatchedRightIds] = useState([])
@@ -395,28 +396,35 @@ function MatchMode({ topic, onExit }) {
     markTourVisited('materials')
   }
 
+  const answerKey = (value) => String(value ?? '').trim().toLocaleLowerCase('ru').replace(/ё/g, 'е')
+  const answerValue = (item) => answerKey(item.matchGroup ?? item.answer ?? item.formula ?? item.latex ?? item.expr)
+
+  const connectCards = (left, right) => {
+    if (!left || !right || done || matchedLeftIds.includes(left.id) || matchedRightIds.includes(right.id)) return
+    if (answerValue(left) === answerValue(right)) {
+      setCorrectCount((c) => c + 1)
+      setMatchedIds((m) => [...m, right.id])
+      setMatchedLeftIds((m) => [...m, left.id])
+      setMatchedRightIds((m) => [...m, right.id])
+    } else {
+      setErrors((e) => e + 1)
+      setWrongFlash([left.id, right.id])
+      setTimeout(() => setWrongFlash([]), 350)
+    }
+    setSelectedLeft(null)
+    setSelectedRight(null)
+  }
+
   const pickLeft = (card) => {
     if (done || matchedLeftIds.includes(card.id)) return
-    setSelectedLeft(card)
+    if (selectedRight) connectCards(card, selectedRight)
+    else { setSelectedLeft(card); setSelectedRight(null) }
   }
 
   const pickRight = (card) => {
-    if (done || !selectedLeft) return
-    const answerKey = (value) => String(value ?? '').trim().toLocaleLowerCase('ru').replace(/ё/g, 'е')
-    const answerValue = (item) => answerKey(item.matchGroup ?? item.answer ?? item.formula ?? item.latex ?? item.expr)
-    const sameAnswer = answerValue(selectedLeft) === answerValue(card)
-    if (sameAnswer) {
-      setCorrectCount((c) => c + 1)
-      setMatchedIds((m) => [...m, card.id])
-      setMatchedLeftIds((m) => [...m, selectedLeft.id])
-      setMatchedRightIds((m) => [...m, card.id])
-      setSelectedLeft(null)
-    } else {
-      setErrors((e) => e + 1)
-      setWrongFlash([selectedLeft.id, card.id])
-      setTimeout(() => setWrongFlash([]), 350)
-      setSelectedLeft(null)
-    }
+    if (done || matchedRightIds.includes(card.id)) return
+    if (selectedLeft) connectCards(selectedLeft, card)
+    else { setSelectedRight(card); setSelectedLeft(null) }
   }
 
   if (done) {
@@ -479,7 +487,8 @@ function MatchMode({ topic, onExit }) {
         <div className="flex flex-col gap-2.5">
           <AnimatePresence>
             {rightCards.map((card) => {
-              const isDone = matchedRightIds.includes(card.id) // блокируем именно выбранную карточку; дубликаты ответа остаются доступны
+              const isDone = matchedRightIds.includes(card.id) // блокируем только выбранную карточку; дубликаты ответа остаются доступны
+              const isSelected = selectedRight?.id === card.id
               const isWrong = wrongFlash.includes(card.id) && wrongFlash[1] === card.id
               return (
                 <motion.button
@@ -492,8 +501,8 @@ function MatchMode({ topic, onExit }) {
                   disabled={isDone}
                   className="rounded-2xl p-3.5 min-h-[76px] flex items-center justify-center text-center border-2"
                   style={{
-                    borderColor: isDone ? 'var(--mint)' : 'var(--border)',
-                    background: isDone ? 'rgba(31,190,114,0.08)' : 'var(--surface)',
+                    borderColor: isDone ? 'var(--mint)' : isSelected ? 'var(--primary)' : 'var(--border)',
+                    background: isDone ? 'rgba(31,190,114,0.08)' : isSelected ? 'rgba(79,93,255,0.08)' : 'var(--surface)',
                   }}
                 >
                   <span className="text-[12.5px] font-semibold">{card.name}</span>

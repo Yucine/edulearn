@@ -50,6 +50,7 @@ export default function MatchTask({ task, hintLevel, onAnswer }) {
   }, [task, isMany])
 
   const [selectedLeft, setSelectedLeft] = useState(null)
+  const [selectedRight, setSelectedRight] = useState(null)
   const [matched, setMatched] = useState([])
   const [matchedRightIds, setMatchedRightIds] = useState([])
   const [wrongFlash, setWrongFlash] = useState(null)
@@ -69,47 +70,54 @@ export default function MatchTask({ task, hintLevel, onAnswer }) {
   const pairAlreadyMatched = (leftId, rightId) => matched.some((m) => m.leftId === leftId && m.rightId === rightId)
 
   const pickLeft = (l) => {
-    if (finished) return
-    setSelectedLeft(l)
+    if (finished || leftDone(l)) return
+    if (selectedRight) connect(l, selectedRight)
+    else { setSelectedLeft(l); setSelectedRight(null) }
   }
 
   const pickRight = (r) => {
-    if (!selectedLeft || finished) return
+    if (finished || rightDone(r)) return
+    if (selectedLeft) connect(selectedLeft, r)
+    else { setSelectedRight(r); setSelectedLeft(null) }
+  }
+
+  const connect = (left, r) => {
+    if (!left || finished) return
 
     if (isMany) {
-      if (pairAlreadyMatched(selectedLeft.id, r.id)) {
-        setSelectedLeft(null)
+      if (pairAlreadyMatched(left.id, r.id)) {
+        setSelectedLeft(null); setSelectedRight(null)
         return
       }
-      if (isCorrectMany(selectedLeft.id, r.id)) {
-        const expectedMatch = manyModel.matches.find((m) => m.leftId === selectedLeft.id && !matched.some((x) => x.leftId === m.leftId && x.rightText === (m.rightText ?? String(manyModel.rightItems.find((ri) => ri.id === m.rightId)?.text ?? '').trim())) && String(m.rightText ?? manyModel.rightItems.find((ri) => ri.id === m.rightId)?.text ?? '').trim() === String(r.text ?? '').trim())
-        const nextMatched = [...matched, { leftId: selectedLeft.id, rightId: r.id, rightText: String(r.text ?? '').trim(), matchId: expectedMatch?.id }]
+      if (isCorrectMany(left.id, r.id)) {
+        const expectedMatch = manyModel.matches.find((m) => m.leftId === left.id && !matched.some((x) => x.leftId === m.leftId && x.rightText === (m.rightText ?? String(manyModel.rightItems.find((ri) => ri.id === m.rightId)?.text ?? '').trim())) && String(m.rightText ?? manyModel.rightItems.find((ri) => ri.id === m.rightId)?.text ?? '').trim() === String(r.text ?? '').trim())
+        const nextMatched = [...matched, { leftId: left.id, rightId: r.id, rightText: String(r.text ?? '').trim(), matchId: expectedMatch?.id }]
         setMatched(nextMatched)
-        setSelectedLeft(null)
+        setSelectedLeft(null); setSelectedRight(null)
         if (nextMatched.length === manyModel.matches.length) onAnswer(mistakes === 0)
       } else {
-        setWrongFlash({ leftId: selectedLeft.id, rightId: r.id })
+        setWrongFlash({ leftId: left.id, rightId: r.id })
         setMistakes((m) => m + 1)
         setTimeout(() => setWrongFlash(null), 400)
-        setSelectedLeft(null)
+        setSelectedLeft(null); setSelectedRight(null)
       }
       return
     }
 
-    if (matched.includes(selectedLeft.pairIdx)) return
-    const expected = String((task.pairs || [])[selectedLeft.pairIdx]?.right ?? '').trim()
+    if (matched.includes(left.pairIdx)) return
+    const expected = String((task.pairs || [])[left.pairIdx]?.right ?? '').trim()
     const chosen = String(r.text ?? '').trim()
     if (expected === chosen) {
-      const nextMatched = [...matched, selectedLeft.pairIdx]
+      const nextMatched = [...matched, left.pairIdx]
       setMatched(nextMatched)
       setMatchedRightIds((ids) => [...ids, r.id])
-      setSelectedLeft(null)
+      setSelectedLeft(null); setSelectedRight(null)
       if (nextMatched.length === task.pairs.length) onAnswer(mistakes === 0)
     } else {
-      setWrongFlash({ leftId: selectedLeft.id, rightId: r.id })
+      setWrongFlash({ leftId: left.id, rightId: r.id })
       setMistakes((m) => m + 1)
       setTimeout(() => setWrongFlash(null), 400)
-      setSelectedLeft(null)
+      setSelectedLeft(null); setSelectedRight(null)
     }
   }
 
@@ -178,6 +186,7 @@ export default function MatchTask({ task, hintLevel, onAnswer }) {
           {rights.map((r) => {
             const isDone = rightDone(r)
             const isWrong = wrongFlash?.rightId === r.id
+            const isSelected = selectedRight?.id === r.id
             return (
               <motion.button
                 key={r.id}
@@ -186,8 +195,8 @@ export default function MatchTask({ task, hintLevel, onAnswer }) {
                 animate={isWrong ? { x: [0, -6, 6, -4, 4, 0] } : {}}
                 className="px-3 py-3 rounded-xl text-[13px] font-semibold text-left border-2 min-h-[52px] flex items-center"
                 style={{
-                  borderColor: isDone ? 'var(--mint)' : isWrong ? 'var(--coral)' : 'var(--border)',
-                  background: isDone ? 'rgba(31,190,114,0.1)' : isWrong ? 'rgba(255,90,110,0.1)' : 'var(--surface)',
+                  borderColor: isDone ? 'var(--mint)' : isWrong ? 'var(--coral)' : isSelected ? 'var(--primary)' : 'var(--border)',
+                  background: isDone ? 'rgba(31,190,114,0.1)' : isWrong ? 'rgba(255,90,110,0.1)' : isSelected ? 'rgba(79,93,255,0.08)' : 'var(--surface)',
                   opacity: isDone ? 0.38 : 1,
                 }}
               >
