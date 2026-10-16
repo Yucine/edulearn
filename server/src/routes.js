@@ -20,12 +20,12 @@ router.post('/telegram/webhook', async (req, res) => {
   const appUrl = process.env.WEB_APP_URL
   const donationUrl = process.env.PATREON_URL || process.env.VITE_DONATION_URL || 'https://www.patreon.com/'
   const buttons = []
-  if (appUrl) buttons.push([{ text: 'Открыть EduQuest', web_app: { url: appUrl } }])
+  if (appUrl) buttons.push([{ text: 'Открыть Gamma', web_app: { url: appUrl } }])
   buttons.push([{ text: 'Поддержать проект', url: donationUrl }])
   try {
     const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ chat_id: message.chat.id, text: 'Привет! Добро пожаловать в EduQuest! Учись небольшими шагами, проходи уроки и отслеживай свой прогресс. Приложение работает бесплатно, а если хочешь помочь проекту развиваться — будем благодарны за поддержку.', reply_markup: { inline_keyboard: buttons } }),
+      body: JSON.stringify({ chat_id: message.chat.id, text: 'Привет! Добро пожаловать в Gamma! Учись небольшими шагами, проходи уроки и отслеживай свой прогресс. Приложение работает бесплатно, а если хочешь помочь проекту развиваться — будем благодарны за поддержку.', reply_markup: { inline_keyboard: buttons } }),
     })
     if (!response.ok) console.error('Telegram welcome failed:', await response.text())
     return res.json({ ok: response.ok })

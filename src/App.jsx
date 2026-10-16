@@ -136,7 +136,7 @@ function OpenInTelegramGate() {
       </div>
       <h1 className="font-display text-[22px] font-bold mb-3">Открой меня в Telegram</h1>
       <p className="text-[14.5px] leading-relaxed max-w-[320px]" style={{ color: 'var(--ink-soft)' }}>
-        Гамма работает только внутри Telegram — так твой прогресс привязан к твоему аккаунту и виден на любом
+        Gamma работает только внутри Telegram — так твой прогресс привязан к твоему аккаунту и виден на любом
         устройстве. Открой бота в Telegram и нажми кнопку меню, чтобы запустить приложение.
       </p>
     </div>
