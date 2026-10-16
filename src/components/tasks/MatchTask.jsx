@@ -158,8 +158,8 @@ export default function MatchTask({ task, hintLevel, onAnswer }) {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3 mt-3">
-        <div className="flex flex-col gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:gap-5 mt-3 w-full max-w-5xl mx-auto">
+        <div className="flex min-w-0 flex-col gap-2">
           {lefts.map((l) => {
             const isDone = leftDone(l)
             const isSelected = selectedLeft?.id === l.id
@@ -170,7 +170,7 @@ export default function MatchTask({ task, hintLevel, onAnswer }) {
                 onClick={() => pickLeft(l)}
                 disabled={isDone}
                 animate={isWrong ? { x: [0, -6, 6, -4, 4, 0] } : {}}
-                className="px-3 py-3 rounded-xl text-left border-2 min-h-[52px] flex items-center justify-center"
+                className="w-full min-w-0 px-2 sm:px-3 py-3 rounded-xl text-left border-2 min-h-[52px] flex items-center justify-center break-words"
                 style={{
                   borderColor: isDone ? 'var(--mint)' : isSelected ? 'var(--primary)' : 'var(--border)',
                   background: isDone ? 'rgba(31,190,114,0.1)' : isSelected ? 'rgba(79,93,255,0.08)' : 'var(--surface)',
@@ -182,7 +182,7 @@ export default function MatchTask({ task, hintLevel, onAnswer }) {
             )
           })}
         </div>
-        <div className="flex flex-col gap-2">
+        <div className="flex min-w-0 flex-col gap-2">
           {rights.map((r) => {
             const isDone = rightDone(r)
             const isWrong = wrongFlash?.rightId === r.id
@@ -193,7 +193,7 @@ export default function MatchTask({ task, hintLevel, onAnswer }) {
                 onClick={() => pickRight(r)}
                 disabled={isDone}
                 animate={isWrong ? { x: [0, -6, 6, -4, 4, 0] } : {}}
-                className="px-3 py-3 rounded-xl text-[13px] font-semibold text-left border-2 min-h-[52px] flex items-center"
+                className="w-full min-w-0 px-2 sm:px-3 py-3 rounded-xl text-[13px] font-semibold text-left border-2 min-h-[52px] flex items-center break-words"
                 style={{
                   borderColor: isDone ? 'var(--mint)' : isWrong ? 'var(--coral)' : isSelected ? 'var(--primary)' : 'var(--border)',
                   background: isDone ? 'rgba(31,190,114,0.1)' : isWrong ? 'rgba(255,90,110,0.1)' : isSelected ? 'rgba(79,93,255,0.08)' : 'var(--surface)',

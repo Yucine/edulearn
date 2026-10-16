@@ -58,8 +58,6 @@ export default function AppShell({ children, withBottomNav = true }) {
       console.warn('Fullscreen toggle was not available in this client', error)
     }
   }
-  return () => { window.removeEventListener('resize', onResize); document.documentElement.classList.remove('eduquest-desktop') }
-  }, [])
   return (
     <div className="min-h-screen w-full flex justify-start items-start" style={{ background: 'var(--bg)' }}>
       {withBottomNav && <Sidebar />}
@@ -70,7 +68,7 @@ export default function AppShell({ children, withBottomNav = true }) {
           style={{ background: 'var(--bg)', boxShadow: inTelegram ? 'none' : '0 0 60px rgba(31,34,90,0.06)' }}
         >
           {isDesktop && (
-            <div className="sticky top-0 z-[60] flex justify-end px-4 py-2" style={{ background: 'var(--bg)' }}>
+            <div className="sticky top-0 z-[40] flex justify-end px-4 py-2 pr-28 md:pr-32" style={{ background: 'var(--bg)' }}>
               <button type="button" onClick={toggleFullscreen} className="rounded-xl px-3 py-2 text-sm font-semibold border" style={{ background: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}>
                 {isFullscreen ? 'Выйти из полноэкранного режима' : 'На весь экран'}
               </button>
