@@ -245,7 +245,7 @@ function FlipMode({ topic, onExit }) {
   }
 
   return (
-    <div>
+    <div className="match-mode-screen w-full min-w-0">
       <ConfirmExitModal open={showConfirm} onConfirm={onExit} onCancel={() => setShowConfirm(false)} />
       <div className="flex items-center justify-between mb-4">
         <button onClick={requestExit}><Icon name="ChevronLeft" /></button>
@@ -444,7 +444,7 @@ function MatchMode({ topic, onExit }) {
   }
 
   return (
-    <div>
+    <div className="match-mode-screen w-full min-w-0">
       <ConfirmExitModal open={showConfirm} onConfirm={onExit} onCancel={() => setShowConfirm(false)} />
       <div className="flex items-center justify-between mb-4">
         <button onClick={requestExit}><Icon name="ChevronLeft" /></button>
@@ -453,7 +453,7 @@ function MatchMode({ topic, onExit }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div className="match-mode-board mx-auto grid w-full max-w-[820px] min-w-0 grid-cols-2 gap-3 sm:gap-4 lg:gap-5">
         {/* Левая колонка — строго формулы */}
         <div className="flex flex-col gap-2.5">
           <AnimatePresence>
