@@ -12,20 +12,20 @@ export default function AppShell({ children, withBottomNav = true }) {
   const inTelegram = isTelegramMiniApp()
   useEffect(() => {
     try { if (localStorage.getItem('eduquest-theme') === 'dark') document.documentElement.dataset.theme = 'dark' } catch {}
-    // Never request Telegram's fullscreen mode: on phones this must remain
-    // the normal Telegram sheet. On desktop, only ask Telegram to expand its
-    // Mini App viewport when the actual pointer/viewport indicate a desktop.
+    // Keep phones in Telegram's normal Fullsize sheet. On desktop, request
+    // Telegram's larger fullscreen viewport so the host window itself can use
+    // the computer-sized canvas; CSS alone cannot resize Telegram's window.
     const tg = getTelegramWebApp()
     // Telegram Desktop may initially open in a narrow window, so width alone
     // must not classify it as a phone. Fine pointer + hover is the reliable signal.
     const isDesktopViewport = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches
     const desktop = isDesktopViewport()
-    if (tg && desktop) { try { tg.expand?.() } catch {} }
+    if (tg && desktop) { try { tg.requestFullscreen?.() } catch { try { tg.expand?.() } catch {} } }
     document.documentElement.classList.toggle('eduquest-desktop', desktop)
     const onResize = () => {
       const isDesktop = isDesktopViewport()
       document.documentElement.classList.toggle('eduquest-desktop', isDesktop)
-      if (tg && isDesktop) { try { tg.expand?.() } catch {} }
+      if (tg && isDesktop) { try { tg.requestFullscreen?.() } catch { try { tg.expand?.() } catch {} } }
     }
     window.addEventListener('resize', onResize)
     return () => { window.removeEventListener('resize', onResize); document.documentElement.classList.remove('eduquest-desktop') }
