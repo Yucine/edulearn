@@ -200,3 +200,28 @@ button {
 
 .match-task { margin-inline: auto; }
 .match-task .grid > div > button { text-align: center; }
+
+
+/* Splash screen follows the selected theme, including before the app mounts. */
+.boot-splash {
+  background: var(--bg) !important;
+  color: var(--ink);
+  transition: background-color 180ms ease, color 180ms ease;
+}
+:root[data-theme="dark"] .boot-splash {
+  background: #171A2B !important;
+  color: #F5F6FF;
+}
+
+/* Matching activity stays centered in wide desktop layouts instead of stretching
+   the two columns across the entire viewport. */
+@media (min-width: 900px) {
+  .match-task {
+    width: min(100%, 960px);
+    margin-inline: auto;
+  }
+  .match-task > .grid {
+    width: min(100%, 820px);
+    margin-inline: auto;
+  }
+}

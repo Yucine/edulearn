@@ -136,7 +136,7 @@ export default function MatchTask({ task, hintLevel, onAnswer }) {
   )
 
   return (
-    <div className="match-task mx-auto w-full max-w-4xl">
+    <div className="match-task mx-auto w-full max-w-4xl lg:max-w-5xl">
       <p className="font-display text-[19px] font-bold mb-1 leading-snug text-center" style={{ color: 'var(--ink)' }}>
         <RichText>{task.question}</RichText>
       </p>
@@ -158,7 +158,7 @@ export default function MatchTask({ task, hintLevel, onAnswer }) {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:gap-5 mt-3 w-full max-w-4xl mx-auto">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:gap-5 mt-3 w-full max-w-3xl lg:max-w-4xl mx-auto justify-center">
         <div className="flex min-w-0 flex-col gap-2">
           {lefts.map((l) => {
             const isDone = leftDone(l)
