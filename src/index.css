@@ -5,26 +5,26 @@
    Дизайн-токены приложения EduQuest
    ============================================================ */
 :root {
-  --bg: #F8F6FC;
+  --bg: #F5F6FF;
   --surface: #FFFFFF;
-  --surface-muted: #F1ECF8;
+  --surface-muted: #F0F1FF;
 
-  /* Мягкая сливово-лавандовая палитра эмблемы «Гамма» */
-  --primary: #7956A6;
-  --primary-dark: #624487;
-  --secondary: #A18AC2;
-  --secondary-dark: #72558F;
+  /* Исходная дружелюбная сине-фиолетовая палитра уроков */
+  --primary: #4F5DFF;
+  --primary-dark: #3947E8;
+  --secondary: #8057F5;
+  --secondary-dark: #6943D8;
 
   --mint: #1FBE72;         /* верные ответы / успех */
   --coral: #FF5A6E;        /* ошибки */
   --amber: #FFB020;        /* стрик / огонь */
   --cyan: #17B8C4;         /* кристаллы */
 
-  --ink: #30263D;
-  --ink-soft: #7D728C;
-  --ink-faint: #B5ACBF;
+  --ink: #24243D;
+  --ink-soft: #777B9B;
+  --ink-faint: #A7AAC5;
 
-  --border: #E9E2F1;
+  --border: #E2E5F7;
 
   --radius-sm: 12px;
   --radius-md: 18px;
@@ -110,17 +110,17 @@ button {
 /* Тёмная тема — те же компоненты используют токены, поэтому тема переключается целиком. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #211B29;
-  --surface: #2B2435;
-  --surface-muted: #382D45;
-  --primary: #B8A1D8;
-  --primary-dark: #A78BCB;
-  --secondary: #C4B2DE;
-  --secondary-dark: #D8C9E9;
-  --ink: #F7F2FC;
-  --ink-soft: #C9BED7;
-  --ink-faint: #9D90AD;
-  --border: #4B3D59;
+  --bg: #171A2B;
+  --surface: #22263B;
+  --surface-muted: #2D324B;
+  --primary: #A8B0FF;
+  --primary-dark: #8D98FF;
+  --secondary: #B39AFF;
+  --secondary-dark: #C7B8FF;
+  --ink: #F5F6FF;
+  --ink-soft: #C0C5E0;
+  --ink-faint: #8F96B8;
+  --border: #3A405C;
   --shadow-card: 0 2px 12px rgba(8,4,14,.16);
   --shadow-pop: 0 10px 24px rgba(8,4,14,.25);
 }
@@ -164,7 +164,7 @@ button {
   html.eduquest-desktop body { width: 100%; min-width: 0; }
   html.eduquest-desktop .max-w-\[430px\] { max-width: none !important; }
   html.eduquest-desktop .hidden.md\:flex { display: none !important; }
-  html.eduquest-desktop .md\:hidden { display: initial !important; }
+  html.eduquest-desktop .md\:hidden { display: flex !important; }
   html.eduquest-desktop .md\:flex-1 { flex: initial !important; }
   html.eduquest-desktop .md\:min-w-0 { min-width: initial !important; }
 }

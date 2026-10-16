@@ -51,7 +51,7 @@ export default function TopStatsBar({ user }) {
   }
 
   return (
-    <div className="flex items-center justify-between px-4 pt-4 pb-3">
+    <div className="flex items-center justify-between gap-2 px-4 pt-3 pb-2 md:pt-4 md:pb-3">
       <StatInfoModal info={activeInfo} onClose={() => setActiveInfo(null)} />
 
       <button onClick={() => navigate('/profile')} className="flex items-center gap-2.5 text-left">
@@ -66,7 +66,7 @@ export default function TopStatsBar({ user }) {
         </div>
       </button>
 
-      <div className="flex items-center gap-1.5">
+      <div className="flex flex-row flex-nowrap items-center justify-end gap-1.5 shrink-0">
         {/* Энергия вместо очков — только на бесплатном тарифе */}
         {!isFan ? (
           <button
