@@ -167,7 +167,7 @@ export default function LessonPath({ course, completedLessons, onLessonClick, us
         const badgeGap = 16
         const badgeCenterOffset = Math.min(104, PATH_AMPLITUDE + BADGE_SIZE / 2 + badgeGap)
         return (
-          <div key={n.lesson.id} className="relative" style={{ position: 'absolute', top: n.y, left: 0, right: 0 }}>
+          <div id={`lesson-path-node-${n.lesson.id}`} key={n.lesson.id} className="relative" style={{ position: 'absolute', top: n.y, left: 0, right: 0 }}>
             {n.showBadge && (
               <div
                 className="absolute flex items-center justify-center pointer-events-none"

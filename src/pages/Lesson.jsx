@@ -196,6 +196,7 @@ function LessonRunner({ lesson, subjectId }) {
     clearLessonResult()
     clearSectionCompleteNotice()
     setRewardStep(null)
+    try { localStorage.setItem('eduquest-path-last-lesson', lessonId) } catch {}
     navigate('/dashboard')
   }
 

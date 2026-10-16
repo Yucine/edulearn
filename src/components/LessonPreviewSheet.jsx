@@ -74,7 +74,7 @@ export default function LessonPreviewSheet({ lesson, status, reason, accuracy, o
 
           {(status === 'current' || status === 'available') && (
             <button
-              onClick={() => navigate(`/lesson/${lesson.id}`)}
+              onClick={() => { try { localStorage.setItem('eduquest-path-last-lesson', lesson.id) } catch {}; navigate(`/lesson/${lesson.id}`) }}
               className="w-full rounded-2xl py-3.5 text-center font-bold text-white"
               style={{ background: 'var(--primary)', boxShadow: 'var(--shadow-pop)' }}
             >
@@ -99,7 +99,7 @@ export default function LessonPreviewSheet({ lesson, status, reason, accuracy, o
                 </div>
               )}
               <button
-                onClick={() => navigate(`/lesson/${lesson.id}`)}
+                onClick={() => { try { localStorage.setItem('eduquest-path-last-lesson', lesson.id) } catch {}; navigate(`/lesson/${lesson.id}`) }}
                 className="w-full rounded-2xl py-3.5 text-center font-bold text-white"
                 style={{ background: 'var(--mint)', boxShadow: 'var(--shadow-pop)' }}
               >

@@ -21,21 +21,33 @@ export default function Dashboard() {
   // Сохраняем позицию дороги между уроками и даже после перезапуска приложения.
   // На длинном пути ученик возвращается к последним урокам, а не к самому верху.
   useEffect(() => {
+    let targetLesson = null
+    try { targetLesson = localStorage.getItem('eduquest-path-last-lesson') } catch {}
     const restore = () => {
+      // Prefer the actual last lesson node. Browser/router scroll restoration can
+      // reset scrollY during navigation, so a stored pixel offset alone is fragile.
+      if (targetLesson) {
+        const node = document.getElementById(`lesson-path-node-${targetLesson}`)
+        if (node) {
+          const top = node.getBoundingClientRect().top + window.scrollY - Math.min(180, window.innerHeight * 0.22)
+          window.scrollTo({ top: Math.max(0, top), behavior: 'auto' })
+          return true
+        }
+      }
       try {
         const saved = Number(localStorage.getItem(`eduquest-path-scroll:${user.subject}`) || 0)
-        if (saved > 0) requestAnimationFrame(() => window.scrollTo({ top: saved, behavior: 'auto' }))
+        if (saved > 0) { window.scrollTo({ top: saved, behavior: 'auto' }); return true }
       } catch {}
+      return false
     }
-    restore()
-    const restoreLater = [80, 250, 600].map((delay) => setTimeout(restore, delay))
+    const timers = [0, 80, 250, 600].map((delay) => setTimeout(restore, delay))
     const save = () => {
       try { localStorage.setItem(`eduquest-path-scroll:${user.subject}`, String(window.scrollY || 0)) } catch {}
     }
     window.addEventListener('scroll', save, { passive: true })
     window.addEventListener('pagehide', save)
-    return () => { save(); window.removeEventListener('scroll', save); window.removeEventListener('pagehide', save); restoreLater.forEach(clearTimeout) }
-  }, [user.subject])
+    return () => { save(); window.removeEventListener('scroll', save); window.removeEventListener('pagehide', save); timers.forEach(clearTimeout) }
+  }, [user.subject, user.completedLessons.length])
 
   // Если менеджер отредактировал курс через панель /admin, актуальная
   // версия подгружается из базы — как только пришла, перерисовываем дорогу
