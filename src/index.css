@@ -5,33 +5,34 @@
    Дизайн-токены приложения EduQuest
    ============================================================ */
 :root {
-  --bg: #F7F5FA;
+  --bg: #F8F6FC;
   --surface: #FFFFFF;
-  --surface-muted: #F0ECF6;
+  --surface-muted: #F1ECF8;
 
-  --primary: #2C1354;      /* глубокий фиолетовый из эмблемы Гамма */
-  --primary-dark: #1D0B3B;
-  --secondary: #72549A;    /* спокойный лавандовый акцент */
-  --secondary-dark: #563579;
+  /* Мягкая сливово-лавандовая палитра эмблемы «Гамма» */
+  --primary: #7956A6;
+  --primary-dark: #624487;
+  --secondary: #A18AC2;
+  --secondary-dark: #72558F;
 
   --mint: #1FBE72;         /* верные ответы / успех */
   --coral: #FF5A6E;        /* ошибки */
   --amber: #FFB020;        /* стрик / огонь */
   --cyan: #17B8C4;         /* кристаллы */
 
-  --ink: #211832;
-  --ink-soft: #746B83;
-  --ink-faint: #AAA2B8;
+  --ink: #30263D;
+  --ink-soft: #7D728C;
+  --ink-faint: #B5ACBF;
 
-  --border: #E7E0EF;
+  --border: #E9E2F1;
 
   --radius-sm: 12px;
   --radius-md: 18px;
   --radius-lg: 26px;
   --radius-pill: 999px;
 
-  --shadow-card: 0 2px 10px rgba(44, 19, 84, 0.06), 0 1px 2px rgba(44,19,84,0.04);
-  --shadow-pop: 0 12px 28px rgba(44, 19, 84, 0.14);
+  --shadow-card: 0 2px 10px rgba(92, 67, 124, 0.055), 0 1px 2px rgba(92,67,124,0.035);
+  --shadow-pop: 0 10px 24px rgba(92, 67, 124, 0.12);
 
   --font-display: 'Baloo 2', 'Inter', system-ui, sans-serif;
   --font-body: 'Inter', system-ui, sans-serif;
@@ -109,19 +110,19 @@ button {
 /* Тёмная тема — те же компоненты используют токены, поэтому тема переключается целиком. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #17131D;
-  --surface: #231D2B;
-  --surface-muted: #30263B;
-  --primary: #B7A0D8;
-  --primary-dark: #9D80C7;
-  --secondary: #C2B1D9;
-  --secondary-dark: #D5C6E7;
-  --ink: #F5F0FA;
-  --ink-soft: #C2B8CF;
-  --ink-faint: #9488A5;
-  --border: #44364F;
-  --shadow-card: 0 2px 12px rgba(0,0,0,.22);
-  --shadow-pop: 0 12px 28px rgba(0,0,0,.35);
+  --bg: #211B29;
+  --surface: #2B2435;
+  --surface-muted: #382D45;
+  --primary: #B8A1D8;
+  --primary-dark: #A78BCB;
+  --secondary: #C4B2DE;
+  --secondary-dark: #D8C9E9;
+  --ink: #F7F2FC;
+  --ink-soft: #C9BED7;
+  --ink-faint: #9D90AD;
+  --border: #4B3D59;
+  --shadow-card: 0 2px 12px rgba(8,4,14,.16);
+  --shadow-pop: 0 10px 24px rgba(8,4,14,.25);
 }
 
 /* На компьютере интерфейс ощущается как приложение: случайное выделение
@@ -137,18 +138,17 @@ button {
   }
 }
 
-/* Desktop Mini App / browser: use the available horizontal canvas instead of
-   keeping the entire experience in a phone-sized centered column. */
-@media (min-width: 760px) and (hover: hover) and (pointer: fine) {
-  #root { width: 100%; min-height: 100vh; }
+/* Responsive layout: the desktop class describes input capability, while the
+   actual viewport width decides between desktop and compact/mobile layout.
+   Matching breakpoints avoid the 760–767px gap where neither layout fit well. */
+@media (hover: hover) and (pointer: fine) {
+  html.eduquest-desktop #root,
+  html.eduquest-desktop body { width: 100%; min-width: 0; }
+  html.eduquest-desktop .hidden.md\:flex { display: flex !important; }
+  html.eduquest-desktop .md\:hidden { display: none !important; }
 }
 
-
-/* Telegram Desktop can start in a narrow window. Force the desktop layout by
-   input capability, not by viewport width, so the app doesn't render as a phone. */
-@media (hover: hover) and (pointer: fine) {
-  html.eduquest-desktop #root { width: 100%; min-height: 100vh; }
-  html.eduquest-desktop body { min-width: 0; }
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
   html.eduquest-desktop .max-w-\[430px\] { max-width: none !important; }
   html.eduquest-desktop .md\:max-w-none { max-width: none !important; }
   html.eduquest-desktop .md\:flex-1 { flex: 1 1 0% !important; }
@@ -156,16 +156,20 @@ button {
   html.eduquest-desktop .md\:pt-2 { padding-top: .5rem !important; }
   html.eduquest-desktop .md\:pb-8 { padding-bottom: 2rem !important; }
 }
-@media (hover: hover) and (pointer: fine) {
-  html.eduquest-desktop .hidden.md\\:flex { display: flex !important; }
-  html.eduquest-desktop .md\\:hidden { display: none !important; }
-}
 
-/* A manually narrowed desktop window uses the same compact layout as a phone. */
-@media (max-width: 759px) {
-  html.eduquest-desktop #root { width: 100%; }
-  html.eduquest-desktop body { min-width: 0; }
-  html.eduquest-desktop .max-w-\[430px\] { max-width: 430px !important; }
+/* When a desktop user narrows the window, smoothly fall back to the same
+   compact composition as a phone without leaving side gutters or overflow. */
+@media (max-width: 767px) {
+  html.eduquest-desktop #root,
+  html.eduquest-desktop body { width: 100%; min-width: 0; }
+  html.eduquest-desktop .max-w-\[430px\] { max-width: none !important; }
   html.eduquest-desktop .hidden.md\:flex { display: none !important; }
   html.eduquest-desktop .md\:hidden { display: initial !important; }
+  html.eduquest-desktop .md\:flex-1 { flex: initial !important; }
+  html.eduquest-desktop .md\:min-w-0 { min-width: initial !important; }
+}
+
+/* Avoid abrupt width jumps on the shell and cards during window resizing. */
+#root, #root main, #root [data-responsive-shell] {
+  transition: padding 160ms ease, gap 160ms ease, max-width 160ms ease;
 }

@@ -24,9 +24,10 @@ export default function AppShell({ children, withBottomNav = true }) {
       try { tg?.expand?.() } catch {}
     }
     const detectDesktop = () => {
-      const desktop = desktopInput && window.innerWidth >= 760
-      setIsDesktop(desktop)
-      document.documentElement.classList.toggle('eduquest-desktop', desktop)
+      // Keep desktop capability enabled even when the user narrows the window;
+      // CSS switches composition at the viewport breakpoint without a JS class gap.
+      setIsDesktop(desktopInput && window.innerWidth >= 768)
+      document.documentElement.classList.toggle('eduquest-desktop', desktopInput)
     }
     const syncFullscreen = () => {
       setIsFullscreen(Boolean(document.fullscreenElement || tg?.isFullscreen))
