@@ -12,16 +12,20 @@ export default function AppShell({ children, withBottomNav = true }) {
   const inTelegram = isTelegramMiniApp()
   useEffect(() => {
     try { if (localStorage.getItem('eduquest-theme') === 'dark') document.documentElement.dataset.theme = 'dark' } catch {}
-    // Telegram Mini Apps must be expanded via Telegram's API; browser fullscreen
-    // requires a user gesture and is intentionally not forced on phones.
+    // Never request Telegram's fullscreen mode: on phones this must remain
+    // the normal Telegram sheet. On desktop, only ask Telegram to expand its
+    // Mini App viewport when the actual pointer/viewport indicate a desktop.
     const tg = getTelegramWebApp()
-    const desktop = window.matchMedia('(min-width: 768px)').matches && !('ontouchstart' in window && navigator.maxTouchPoints > 0)
-    if (tg && desktop) { try { tg.expand?.(); tg.requestFullscreen?.() } catch {} }
+    // Telegram Desktop may initially open in a narrow window, so width alone
+    // must not classify it as a phone. Fine pointer + hover is the reliable signal.
+    const isDesktopViewport = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches
+    const desktop = isDesktopViewport()
+    if (tg && desktop) { try { tg.expand?.() } catch {} }
     document.documentElement.classList.toggle('eduquest-desktop', desktop)
     const onResize = () => {
-      const isDesktop = window.matchMedia('(min-width: 768px)').matches && !(('ontouchstart' in window) && navigator.maxTouchPoints > 0)
+      const isDesktop = isDesktopViewport()
       document.documentElement.classList.toggle('eduquest-desktop', isDesktop)
-      if (tg && isDesktop) { try { tg.expand?.(); tg.requestFullscreen?.() } catch {} }
+      if (tg && isDesktop) { try { tg.expand?.() } catch {} }
     }
     window.addEventListener('resize', onResize)
     return () => { window.removeEventListener('resize', onResize); document.documentElement.classList.remove('eduquest-desktop') }
