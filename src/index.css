@@ -173,3 +173,30 @@ button {
 #root, #root main, #root [data-responsive-shell] {
   transition: padding 160ms ease, gap 160ms ease, max-width 160ms ease;
 }
+
+/* Desktop header: keep greeting/avatar on the first row and align resource
+   counters with the subject pills on the second row. */
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .top-stats-bar { position: relative; min-height: 68px; }
+  .top-stats-values {
+    position: absolute;
+    top: 61px;
+    right: 16px;
+    z-index: 2;
+  }
+  .dashboard-sticky-header .top-stats-values { gap: 8px; }
+  .dashboard-sticky-header .top-stats-values button { padding: 6px 10px; }
+  .dashboard-sticky-header .top-stats-values + * { min-width: 0; }
+  .dashboard-sticky-header .top-stats-bar + div { padding-right: 250px; }
+}
+
+/* The daily goal remains colorful in light mode, but its gradient is calmer
+   in dark mode so it doesn't glow against the dark canvas. */
+:root[data-theme="dark"] .daily-goal-card > div {
+  background: linear-gradient(135deg, #4A4F91 0%, #62518F 100%) !important;
+}
+:root[data-theme="dark"] .daily-goal-card > div > div:first-child p:first-child { color: rgba(255,255,255,.78) !important; }
+:root[data-theme="dark"] .daily-goal-card > div > div:first-child p:last-child { color: rgba(255,255,255,.68) !important; }
+
+.match-task { margin-inline: auto; }
+.match-task .grid > div > button { text-align: center; }

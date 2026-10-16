@@ -23,6 +23,21 @@ export default function TheorySection({ subjectId, onDepthChange }) {
   const activeNote = noteId
     ? data.sections.flatMap((s) => s.notes).find((n) => n.id === noteId)
     : null
+  const youtubeEmbedUrl = (url) => {
+    if (!url) return null
+    try {
+      const parsed = new URL(url)
+      let id = ''
+      if (parsed.hostname === 'youtu.be' || parsed.hostname.endsWith('.youtu.be')) id = parsed.pathname.split('/').filter(Boolean)[0] || ''
+      else if (parsed.hostname.includes('youtube.com')) {
+        if (parsed.pathname === '/watch') id = parsed.searchParams.get('v') || ''
+        else if (parsed.pathname.startsWith('/embed/')) id = parsed.pathname.split('/')[2] || ''
+        else if (parsed.pathname.startsWith('/shorts/')) id = parsed.pathname.split('/')[2] || ''
+      }
+      return /^[A-Za-z0-9_-]{11}$/.test(id) ? `https://www.youtube-nocookie.com/embed/${id}` : null
+    } catch { return null }
+  }
+  const videoEmbedUrl = youtubeEmbedUrl(activeNote?.videoUrl)
 
   // Если менеджер отредактировал теорию через панель /admin, актуальная
   // версия подгружается из базы — как только пришла, перерисовываем список
@@ -91,28 +106,32 @@ export default function TheorySection({ subjectId, onDepthChange }) {
             <h2 className="font-display text-[22px] font-bold pb-1">{activeNote.title}</h2>
           </div>
 
-          {/* Заглушка видеоразбора — доступно только на тарифе «Фанат» */}
-          <div className="rounded-2xl mb-5 overflow-hidden relative" style={{ background: '#1B1B33', aspectRatio: '16/9' }}>
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
-              <div
-                className="w-14 h-14 rounded-full flex items-center justify-center"
-                style={{ background: isFan ? 'rgba(255,255,255,0.15)' : 'rgba(255,255,255,0.1)' }}
-              >
-                <Icon name={isFan ? 'Sparkles' : 'Lock'} size={24} style={{ color: '#fff' }} />
+          {/* Видеоразбор: ссылка на YouTube задаётся в редакторе теории. */}
+          <div className="rounded-2xl mb-5 overflow-hidden relative" style={{ background: '#22263B', aspectRatio: '16/9' }}>
+            {isFan && videoEmbedUrl ? (
+              <iframe
+                src={videoEmbedUrl}
+                title={`Видеоразбор: ${activeNote.title}`}
+                className="absolute inset-0 w-full h-full"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allowFullScreen
+              />
+            ) : (
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-4 text-center">
+                <div className="w-14 h-14 rounded-full flex items-center justify-center" style={{ background: 'rgba(255,255,255,0.14)' }}>
+                  <Icon name={!isFan ? 'Lock' : 'PlayCircle'} size={24} style={{ color: '#fff' }} />
+                </div>
+                <p className="text-white/90 text-[12.5px] font-semibold">
+                  {!isFan ? 'Видео доступно на тарифе «Фанат»' : activeNote.videoUrl ? 'Не удалось распознать ссылку YouTube' : 'Видеоразбор пока не добавлен'}
+                </p>
+                {!isFan && (
+                  <button onClick={() => navigate('/profile', { state: { openSubscription: true } })} className="mt-1 px-4 py-1.5 rounded-full text-[11.5px] font-bold" style={{ background: '#fff', color: '#22263B' }}>
+                    Поддержать проект
+                  </button>
+                )}
               </div>
-              <p className="text-white/90 text-[12.5px] font-semibold">
-                {isFan ? 'Видеоразбор темы (скоро)' : 'Видео доступно на тарифе «Фанат»'}
-              </p>
-              {!isFan && (
-                <button
-                  onClick={() => navigate('/profile', { state: { openSubscription: true } })}
-                  className="mt-1 px-4 py-1.5 rounded-full text-[11.5px] font-bold"
-                  style={{ background: '#fff', color: '#1B1B33' }}
-                >
-                  Поддержать проект
-                </button>
-              )}
-            </div>
+            )}
           </div>
 
           <div className="flex flex-col gap-4 mb-6">

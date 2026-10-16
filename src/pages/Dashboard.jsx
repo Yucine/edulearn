@@ -63,7 +63,7 @@ export default function Dashboard() {
   return (
     <div>
       {/* Шапка зафиксирована — видна при любой прокрутке дороги уроков */}
-      <div className="sticky top-0 z-30" style={{ background: 'var(--bg)' }}>
+      <div className="dashboard-sticky-header sticky top-0 z-30" style={{ background: 'var(--bg)' }}>
         <TopStatsBar user={user} />
         <SubjectSwitcher
           activeSubject={user.subject}
@@ -72,7 +72,7 @@ export default function Dashboard() {
           onAddNew={() => setShowPicker(true)}
         />
 
-        <div className="px-4 pt-2 pb-1">
+        <div className="daily-goal-card px-4 pt-2 pb-1">
           <div
             className="rounded-2xl px-4 py-3 flex items-center justify-between"
             style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))' }}

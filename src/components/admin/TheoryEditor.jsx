@@ -67,6 +67,9 @@ function NoteList({ section, onChange }) {
           <Field label="Краткое описание" hint="Показывается в списке конспектов, одна строка">
             <TextInput value={note.summary} onChange={(v) => ops.update(ni, (n) => ({ ...n, summary: v }))} />
           </Field>
+          <Field label="Ссылка на видео YouTube (необязательно)" hint="Поддерживаются ссылки youtube.com/watch?v=… и youtu.be/…">
+            <TextInput value={note.videoUrl || ''} onChange={(v) => ops.update(ni, (n) => ({ ...n, videoUrl: v }))} placeholder="https://www.youtube.com/watch?v=..." />
+          </Field>
 
           <p className="text-[11.5px] font-bold mb-1.5 mt-4" style={{ color: 'var(--ink-soft)' }}>Блоки текста конспекта</p>
           <ContentBlockList note={note} onChange={(next) => ops.update(ni, (n) => ({ ...n, content: next }))} />

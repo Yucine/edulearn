@@ -136,8 +136,8 @@ export default function MatchTask({ task, hintLevel, onAnswer }) {
   )
 
   return (
-    <div>
-      <p className="font-display text-[19px] font-bold mb-1 leading-snug" style={{ color: 'var(--ink)' }}>
+    <div className="match-task mx-auto w-full max-w-4xl">
+      <p className="font-display text-[19px] font-bold mb-1 leading-snug text-center" style={{ color: 'var(--ink)' }}>
         <RichText>{task.question}</RichText>
       </p>
 
@@ -147,7 +147,7 @@ export default function MatchTask({ task, hintLevel, onAnswer }) {
           <Formula latex={task.latex} fallback={task.formula} color="var(--primary)" />
         </div>
       )}
-      <p className="text-[12.5px] mb-3" style={{ color: 'var(--ink-soft)' }}>
+      <p className="text-[12.5px] mb-3 text-center" style={{ color: 'var(--ink-soft)' }}>
         {isMany ? 'Можно использовать один ответ несколько раз и связать вопрос с несколькими ответами.' : 'Сначала выбери элемент слева, затем подходящий справа'}
       </p>
 
@@ -158,7 +158,7 @@ export default function MatchTask({ task, hintLevel, onAnswer }) {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:gap-5 mt-3 w-full max-w-5xl mx-auto">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:gap-5 mt-3 w-full max-w-4xl mx-auto">
         <div className="flex min-w-0 flex-col gap-2">
           {lefts.map((l) => {
             const isDone = leftDone(l)
