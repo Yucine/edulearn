@@ -368,9 +368,9 @@ function SubscriptionTab({ user }) {
         <div className="w-24 h-24 mx-auto mb-4 flex items-center justify-center">
           <Mascot pose="happy" size={96} alt="Квант приглашает поддержать проект" />
         </div>
-        <p className="font-display text-[22px] font-bold mb-2">EduQuest работает бесплатно</p>
+        <p className="font-display text-[22px] font-bold mb-2">Гамма работает бесплатно</p>
         <p className="text-[13.5px] leading-relaxed max-w-[320px] mx-auto mb-5" style={{ color: 'var(--ink-soft)' }}>
-          Все основные возможности приложения доступны бесплатно. Если EduQuest помогает тебе учиться,
+          Все основные возможности приложения доступны бесплатно. Если Гамма помогает тебе учиться,
           мы будем очень рады поддержке проекта — она помогает нам создавать новые уроки, задания и материалы.
         </p>
 

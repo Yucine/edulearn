@@ -141,7 +141,7 @@ export default function Onboarding() {
               >
                 <Mascot pose="excited" size={118} animate />
               </motion.div>
-              <h1 className="font-display text-[24px] font-bold mb-3">Добро пожаловать в EduQuest</h1>
+              <h1 className="font-display text-[24px] font-bold mb-3">Добро пожаловать в Гамму</h1>
               <p className="text-[15px] leading-relaxed mb-2 max-w-[320px]" style={{ color: 'var(--ink-soft)' }}>
                 Короткие уроки, карточки с формулами, пробные тесты и лига с друзьями — всё в одном приложении, в игровом формате.
               </p>

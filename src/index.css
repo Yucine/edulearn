@@ -9,8 +9,8 @@
   --surface: #FFFFFF;
   --surface-muted: #EEF0FB;
 
-  --primary: #4F5DFF;      /* индиго-синий — основной бренд-цвет */
-  --primary-dark: #3A46E0;
+  --primary: #102F5F;      /* глубокий книжный синий из эмблемы Гамма */
+  --primary-dark: #0A2146;
   --secondary: #8B5CF6;    /* игровой акцент для светлой темы */
   --secondary-dark: #7440E0;
 
@@ -31,7 +31,7 @@
   --radius-pill: 999px;
 
   --shadow-card: 0 2px 10px rgba(31, 34, 90, 0.06), 0 1px 2px rgba(31,34,90,0.04);
-  --shadow-pop: 0 12px 28px rgba(79, 93, 255, 0.18);
+  --shadow-pop: 0 12px 28px rgba(16, 47, 95, 0.18);
 
   --font-display: 'Baloo 2', 'Inter', system-ui, sans-serif;
   --font-body: 'Inter', system-ui, sans-serif;

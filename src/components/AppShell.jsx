@@ -73,11 +73,16 @@ export default function AppShell({ children, withBottomNav = true }) {
           style={{ background: 'var(--bg)', boxShadow: inTelegram ? 'none' : '0 0 60px rgba(31,34,90,0.06)' }}
         >
           {isDesktop && (
-            <div className="sticky top-0 z-[40] flex justify-end px-3 py-1 pr-24 md:pr-28" style={{ background: 'var(--bg)' }}>
-              <button type="button" onClick={toggleFullscreen} className="rounded-lg px-2 py-1 text-xs font-semibold border" style={{ background: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}>
-                {isFullscreen ? 'Выйти из полноэкранного режима' : 'На весь экран'}
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={toggleFullscreen}
+              title={isFullscreen ? 'Выйти из полноэкранного режима' : 'На весь экран'}
+              aria-label={isFullscreen ? 'Выйти из полноэкранного режима' : 'На весь экран'}
+              className="fixed right-4 bottom-4 z-[80] rounded-full px-3 py-2 text-xs font-semibold border shadow-md"
+              style={{ background: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}
+            >
+              {isFullscreen ? 'Выйти из полного экрана' : 'На весь экран'}
+            </button>
           )}
           <div className={`flex-1 flex flex-col ${withBottomNav ? 'pb-20 md:pb-8' : ''} md:pt-2`}>{children}</div>
         </div>
