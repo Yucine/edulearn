@@ -139,9 +139,8 @@ button {
 
 /* Desktop Mini App / browser: use the available horizontal canvas instead of
    keeping the entire experience in a phone-sized centered column. */
-@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+@media (min-width: 760px) and (hover: hover) and (pointer: fine) {
   #root { width: 100%; min-height: 100vh; }
-  body { min-width: 900px; }
 }
 
 
@@ -149,7 +148,7 @@ button {
    input capability, not by viewport width, so the app doesn't render as a phone. */
 @media (hover: hover) and (pointer: fine) {
   html.eduquest-desktop #root { width: 100%; min-height: 100vh; }
-  html.eduquest-desktop body { min-width: 760px; }
+  html.eduquest-desktop body { min-width: 0; }
   html.eduquest-desktop .max-w-\[430px\] { max-width: none !important; }
   html.eduquest-desktop .md\:max-w-none { max-width: none !important; }
   html.eduquest-desktop .md\:flex-1 { flex: 1 1 0% !important; }
@@ -160,4 +159,13 @@ button {
 @media (hover: hover) and (pointer: fine) {
   html.eduquest-desktop .hidden.md\\:flex { display: flex !important; }
   html.eduquest-desktop .md\\:hidden { display: none !important; }
+}
+
+/* A manually narrowed desktop window uses the same compact layout as a phone. */
+@media (max-width: 759px) {
+  html.eduquest-desktop #root { width: 100%; }
+  html.eduquest-desktop body { min-width: 0; }
+  html.eduquest-desktop .max-w-\[430px\] { max-width: 430px !important; }
+  html.eduquest-desktop .hidden.md\:flex { display: none !important; }
+  html.eduquest-desktop .md\:hidden { display: initial !important; }
 }

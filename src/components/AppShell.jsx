@@ -16,10 +16,15 @@ export default function AppShell({ children, withBottomNav = true }) {
   useEffect(() => {
     try { if (localStorage.getItem('eduquest-theme') === 'dark') document.documentElement.dataset.theme = 'dark' } catch {}
     const tg = getTelegramWebApp()
-    // Desktop layout is based on input capability, not the initial viewport width:
-    // Telegram Desktop may start as a narrow portrait-like sheet.
+    // On desktop, ask Telegram to expand the Mini App window (not fullscreen).
+    // Layout then follows the actual viewport width so manually narrowing the
+    // window switches back to the phone layout. Phones never call expand().
+    const desktopInput = window.matchMedia('(hover: hover) and (pointer: fine)').matches
+    if (desktopInput) {
+      try { tg?.expand?.() } catch {}
+    }
     const detectDesktop = () => {
-      const desktop = window.matchMedia('(hover: hover) and (pointer: fine)').matches
+      const desktop = desktopInput && window.innerWidth >= 760
       setIsDesktop(desktop)
       document.documentElement.classList.toggle('eduquest-desktop', desktop)
     }
@@ -68,8 +73,8 @@ export default function AppShell({ children, withBottomNav = true }) {
           style={{ background: 'var(--bg)', boxShadow: inTelegram ? 'none' : '0 0 60px rgba(31,34,90,0.06)' }}
         >
           {isDesktop && (
-            <div className="sticky top-0 z-[40] flex justify-end px-4 py-2 pr-28 md:pr-32" style={{ background: 'var(--bg)' }}>
-              <button type="button" onClick={toggleFullscreen} className="rounded-xl px-3 py-2 text-sm font-semibold border" style={{ background: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}>
+            <div className="sticky top-0 z-[40] flex justify-end px-3 py-1 pr-24 md:pr-28" style={{ background: 'var(--bg)' }}>
+              <button type="button" onClick={toggleFullscreen} className="rounded-lg px-2 py-1 text-xs font-semibold border" style={{ background: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--ink)' }}>
                 {isFullscreen ? 'Выйти из полноэкранного режима' : 'На весь экран'}
               </button>
             </div>
