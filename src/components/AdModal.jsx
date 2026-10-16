@@ -17,7 +17,7 @@ export default function AdModal({ mode = 'donation', onClose }) {
   return (
     <motion.div
       className="fixed inset-0 z-[70] flex flex-col items-center justify-center px-6 text-center"
-      style={{ background: isSocial ? 'linear-gradient(180deg, #4F5DFF, #8B5CF6)' : 'linear-gradient(180deg, #FFB020, #FF7A45)' }}
+      style={{ background: isSocial ? 'linear-gradient(180deg, #4A2B70, #6A4A8A)' : 'linear-gradient(180deg, #FFB020, #FF7A45)' }}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -40,7 +40,7 @@ export default function AdModal({ mode = 'donation', onClose }) {
 
       {isSocial ? (
         SOCIAL_URL ? (
-          <a href={SOCIAL_URL} target="_blank" rel="noreferrer" onClick={onClose} className="w-full max-w-[280px] py-3.5 rounded-2xl font-bold mb-3 text-center" style={{ background: '#fff', color: '#4F5DFF' }}>
+          <a href={SOCIAL_URL} target="_blank" rel="noreferrer" onClick={onClose} className="w-full max-w-[280px] py-3.5 rounded-2xl font-bold mb-3 text-center" style={{ background: '#fff', color: '#4A2B70' }}>
             Подписаться на соцсети
           </a>
         ) : null

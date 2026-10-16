@@ -5,33 +5,33 @@
    Дизайн-токены приложения EduQuest
    ============================================================ */
 :root {
-  --bg: #F5F6FC;
+  --bg: #F7F5FA;
   --surface: #FFFFFF;
-  --surface-muted: #EEF0FB;
+  --surface-muted: #F0ECF6;
 
-  --primary: #102F5F;      /* глубокий книжный синий из эмблемы Гамма */
-  --primary-dark: #0A2146;
-  --secondary: #8B5CF6;    /* игровой акцент для светлой темы */
-  --secondary-dark: #7440E0;
+  --primary: #2C1354;      /* глубокий фиолетовый из эмблемы Гамма */
+  --primary-dark: #1D0B3B;
+  --secondary: #72549A;    /* спокойный лавандовый акцент */
+  --secondary-dark: #563579;
 
   --mint: #1FBE72;         /* верные ответы / успех */
   --coral: #FF5A6E;        /* ошибки */
   --amber: #FFB020;        /* стрик / огонь */
   --cyan: #17B8C4;         /* кристаллы */
 
-  --ink: #1B1B33;
-  --ink-soft: #6C6E8A;
-  --ink-faint: #A6A8C4;
+  --ink: #211832;
+  --ink-soft: #746B83;
+  --ink-faint: #AAA2B8;
 
-  --border: #E4E6F5;
+  --border: #E7E0EF;
 
   --radius-sm: 12px;
   --radius-md: 18px;
   --radius-lg: 26px;
   --radius-pill: 999px;
 
-  --shadow-card: 0 2px 10px rgba(31, 34, 90, 0.06), 0 1px 2px rgba(31,34,90,0.04);
-  --shadow-pop: 0 12px 28px rgba(16, 47, 95, 0.18);
+  --shadow-card: 0 2px 10px rgba(44, 19, 84, 0.06), 0 1px 2px rgba(44,19,84,0.04);
+  --shadow-pop: 0 12px 28px rgba(44, 19, 84, 0.14);
 
   --font-display: 'Baloo 2', 'Inter', system-ui, sans-serif;
   --font-body: 'Inter', system-ui, sans-serif;
@@ -109,17 +109,17 @@ button {
 /* Тёмная тема — те же компоненты используют токены, поэтому тема переключается целиком. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #151820;
-  --surface: #202530;
-  --surface-muted: #292F3B;
-  --primary: #8AA6FF;
-  --primary-dark: #7192F5;
-  --secondary: #9AA9C8;
-  --secondary-dark: #B4C0D8;
-  --ink: #F1F2FF;
-  --ink-soft: #B0B4D0;
-  --ink-faint: #7D829F;
-  --border: #3B4352;
+  --bg: #17131D;
+  --surface: #231D2B;
+  --surface-muted: #30263B;
+  --primary: #B7A0D8;
+  --primary-dark: #9D80C7;
+  --secondary: #C2B1D9;
+  --secondary-dark: #D5C6E7;
+  --ink: #F5F0FA;
+  --ink-soft: #C2B8CF;
+  --ink-faint: #9488A5;
+  --border: #44364F;
   --shadow-card: 0 2px 12px rgba(0,0,0,.22);
   --shadow-pop: 0 12px 28px rgba(0,0,0,.35);
 }

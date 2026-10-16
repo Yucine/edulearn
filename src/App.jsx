@@ -128,7 +128,7 @@ function AppRoutes() {
 // вне Telegram): можно открыть приложение как ?devTelegramId=12345
 function OpenInTelegramGate() {
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-8 text-center" style={{ background: 'linear-gradient(180deg, #EEF0FF, var(--bg) 40%)' }}>
+    <div className="min-h-screen flex flex-col items-center justify-center px-8 text-center" style={{ background: 'linear-gradient(180deg, #F0EAF6, var(--bg) 40%)' }}>
       <div
         className="w-24 h-24 flex items-center justify-center mb-5"
       >
