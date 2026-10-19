@@ -1,23 +1,16 @@
-import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { useAppStore } from '../store/useAppStore'
 import Icon from './Icon'
-import Mascot from './Mascot'
 
-const DONATION_URL = import.meta.env.VITE_DONATION_URL || 'https://www.patreon.com/'
-const SOCIAL_URL = import.meta.env.VITE_SOCIAL_URL || ''
-
-// Вместо рекламы показываем поддержку проекта. После подтверждения доната
-// такой экран больше не показывается; отдельный редкий экран соцсетей можно
-// настроить через VITE_SOCIAL_URL.
-export default function AdModal({ mode = 'donation', onClose }) {
-  const setDonationSupported = useAppStore((s) => s.setDonationSupported)
-  const isSocial = mode === 'social'
+// Показывается каждые ADS_EVERY_N_LESSONS уроков на бесплатном тарифе —
+// демонстрационная "реклама" подписки, без реальной интеграции
+export default function AdModal({ onClose }) {
+  const navigate = useNavigate()
 
   return (
     <motion.div
       className="fixed inset-0 z-[70] flex flex-col items-center justify-center px-6 text-center"
-      style={{ background: isSocial ? 'linear-gradient(180deg, #4A2B70, #6A4A8A)' : 'linear-gradient(180deg, #FFB020, #FF7A45)' }}
+      style={{ background: 'linear-gradient(180deg, #FFB020, #FF7A45)' }}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -26,44 +19,22 @@ export default function AdModal({ mode = 'donation', onClose }) {
         <Icon name="X" size={18} style={{ color: '#fff' }} />
       </button>
 
-      <div className="w-28 h-28 flex items-center justify-center mb-4">
-        <Mascot pose={isSocial ? 'happy' : 'confident'} size={120} />
+      <div className="w-20 h-20 rounded-3xl flex items-center justify-center mb-5" style={{ background: 'rgba(255,255,255,0.2)' }}>
+        <Icon name="Crown" size={36} style={{ color: '#fff' }} />
       </div>
-      <h2 className="font-display text-[22px] font-bold text-white mb-2">
-        {isSocial ? 'Поддержи нас в соцсетях' : 'Поддержи проект'}
-      </h2>
-      <p className="text-white/85 text-[14px] max-w-[290px] mb-8">
-        {isSocial
-          ? 'Подпишись на наши социальные сети — так ты не пропустишь новые материалы и обновления приложения.'
-          : 'Если приложение помогает тебе готовиться, поддержи проект донатом. Это помогает нам делать новые уроки и задания.'}
+      <h2 className="font-display text-[22px] font-bold text-white mb-2">Устал от рекламы?</h2>
+      <p className="text-white/85 text-[14px] max-w-[280px] mb-8">
+        Премиум убирает рекламу, даёт безграничную энергию, все тесты и видео к теории — занимайся без ограничений.
       </p>
-
-      {isSocial ? (
-        SOCIAL_URL ? (
-          <a href={SOCIAL_URL} target="_blank" rel="noreferrer" onClick={onClose} className="w-full max-w-[280px] py-3.5 rounded-2xl font-bold mb-3 text-center" style={{ background: '#fff', color: '#4A2B70' }}>
-            Подписаться на соцсети
-          </a>
-        ) : null
-      ) : (
-        <>
-          {DONATION_URL && (
-            <a
-              href={DONATION_URL}
-              target="_blank"
-              rel="noreferrer"
-              onClick={() => { setDonationSupported(true); onClose() }}
-              className="w-full max-w-[280px] py-3.5 rounded-2xl font-bold mb-3 text-center"
-              style={{ background: '#fff', color: '#FF7A45' }}
-            >
-              Перейти к донату
-            </a>
-          )}
-
-        </>
-      )}
-
+      <button
+        onClick={() => { navigate('/profile', { state: { openSubscription: true } }); onClose() }}
+        className="w-full max-w-[280px] py-3.5 rounded-2xl font-bold mb-3"
+        style={{ background: '#fff', color: '#FF7A45' }}
+      >
+        Оформить Премиум
+      </button>
       <button onClick={onClose} className="text-white/75 text-[13px] font-semibold">
-        Продолжить
+        Продолжить бесплатно
       </button>
     </motion.div>
   )

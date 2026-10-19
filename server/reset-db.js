@@ -10,7 +10,7 @@ if (process.env.TURSO_DATABASE_URL) {
   // Turso настроен — просто чистим таблицу через тот же клиент, которым
   // пользуется сам сервер
   await resetAllUsers()
-  console.log('Все пользователи удалены из базы Turso.')
+  console.log('✅ Все пользователи удалены из базы Turso.')
 } else {
   // Локальный файл — проще и надёжнее удалить сам файл целиком
   const dbPath = process.env.DB_PATH || path.join(__dirname, 'data', 'eduquest.db')
@@ -20,7 +20,7 @@ if (process.env.TURSO_DATABASE_URL) {
       const sidecar = dbPath + suffix
       if (fs.existsSync(sidecar)) fs.rmSync(sidecar)
     }
-    console.log(`База данных удалена: ${dbPath}`)
+    console.log(`✅ База данных удалена: ${dbPath}`)
     console.log('При следующем запуске сервера (npm run dev) она создастся заново, уже пустая — все пользователи сброшены.')
   } else {
     console.log(`База данных не найдена по пути ${dbPath} — сбрасывать нечего.`)

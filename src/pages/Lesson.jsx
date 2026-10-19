@@ -2,13 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAppStore } from '../store/useAppStore'
-import { findLessonAnySubject, getLessonAccessStatus } from '../utils/course'
+import { findLessonAnySubject } from '../utils/course'
 import { primeCourseCache } from '../utils/courseCache'
 import { syncTelegramBackButton } from '../utils/telegram'
 import Icon from '../components/Icon'
 import Formula from '../components/Formula'
-import RichText from '../components/RichText'
-import TaskImage from '../components/tasks/TaskImage'
 import RewardModal from '../components/RewardModal'
 import StreakUpOverlay from '../components/StreakUpOverlay'
 import SectionCompleteModal from '../components/SectionCompleteModal'
@@ -68,27 +66,9 @@ export default function Lesson() {
   if (!ready) return null // содержимое урока грузится — на этот момент обычно уже есть кэш с Dashboard, экран не мигает
   if (!lessonInfo?.lesson) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center">
-        <Icon name="CircleAlert" size={40} style={{ color: 'var(--coral)' }} className="mb-4" />
-        <p className="font-display text-[20px] font-bold mb-2">Урок не найден</p>
-        <p className="text-[13px] mb-5" style={{ color: 'var(--ink-soft)' }}>Похоже, этот урок был удалён или ещё не опубликован.</p>
-        <button onClick={() => navigate('/dashboard')} className="px-5 py-3 rounded-2xl font-bold text-white" style={{ background: 'var(--primary)' }}>Вернуться к пути</button>
-      </div>
-    )
-  }
-
-  const access = getLessonAccessStatus(lessonInfo.subjectId, lessonId, useAppStore.getState().user)
-  if (!access || access.status === 'locked') {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center">
-        <Icon name="Lock" size={40} style={{ color: 'var(--ink-faint)' }} className="mb-4" />
-        <p className="font-display text-[20px] font-bold mb-2">Этот урок пока закрыт</p>
-        <p className="text-[13px] leading-relaxed max-w-[300px] mb-5" style={{ color: 'var(--ink-soft)' }}>
-          {access?.reason === 'accuracy'
-            ? 'Сначала пройди все обычные уроки этой темы с точностью не ниже 80%.'
-            : 'Сначала заверши предыдущий урок на пути.'}
-        </p>
-        <button onClick={() => navigate('/dashboard')} className="px-5 py-3 rounded-2xl font-bold text-white" style={{ background: 'var(--primary)' }}>Вернуться к пути</button>
+      <div className="p-6 text-center">
+        <p className="mb-4">Урок не найден</p>
+        <button onClick={() => navigate('/dashboard')} className="underline">Вернуться на главную</button>
       </div>
     )
   }
@@ -102,13 +82,7 @@ export default function Lesson() {
 
 function LessonRunner({ lesson, subjectId }) {
   const navigate = useNavigate()
-  const lessonTheory = Array.isArray(lesson.theory) ? lesson.theory : []
-  const lessonTasks = Array.isArray(lesson.tasks) ? lesson.tasks : []
   const completeLesson = useAppStore((s) => s.completeLesson)
-  const ownedBoosters = useAppStore((s) => s.user.ownedBoosters || {})
-  const consumeBooster = useAppStore((s) => s.consumeBooster)
-  const [showBearConfirm, setShowBearConfirm] = useState(false)
-  const [bearHintTaskId, setBearHintTaskId] = useState(null)
   const lastLessonResult = useAppStore((s) => s.lastLessonResult)
   const clearLessonResult = useAppStore((s) => s.clearLessonResult)
   const sectionCompleteNotice = useAppStore((s) => s.sectionCompleteNotice)
@@ -173,7 +147,7 @@ function LessonRunner({ lesson, subjectId }) {
   // Показываем награду по цепочке шагов: статистика урока → (если стрик
   // увеличился) полноэкранная анимация стрика → (если этим уроком закрыт
   // весь раздел) предложение пройти тест по разделу → (если на бесплатном
-  // подошла очередь) экран поддержки → назад на дорогу уроков
+  // тарифе подошла очередь) рекламный экран → назад на дорогу уроков
   const [rewardStep, setRewardStep] = useState(null) // null | 'stats' | 'streak' | 'section' | 'ad'
   const [pendingAd, setPendingAd] = useState(false)
   const registerLessonForAds = useAppStore((s) => s.registerLessonForAds)
@@ -196,7 +170,6 @@ function LessonRunner({ lesson, subjectId }) {
     clearLessonResult()
     clearSectionCompleteNotice()
     setRewardStep(null)
-    try { localStorage.setItem('eduquest-path-last-lesson', lessonId) } catch {}
     navigate('/dashboard')
   }
 
@@ -209,7 +182,7 @@ function LessonRunner({ lesson, subjectId }) {
 
   useEffect(() => {
     if (lesson && phase === 'tasks' && isQueueEmpty && !lastLessonResult) {
-      completeLesson(lesson, { mistakes: mistakesTotal, correctFirstTry, totalTasks: lessonTasks.length }, subjectId)
+      completeLesson(lesson, { mistakes: mistakesTotal, correctFirstTry, totalTasks: lesson.tasks.length }, subjectId)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, isQueueEmpty, lesson])
@@ -245,7 +218,8 @@ function LessonRunner({ lesson, subjectId }) {
   }, [correctStreak])
 
   // Задание отвечено — фиксируем результат, но НЕ двигаем очередь: ученик
-  // сам решает, когда идти дальше, нажимая кнопку "Далее"
+  // сам решает, когда идти дальше, нажимая кнопку "Далее". При первой
+  // ошибке задание повторится с подсказкой; при второй — откроется ответ.
   const handleAnswer = (correct) => {
     if (pendingCorrect !== null) return
     setPendingCorrect(correct)
@@ -278,16 +252,16 @@ function LessonRunner({ lesson, subjectId }) {
     const nextAttempts = attempts + 1
     setAttemptsMap((a) => ({ ...a, [taskId]: nextAttempts }))
 
-    if (nextAttempts >= 3) {
-      // Третья ошибка — показываем правильный ответ и идём дальше
+    if (nextAttempts >= 2) {
+      // Две ошибки: показываем второй уровень подсказки (формулу, если она есть)
+      // вместе с правильным ответом и завершаем задание.
       setQueue((q) => q.slice(1))
       setRevealTask(lesson?.tasks.find((t) => t.id === taskId))
-    } else if (nextAttempts === 1) {
-      // Первая ошибка — переносим задание в конец очереди без подсказки
+    } else {
+      // Первая ошибка: переносим задание в конец очереди. При следующем
+      // показе задания будет доступна первая подсказка.
       setQueue((q) => [...q.slice(1), taskId])
     }
-    // Вторая ошибка — задание остаётся текущим, но теперь с подсказкой
-    // (перерисуется благодаря новому hintLevel)
   }
 
   const handleRevealContinue = () => {
@@ -297,7 +271,7 @@ function LessonRunner({ lesson, subjectId }) {
 
   const advanceTheory = () => {
     if (!lesson) return
-    if (theoryIdx + 1 < lessonTheory.length) setTheoryIdx((i) => i + 1)
+    if (theoryIdx + 1 < lesson.theory.length) setTheoryIdx((i) => i + 1)
     else setPhase('tasks')
   }
 
@@ -305,8 +279,6 @@ function LessonRunner({ lesson, subjectId }) {
   useEffect(() => {
     const onKeyDown = (e) => {
       if (e.key !== 'Enter') return
-      const target = e.target
-      if (target instanceof HTMLElement && (target.matches('input, textarea, select, button') || target.isContentEditable)) return
       if (phase === 'theory') {
         advanceTheory()
       } else if (revealTask) {
@@ -328,14 +300,14 @@ function LessonRunner({ lesson, subjectId }) {
         </div>
         <h2 className="font-display text-[20px] font-bold mb-2">Энергия закончилась</h2>
         <p className="text-[13.5px] mb-6 max-w-[280px]" style={{ color: 'var(--ink-soft)' }}>
-          На бесплатном тарифе на урок тратится 1 энергия. Она восстановится через несколько часов. На тарифе «Фанат» энергия бесконечная.
+          На бесплатном тарифе на урок тратится 1 энергия. Она восстановится через несколько часов — или оформи Премиум для безграничной энергии.
         </p>
         <button
           onClick={() => navigate('/profile', { state: { openSubscription: true } })}
           className="w-full max-w-[280px] py-3.5 rounded-2xl font-bold text-white mb-3"
           style={{ background: 'linear-gradient(135deg, #FFB020, #FF7A45)' }}
         >
-          Посмотреть тариф «Фанат»
+          Оформить Премиум
         </button>
         <button onClick={() => navigate('/dashboard')} className="text-[13px] font-semibold" style={{ color: 'var(--ink-soft)' }}>
           Вернуться к урокам
@@ -343,9 +315,9 @@ function LessonRunner({ lesson, subjectId }) {
       </div>
     )
   }
-  const activeTask = lessonTasks.find((t) => t.id === activeTaskId)
+  const activeTask = lesson.tasks.find((t) => t.id === activeTaskId)
   const attempts = attemptsMap[activeTaskId] || 0
-  const hintLevel = (attempts >= 2 ? 2 : attempts >= 1 ? 1 : 0) || (bearHintTaskId === activeTaskId ? 1 : 0)
+  const hintLevel = attempts >= 1 ? 1 : 0
   const TaskComponent = activeTask ? TASK_COMPONENTS[activeTask.type] : null
 
   const progressPct = Math.min(100, Math.round((currentStepNum / totalSteps) * 100))
@@ -353,15 +325,6 @@ function LessonRunner({ lesson, subjectId }) {
   return (
     <div className="min-h-screen flex flex-col" style={{ background: 'var(--bg)' }}>
       <PraiseOverlay text={milestone} />
-      {showBearConfirm && (
-        <div className="fixed inset-0 z-[90] flex items-center justify-center p-5" style={{ background: 'rgba(10,12,20,.65)' }}>
-          <div className="w-full max-w-sm rounded-3xl p-5" style={{ background: 'var(--surface)', color: 'var(--ink)' }}>
-            <div className="flex items-center gap-2 mb-2"><Icon name="Lightbulb" size={22} style={{ color: 'var(--amber)' }} /><h2 className="font-display text-lg font-bold">Использовать «Медвежью услугу»?</h2></div>
-            <p className="text-sm mb-5" style={{ color: 'var(--ink-soft)' }}>Бустер будет потрачен, а подсказка к текущему заданию появится сразу.</p>
-            <div className="flex gap-2"><button onClick={() => setShowBearConfirm(false)} className="flex-1 py-3 rounded-xl font-bold" style={{ background: 'var(--surface-muted)' }}>Отмена</button><button onClick={() => { if (consumeBooster('sh-bear')) { setBearHintTaskId(activeTaskId); setShowBearConfirm(false) } }} className="flex-1 py-3 rounded-xl font-bold text-white" style={{ background: 'var(--primary)' }}>Использовать</button></div>
-          </div>
-        </div>
-      )}
       <ConfirmExitModal open={showExitConfirm} onConfirm={confirmExitLesson} onCancel={() => setShowExitConfirm(false)} />
 
       {/* Верхняя панель с прогрессом */}
@@ -382,23 +345,9 @@ function LessonRunner({ lesson, subjectId }) {
         </span>
       </div>
 
-      <div className="px-5 pt-1">
-        <div className="flex items-center gap-2 mb-1.5 min-w-0">
-          <span className="text-[10.5px] font-bold px-2 py-1 rounded-full" style={{ background: 'rgba(79,93,255,0.09)', color: 'var(--primary)' }}>
-            {lesson.type === 'new' ? 'Новая тема' : lesson.type === 'reinforce' ? 'Закрепление' : 'Итоговое занятие'}
-          </span>
-          {lesson.topicTitle && (
-            <span className="text-[11px] truncate" style={{ color: 'var(--ink-soft)' }}>{lesson.topicTitle}</span>
-          )}
-          {phase === 'tasks' && activeTask && !revealTask && (
-            <button type="button" onClick={() => setShowBearConfirm(true)} disabled={Number(ownedBoosters['sh-bear'] || 0) < 1 || hintLevel >= 1} className="ml-auto shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold disabled:opacity-35" style={{ color: 'var(--amber)' }} title="Показать подсказку за бустер"><Icon name="Lightbulb" size={15} /> ×{ownedBoosters['sh-bear'] || 0}</button>
-          )}
-        </div>
-      </div>
-
-      <div className="flex-1 px-5 py-4 md:px-10 md:py-8 md:max-w-[920px] md:w-full md:mx-auto">
+      <div className="flex-1 px-5 py-5">
         <AnimatePresence mode="wait">
-          {phase === 'theory' && lessonTheory[theoryIdx] && (
+          {phase === 'theory' && lesson.theory[theoryIdx] && (
             <motion.div
               key={`theory-${theoryIdx}`}
               initial={{ opacity: 0, x: 24 }}
@@ -413,29 +362,19 @@ function LessonRunner({ lesson, subjectId }) {
                 <Icon name="Sparkles" size={26} style={{ color: '#fff' }} />
               </div>
               <h2 className="font-display text-[22px] font-bold mb-3" style={{ color: 'var(--ink)' }}>
-                {lessonTheory[theoryIdx].heading}
+                {lesson.theory[theoryIdx].heading}
               </h2>
               <p className="text-[15px] leading-relaxed mb-5" style={{ color: 'var(--ink-soft)' }}>
-                <RichText>{lessonTheory[theoryIdx].text}</RichText>
+                {lesson.theory[theoryIdx].text}
               </p>
-              {lessonTheory[theoryIdx].image && (
-                <img
-                  src={lessonTheory[theoryIdx].image}
-                  alt={lessonTheory[theoryIdx].imageAlt || lessonTheory[theoryIdx].heading}
-                  loading="lazy"
-                  className="block w-full rounded-2xl mb-5 object-contain max-h-[420px] border"
-                  style={{ background: 'var(--surface-muted)', borderColor: 'var(--border)' }}
-                  onError={(e) => { e.currentTarget.parentElement?.removeChild(e.currentTarget) }}
-                />
-              )}
-              {(lessonTheory[theoryIdx].latex || lessonTheory[theoryIdx].formula) && (
+              {(lesson.theory[theoryIdx].latex || lesson.theory[theoryIdx].formula) && (
                 <div
                   className="rounded-2xl py-5 text-center"
                   style={{ background: 'var(--surface-muted)' }}
                 >
                   <Formula
-                    latex={lessonTheory[theoryIdx].latex}
-                    fallback={lessonTheory[theoryIdx].formula}
+                    latex={lesson.theory[theoryIdx].latex}
+                    fallback={lesson.theory[theoryIdx].formula}
                     size="lg"
                     color="var(--primary)"
                   />
@@ -457,7 +396,6 @@ function LessonRunner({ lesson, subjectId }) {
                 <span className="font-bold text-[14px]" style={{ color: 'var(--coral)' }}>Правильный ответ</span>
               </div>
               <p className="font-display text-[18px] font-bold mb-4">{revealTask.question}</p>
-              <TaskImage task={revealTask} />
               {revealTask.type === 'input' && (
                 <div className="rounded-2xl py-4 text-center font-mono-num text-[20px] font-bold mb-3" style={{ background: 'var(--surface-muted)', color: 'var(--mint)' }}>
                   {revealTask.correct}
@@ -478,6 +416,13 @@ function LessonRunner({ lesson, subjectId }) {
                   <Formula latex={revealTask.latex} fallback={revealTask.formula} color="var(--primary)" />
                 </div>
               )}
+              <button
+                onClick={handleRevealContinue}
+                className="w-full mt-5 py-3.5 rounded-2xl font-bold text-white"
+                style={{ background: 'var(--primary)' }}
+              >
+                Понятно, дальше
+              </button>
             </motion.div>
           )}
 
@@ -489,27 +434,41 @@ function LessonRunner({ lesson, subjectId }) {
               exit={{ opacity: 0, x: -24 }}
               transition={{ duration: 0.25 }}
             >
-              <TaskComponent task={activeTask} hintLevel={hintLevel} deferFormula onAnswer={handleAnswer} />
+              <TaskComponent task={activeTask} hintLevel={hintLevel} onAnswer={handleAnswer} />
 
               {pendingCorrect !== null && (
                 <>
                   <motion.div
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="mt-4 p-3 rounded-2xl flex items-center gap-3"
+                    className="mt-4 p-3 rounded-2xl flex items-start gap-2"
                     style={{
                       background: pendingCorrect ? 'rgba(31,190,114,0.08)' : 'rgba(255,90,110,0.08)',
                     }}
                   >
-                    {!pendingCorrect && <img src="/mascot/sad.webp" alt="Квант поддерживает после ошибки" className="w-14 h-14 object-contain shrink-0" />}
-                    {pendingCorrect && <Icon name="CheckCircle2" size={18} style={{ color: 'var(--mint)' }} className="shrink-0" />}
+                    <Icon
+                      name={pendingCorrect ? 'Lightbulb' : 'Sparkles'}
+                      size={16}
+                      style={{ color: pendingCorrect ? 'var(--mint)' : 'var(--coral)' }}
+                      className="mt-0.5 shrink-0"
+                    />
                     <p className="text-[13px]" style={{ color: pendingCorrect ? 'var(--ink)' : 'var(--ink-soft)' }}>
                       {pendingCorrect
                         ? activeTask?.hint || 'Верно! Так держать.'
-                        : (wrongPhrase || 'Ничего страшного — попробуй ещё раз.')}
+                        : wrongPhrase}
                     </p>
                   </motion.div>
 
+                  <motion.button
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    onClick={handleContinue}
+                    className="w-full mt-3 py-3.5 rounded-2xl font-bold text-white flex items-center justify-center gap-2"
+                    style={{ background: pendingCorrect ? 'var(--mint)' : 'var(--primary)' }}
+                  >
+                    {pendingCorrect ? 'Верно! Далее' : 'Далее'}
+                    <Icon name="ChevronRight" size={18} />
+                  </motion.button>
                 </>
               )}
             </motion.div>
@@ -517,35 +476,14 @@ function LessonRunner({ lesson, subjectId }) {
         </AnimatePresence>
       </div>
 
-      {phase === 'tasks' && revealTask && (
-        <div className="sticky bottom-0 z-20 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]" style={{ background: 'linear-gradient(180deg, rgba(247,248,255,0), var(--bg) 28%)' }}>
-          <button onClick={handleRevealContinue} className="w-full py-3.5 rounded-2xl font-bold text-white flex items-center justify-center gap-2" style={{ background: 'var(--primary)', boxShadow: 'var(--shadow-pop)' }}>
-            Понятно, дальше <Icon name="ChevronRight" size={18} />
-          </button>
-        </div>
-      )}
-
-      {phase === 'tasks' && !revealTask && pendingCorrect !== null && (
-        <div className="sticky bottom-0 z-20 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]" style={{ background: 'linear-gradient(180deg, rgba(247,248,255,0), var(--bg) 28%)' }}>
-          <button
-            onClick={handleContinue}
-            className="w-full py-3.5 rounded-2xl font-bold text-white flex items-center justify-center gap-2"
-            style={{ background: pendingCorrect ? 'var(--mint)' : 'var(--primary)', boxShadow: 'var(--shadow-pop)' }}
-          >
-            {pendingCorrect ? 'Верно! Далее' : 'Далее'} <Icon name="ChevronRight" size={18} />
-          </button>
-        </div>
-      )}
-
       {phase === 'theory' && (
-        <div className="sticky bottom-0 z-20 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]" style={{ background: 'linear-gradient(180deg, rgba(247,248,255,0), var(--bg) 28%)' }}>
+        <div className="px-5 pb-8">
           <button
             onClick={advanceTheory}
-            className="w-full py-3.5 rounded-2xl font-bold text-white flex items-center justify-center gap-2"
-            style={{ background: 'var(--primary)', boxShadow: 'var(--shadow-pop)' }}
+            className="w-full py-3.5 rounded-2xl font-bold text-white"
+            style={{ background: 'var(--primary)' }}
           >
-            {theoryIdx + 1 < lessonTheory.length ? 'Дальше' : 'К заданиям'}
-            <Icon name="ChevronRight" size={18} />
+            Дальше
           </button>
         </div>
       )}
@@ -579,7 +517,6 @@ function LessonRunner({ lesson, subjectId }) {
 
       {rewardStep === 'ad' && (
         <AdModal
-          mode={pendingAd || 'donation'}
           onClose={() => advanceReward('ad')}
         />
       )}

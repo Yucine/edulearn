@@ -16,7 +16,7 @@ export default function BottomNav() {
 
   return (
     <nav
-      className="fixed bottom-0 left-0 w-full max-w-none z-40 flex flex-row items-stretch justify-around px-2 pt-2 md:hidden"
+      className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-40 flex items-stretch px-2 pt-2 md:hidden"
       style={{
         background: 'var(--surface)',
         borderTop: '1px solid var(--border)',

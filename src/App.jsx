@@ -2,7 +2,6 @@ import { Suspense, lazy, useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { useAppStore } from './store/useAppStore'
 import AppShell from './components/AppShell'
-import Mascot from './components/Mascot'
 import BottomNav from './components/BottomNav'
 // Dashboard и Onboarding — то, что видит студент в первые секунды после
 // открытия приложения, поэтому они остаются в основном бандле. Остальные
@@ -128,15 +127,16 @@ function AppRoutes() {
 // вне Telegram): можно открыть приложение как ?devTelegramId=12345
 function OpenInTelegramGate() {
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-8 text-center" style={{ background: 'linear-gradient(180deg, #F0EAF6, var(--bg) 40%)' }}>
+    <div className="min-h-screen flex flex-col items-center justify-center px-8 text-center" style={{ background: 'linear-gradient(180deg, #EEF0FF, var(--bg) 40%)' }}>
       <div
-        className="w-24 h-24 flex items-center justify-center mb-5"
+        className="w-20 h-20 rounded-[26px] flex items-center justify-center mb-6 text-[42px]"
+        style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))', boxShadow: 'var(--shadow-pop)' }}
       >
-        <Mascot pose="confident" size={102} />
+        🐱
       </div>
       <h1 className="font-display text-[22px] font-bold mb-3">Открой меня в Telegram</h1>
       <p className="text-[14.5px] leading-relaxed max-w-[320px]" style={{ color: 'var(--ink-soft)' }}>
-        Gamma работает только внутри Telegram — так твой прогресс привязан к твоему аккаунту и виден на любом
+        EduQuest работает только внутри Telegram — так твой прогресс привязан к твоему аккаунту и виден на любом
         устройстве. Открой бота в Telegram и нажми кнопку меню, чтобы запустить приложение.
       </p>
     </div>
@@ -145,11 +145,12 @@ function OpenInTelegramGate() {
 
 function BootSplash() {
   return (
-    <div className="boot-splash min-h-screen flex items-center justify-center" style={{ background: 'var(--bg)', color: 'var(--ink)' }}>
+    <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--bg)' }}>
       <div
-        className="w-20 h-20 flex items-center justify-center animate-pulse"
+        className="w-16 h-16 rounded-2xl flex items-center justify-center text-[32px] animate-pulse"
+        style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))' }}
       >
-        <Mascot pose="thinking" size={86} />
+        🐱
       </div>
     </div>
   )

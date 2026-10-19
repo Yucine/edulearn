@@ -1,59 +1,16 @@
 {
   "leagues": [
-    {
-      "name": "Бронзовая лига",
-      "promoteReward": "10 кристаллов",
-      "users": [],
-      "icon": "Award"
-    },
-    {
-      "name": "Серебряная лига",
-      "promoteReward": "20 кристаллов + заморозка",
-      "users": [],
-      "icon": "Award"
-    },
-    {
-      "name": "Золотая лига",
-      "promoteReward": "35 кристаллов + бустер",
-      "users": [],
-      "icon": "Trophy"
-    },
-    {
-      "name": "Сапфировая лига",
-      "promoteReward": "50 кристаллов + достижение",
-      "users": [],
-      "icon": "Gem"
-    },
-    {
-      "name": "Алмазная лига",
-      "promoteReward": "Топ-лига — статус и почёт",
-      "users": [],
-      "icon": "Crown"
-    }
+    { "name": "Бронзовая лига", "emoji": "🥉", "promoteReward": "10 кристаллов", "users": [] },
+    { "name": "Серебряная лига", "emoji": "🥈", "promoteReward": "20 кристаллов + заморозка", "users": [] },
+    { "name": "Золотая лига", "emoji": "🥇", "promoteReward": "35 кристаллов + бустер", "users": [] },
+    { "name": "Сапфировая лига", "emoji": "💎", "promoteReward": "50 кристаллов + достижение", "users": [] },
+    { "name": "Алмазная лига", "emoji": "👑", "promoteReward": "Топ-лига — статус и почёт", "users": [] }
   ],
   "currentLeagueIndex": 0,
   "resetsOn": "Понедельник",
   "rankRewards": [
-    {
-      "minRank": 1,
-      "maxRank": 1,
-      "gems": 50,
-      "icon": "Crown",
-      "label": "1 место"
-    },
-    {
-      "minRank": 2,
-      "maxRank": 3,
-      "gems": 30,
-      "icon": "Trophy",
-      "label": "2–3 место"
-    },
-    {
-      "minRank": 4,
-      "maxRank": 5,
-      "gems": 15,
-      "icon": "Award",
-      "label": "4–5 место"
-    }
+    { "minRank": 1, "maxRank": 1, "gems": 50, "icon": "Crown", "label": "1 место" },
+    { "minRank": 2, "maxRank": 3, "gems": 30, "icon": "Trophy", "label": "2–3 место" },
+    { "minRank": 4, "maxRank": 5, "gems": 15, "icon": "Award", "label": "4–5 место" }
   ]
 }

@@ -2,10 +2,8 @@ import { useState } from 'react'
 import { motion } from 'framer-motion'
 import Icon from '../Icon'
 import Formula from '../Formula'
-import TaskImage from './TaskImage'
-import RichText from '../RichText'
 
-export default function TrueFalseTask({ task, hintLevel, onAnswer, hideFeedback = false, deferFormula = false }) {
+export default function TrueFalseTask({ task, hintLevel, onAnswer, hideFeedback = false }) {
   const [picked, setPicked] = useState(null)
 
   const submit = (val) => {
@@ -17,10 +15,8 @@ export default function TrueFalseTask({ task, hintLevel, onAnswer, hideFeedback 
   return (
     <div>
       <p className="font-display text-[19px] font-bold mb-1 leading-snug" style={{ color: 'var(--ink)' }}>
-        <RichText>{task.question}</RichText>
+        {task.question}
       </p>
-
-      <TaskImage task={task} />
 
       {hintLevel >= 1 && (
         <div className="flex items-start gap-2 mt-3 mb-2 p-3 rounded-xl" style={{ background: 'rgba(255,176,32,0.12)' }}>
@@ -28,8 +24,8 @@ export default function TrueFalseTask({ task, hintLevel, onAnswer, hideFeedback 
           <p className="text-[13px]" style={{ color: 'var(--ink-soft)' }}>{task.hint}</p>
         </div>
       )}
-      {(!deferFormula || hintLevel >= 1) && (task.latex || task.formula) && (
-        <div className="mb-3 p-3 rounded-xl text-center" style={{ background: 'var(--surface-muted)' }}>
+      {hintLevel >= 2 && (task.latex || task.formula) && (
+        <div className="mb-2 p-3 rounded-xl text-center" style={{ background: 'var(--surface-muted)' }}>
           <Formula latex={task.latex} fallback={task.formula} color="var(--primary)" />
         </div>
       )}

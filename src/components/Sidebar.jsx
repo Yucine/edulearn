@@ -25,8 +25,13 @@ export default function Sidebar() {
       style={{ borderRight: '1px solid var(--border)', background: 'var(--surface)' }}
     >
       <div className="flex items-center gap-2 px-2 mb-8">
-        <img src="/gamma-logo.png" alt="Gamma" className="w-9 h-9 object-contain" />
-        <p className="font-display font-bold text-[17px]">Gamma</p>
+        <div
+          className="w-9 h-9 rounded-xl flex items-center justify-center"
+          style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))' }}
+        >
+          <Icon name="Rocket" size={18} style={{ color: '#fff' }} />
+        </div>
+        <p className="font-display font-bold text-[17px]">EduQuest</p>
       </div>
 
       <NavLink

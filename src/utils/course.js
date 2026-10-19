@@ -21,10 +21,10 @@ export function getFlatLessons(subjectId) {
           ...lesson,
           sectionId: section.id,
           sectionTitle: section.title,
-          sectionIcon: section.icon,
+          sectionEmoji: section.emoji,
           topicId: topic.id,
           topicTitle: topic.title,
-          topicIcon: topic.icon,
+          topicEmoji: topic.emoji,
         })
       }
     }
@@ -63,44 +63,4 @@ export function isLessonUnlocked(subjectId, lessonId, completedLessonIds) {
 export function isTopicCompleted(subjectId, topicId, completedLessonIds) {
   const flat = getFlatLessons(subjectId).filter((l) => l.topicId === topicId)
   return flat.every((l) => completedLessonIds.includes(l.id))
-}
-
-
-// Проверка доступа к уроку должна совпадать с правилами, которые видит
-// пользователь на дороге: первый урок каждого раздела доступен сразу;
-// остальные открываются после предыдущего урока этого же раздела; итоговый
-// урок темы дополнительно требует не менее 80% точности по обычным урокам
-// этой темы. Повторно пройденный урок всегда доступен.
-export function getLessonAccessStatus(subjectId, lessonId, user) {
-  const course = resolveCourse(subjectId)
-  const completed = user?.completedLessons || []
-  const accuracy = user?.lessonAccuracy || {}
-
-  for (const section of course.sections) {
-    let previousLesson = null
-    for (const topic of section.topics) {
-      const nonFinalLessonIds = topic.lessons.filter((l) => l.type !== 'final').map((l) => l.id)
-      for (const lesson of topic.lessons) {
-        if (lesson.id !== lessonId) {
-          previousLesson = lesson
-          continue
-        }
-
-        if (completed.includes(lesson.id)) return { status: 'done', lesson, section, topic }
-
-        if (previousLesson && !completed.includes(previousLesson.id)) {
-          return { status: 'locked', reason: 'previous', lesson, section, topic }
-        }
-
-        if (lesson.type === 'final') {
-          const ready = nonFinalLessonIds.every((id) => (accuracy[id] || 0) >= 80)
-          if (!ready) return { status: 'locked', reason: 'accuracy', lesson, section, topic }
-        }
-
-        return { status: 'available', lesson, section, topic }
-      }
-    }
-  }
-
-  return null
 }

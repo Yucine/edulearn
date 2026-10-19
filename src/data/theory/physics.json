@@ -4,6 +4,7 @@
     {
       "id": "th-kinematics",
       "title": "Кинематика",
+      "emoji": "🚀",
       "notes": [
         {
           "id": "note-uniform",
@@ -73,12 +74,12 @@
           },
           "premiumOnly": true
         }
-      ],
-      "icon": "Rocket"
+      ]
     },
     {
       "id": "th-dynamics",
       "title": "Динамика",
+      "emoji": "⚙️",
       "notes": [
         {
           "id": "note-newton2",
@@ -127,12 +128,12 @@
           },
           "premiumOnly": true
         }
-      ],
-      "icon": "Cog"
+      ]
     },
     {
       "id": "th-energy",
       "title": "Энергия и импульс",
+      "emoji": "⚡",
       "notes": [
         {
           "id": "note-energy",
@@ -165,8 +166,7 @@
             "answer": "v = 10 м/с"
           }
         }
-      ],
-      "icon": "Zap"
+      ]
     }
   ]
 }

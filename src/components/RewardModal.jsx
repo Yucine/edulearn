@@ -33,13 +33,13 @@ export default function RewardModal({ result, onContinue }) {
         style={{ background: 'var(--surface)' }}
       >
         <motion.div
-          initial={{ scale: 0.7, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
+          initial={{ scale: 0, rotate: -20 }}
+          animate={{ scale: 1, rotate: 0 }}
           transition={{ delay: 0.15, type: 'spring', stiffness: 300, damping: 12 }}
-          className="w-24 h-24 rounded-3xl mx-auto flex items-center justify-center mb-3"
-          style={{ background: 'rgba(31,190,114,0.12)', boxShadow: 'var(--shadow-pop)' }}
+          className="w-20 h-20 rounded-full mx-auto flex items-center justify-center mb-4"
+          style={{ background: 'linear-gradient(135deg, var(--mint), #17A862)', boxShadow: 'var(--shadow-pop)' }}
         >
-          <Icon name="Trophy" size={48} style={{ color: 'var(--mint)' }} />
+          <Icon name="Check" size={40} style={{ color: '#fff' }} strokeWidth={3} />
         </motion.div>
 
         <h2 className="font-display text-[24px] font-bold mb-1">Урок пройден!</h2>

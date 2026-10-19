@@ -2,14 +2,12 @@ import { useState } from 'react'
 import { motion } from 'framer-motion'
 import Icon from '../Icon'
 import Formula from '../Formula'
-import TaskImage from './TaskImage'
-import RichText from '../RichText'
 
 // hintLevel: 0 — обычная попытка, 1 — показать подсказку (после 1-й ошибки),
 // 2 — показать формулу и разрешить последнюю попытку (после 2-й ошибки)
 // hideFeedback: true в режиме теста — выбор просто фиксируется, без
 // раскраски "верно/неверно" сразу (разбор — только в конце теста)
-export default function ChoiceTask({ task, hintLevel, onAnswer, hideFeedback = false, deferFormula = false }) {
+export default function ChoiceTask({ task, hintLevel, onAnswer, hideFeedback = false }) {
   const [picked, setPicked] = useState(null)
 
   const submit = (idx) => {
@@ -23,10 +21,8 @@ export default function ChoiceTask({ task, hintLevel, onAnswer, hideFeedback = f
   return (
     <div>
       <p className="font-display text-[19px] font-bold mb-1 leading-snug" style={{ color: 'var(--ink)' }}>
-        <RichText>{task.question}</RichText>
+        {task.question}
       </p>
-
-      <TaskImage task={task} />
 
       {hintLevel >= 1 && (
         <div className="flex items-start gap-2 mt-3 mb-2 p-3 rounded-xl" style={{ background: 'rgba(255,176,32,0.12)' }}>
@@ -34,8 +30,8 @@ export default function ChoiceTask({ task, hintLevel, onAnswer, hideFeedback = f
           <p className="text-[13px]" style={{ color: 'var(--ink-soft)' }}>{task.hint}</p>
         </div>
       )}
-      {(!deferFormula || hintLevel >= 1) && (task.latex || task.formula) && (
-        <div className="mb-3 p-3 rounded-xl text-center" style={{ background: 'var(--surface-muted)' }}>
+      {hintLevel >= 2 && (task.latex || task.formula) && (
+        <div className="mb-2 p-3 rounded-xl text-center" style={{ background: 'var(--surface-muted)' }}>
           <Formula latex={task.latex} fallback={task.formula} color="var(--primary)" />
         </div>
       )}
@@ -60,7 +56,7 @@ export default function ChoiceTask({ task, hintLevel, onAnswer, hideFeedback = f
                 color: 'var(--ink)',
               }}
             >
-              <RichText>{opt}</RichText>
+              {opt}
             </motion.button>
           )
         })}

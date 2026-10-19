@@ -13,8 +13,8 @@ function rewardForRank(rank) {
   return leaderboardData.rankRewards.find((r) => rank >= r.minRank && rank <= r.maxRank) || null
 }
 
-function avatarIcon(avatarId) {
-  return shopData.avatars.find((a) => a.id === avatarId)?.icon || 'User'
+function avatarEmoji(avatarId) {
+  return shopData.avatars.find((a) => a.id === avatarId)?.emoji || '🦊'
 }
 
 export default function Leaderboard() {
@@ -71,14 +71,14 @@ export default function Leaderboard() {
         .map((u) => ({
           id: u.id,
           name: u.name,
-          avatar: avatarIcon(u.avatarId),
+          avatar: avatarEmoji(u.avatarId),
           points: u.points,
           isMe: u.id === String(user.telegramId),
         }))
         .sort((a, b) => b.points - a.points)
     }
     if (!isOwnLeague) return [...viewedLeague.users].sort((a, b) => b.points - a.points)
-    const me = { id: 'me', name: user.name || 'Ты', avatar: avatar?.icon || 'User', points: user.points, isMe: true }
+    const me = { id: 'me', name: user.name || 'Ты', avatar: avatar?.emoji || '🦊', points: user.points, isMe: true }
     return [...viewedLeague.users, me].sort((a, b) => b.points - a.points)
   }, [usingServerData, serverRoster, user.points, user.name, user.telegramId, avatar, viewedLeague, isOwnLeague])
 
@@ -114,7 +114,7 @@ export default function Leaderboard() {
                 border: isCurrent && !isViewed ? '2px solid var(--secondary)' : '2px solid transparent',
               }}
             >
-              <Icon name={league.icon || 'Award'} size={22} style={{ color: isViewed ? '#fff' : 'var(--primary)' }} />
+              <span className="text-[22px]">{league.emoji}</span>
               <span className="text-[10px] font-bold text-center leading-tight" style={{ color: isViewed ? '#fff' : 'var(--ink-soft)' }}>
                 {league.name.replace(' лига', '')}
               </span>
@@ -135,7 +135,7 @@ export default function Leaderboard() {
           className="rounded-2xl p-4 mb-3 flex items-center gap-3"
           style={{ background: 'linear-gradient(135deg, var(--secondary), var(--primary))' }}
         >
-          <Icon name={viewedLeague.icon || 'Award'} size={32} className="shrink-0" style={{ color: '#fff' }} />
+          <span className="text-[32px] shrink-0">{viewedLeague.emoji}</span>
           <div className="min-w-0">
             <p className="text-white font-display font-bold text-[17px]">{viewedLeague.name}</p>
             <p className="text-white/75 text-[12px]">
@@ -208,7 +208,7 @@ export default function Leaderboard() {
             <Icon name="Gem" size={15} style={{ color: 'var(--cyan)' }} /> Награды этой недели
             {myReward && (
               <span className="ml-auto text-[11px] font-bold" style={{ color: 'var(--mint)' }}>
-                Ты получишь +{myReward.gems} кристаллов
+                Ты получишь +{myReward.gems} 💎
               </span>
             )}
           </p>
@@ -298,8 +298,8 @@ function RosterList({ ranked, total, isOwnLeague }) {
               >
                 {rank}
               </div>
-              <div className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: 'var(--surface-muted)' }}>
-                <Icon name={u.avatar || 'User'} size={18} style={{ color: 'var(--primary)' }} />
+              <div className="w-9 h-9 rounded-full flex items-center justify-center text-[18px]" style={{ background: 'var(--surface-muted)' }}>
+                {u.avatar}
               </div>
               <div className="flex-1 min-w-0">
                 <p className="font-semibold text-[14px] truncate">{u.name}{u.isMe && ' (ты)'}</p>

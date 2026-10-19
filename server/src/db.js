@@ -73,8 +73,6 @@ async function runInit() {
       completed_lessons TEXT NOT NULL DEFAULT '[]',
       achievements_unlocked TEXT NOT NULL DEFAULT '[]',
       subscription TEXT NOT NULL DEFAULT 'free',
-      subject_subscriptions TEXT NOT NULL DEFAULT '{}',
-      donation_supported INTEGER NOT NULL DEFAULT 0,
       onboarded_subjects TEXT NOT NULL DEFAULT '[]',
       minutes_per_day INTEGER NOT NULL DEFAULT 15,
       lessons_per_week INTEGER NOT NULL DEFAULT 7,
@@ -111,11 +109,9 @@ async function runInit() {
   // деплоя — всегда) миграционный блок не делает ни одного лишнего запроса
   const columns = await client.execute("PRAGMA table_info('users')")
   const existingCols = new Set(columns.rows.map((r) => r.name))
-  if (!existingCols.has('subject_subscriptions') || !existingCols.has('donation_supported') || !existingCols.has('best_test_score')) {
+  if (!existingCols.has('best_test_score')) {
     const migrations = [
       ['subscription', "ALTER TABLE users ADD COLUMN subscription TEXT NOT NULL DEFAULT 'free'"],
-      ['subject_subscriptions', "ALTER TABLE users ADD COLUMN subject_subscriptions TEXT NOT NULL DEFAULT '{}'"],
-      ['donation_supported', "ALTER TABLE users ADD COLUMN donation_supported INTEGER NOT NULL DEFAULT 0"],
       ['onboarded_subjects', "ALTER TABLE users ADD COLUMN onboarded_subjects TEXT NOT NULL DEFAULT '[]'"],
       ['minutes_per_day', 'ALTER TABLE users ADD COLUMN minutes_per_day INTEGER NOT NULL DEFAULT 15'],
       ['lessons_per_week', 'ALTER TABLE users ADD COLUMN lessons_per_week INTEGER NOT NULL DEFAULT 7'],
@@ -181,9 +177,7 @@ function rowToProfile(row) {
     lastActiveDate: row.last_active_date,
     completedLessons: JSON.parse(row.completed_lessons || '[]'),
     achievementsUnlocked: JSON.parse(row.achievements_unlocked || '[]'),
-    subscription: row.subscription === 'premium' ? 'fan' : (row.subscription || 'free'),
-    subjectSubscriptions: JSON.parse(row.subject_subscriptions || '{}'),
-    donationSupported: Boolean(row.donation_supported),
+    subscription: row.subscription || 'free',
     unlockedAvatars: JSON.parse(row.unlocked_avatars || '["av-fox","av-cat"]'),
     ownedBoosters: JSON.parse(row.owned_boosters || '{}'),
     lessonAccuracy: JSON.parse(row.lesson_accuracy || '{}'),
@@ -239,9 +233,7 @@ export async function upsertUser(telegramId, fields, existingHint) {
     last_active_date: fields.lastActiveDate ?? existing?.lastActiveDate ?? null,
     completed_lessons: JSON.stringify(fields.completedLessons ?? existing?.completedLessons ?? []),
     achievements_unlocked: JSON.stringify(fields.achievementsUnlocked ?? existing?.achievementsUnlocked ?? []),
-    subscription: fields.subscription === 'premium' ? 'fan' : (fields.subscription ?? existing?.subscription ?? 'free'),
-    subject_subscriptions: JSON.stringify(fields.subjectSubscriptions ?? existing?.subjectSubscriptions ?? {}),
-    donation_supported: fields.donationSupported ?? existing?.donationSupported ?? false,
+    subscription: fields.subscription ?? existing?.subscription ?? 'free',
     unlocked_avatars: JSON.stringify(fields.unlockedAvatars ?? existing?.unlockedAvatars ?? ['av-fox', 'av-cat']),
     owned_boosters: JSON.stringify(fields.ownedBoosters ?? existing?.ownedBoosters ?? {}),
     lesson_accuracy: JSON.stringify(fields.lessonAccuracy ?? existing?.lessonAccuracy ?? {}),
@@ -259,7 +251,7 @@ export async function upsertUser(telegramId, fields, existingHint) {
           selected_subjects = ?, onboarded_subjects = ?, goal = ?, minutes_per_day = ?,
           lessons_per_week = ?, lessons_per_day = ?, points = ?, gems = ?, streak = ?, freezes = ?,
           league_index = ?, last_active_date = ?, completed_lessons = ?, achievements_unlocked = ?,
-          subscription = ?, subject_subscriptions = ?, donation_supported = ?, unlocked_avatars = ?, owned_boosters = ?, lesson_accuracy = ?,
+          subscription = ?, unlocked_avatars = ?, owned_boosters = ?, lesson_accuracy = ?,
           best_flashcard_flip = ?, best_flashcard_match = ?, best_test_score = ?, updated_at = ?
         WHERE telegram_id = ?
       `,
@@ -268,7 +260,7 @@ export async function upsertUser(telegramId, fields, existingHint) {
         merged.selected_subjects, merged.onboarded_subjects, merged.goal, merged.minutes_per_day,
         merged.lessons_per_week, merged.lessons_per_day, merged.points, merged.gems, merged.streak, merged.freezes,
         merged.league_index, merged.last_active_date, merged.completed_lessons, merged.achievements_unlocked,
-        merged.subscription, merged.subject_subscriptions, merged.donation_supported ? 1 : 0, merged.unlocked_avatars, merged.owned_boosters, merged.lesson_accuracy,
+        merged.subscription, merged.unlocked_avatars, merged.owned_boosters, merged.lesson_accuracy,
         merged.best_flashcard_flip, merged.best_flashcard_match, merged.best_test_score, now, telegramId,
       ],
     })
@@ -279,16 +271,16 @@ export async function upsertUser(telegramId, fields, existingHint) {
           telegram_id, telegram_username, name, avatar_id, subject, primary_subject,
           selected_subjects, onboarded_subjects, goal, minutes_per_day, lessons_per_week, lessons_per_day,
           points, gems, streak, freezes, league_index, last_active_date, completed_lessons,
-          achievements_unlocked, subscription, subject_subscriptions, donation_supported, unlocked_avatars, owned_boosters, lesson_accuracy,
+          achievements_unlocked, subscription, unlocked_avatars, owned_boosters, lesson_accuracy,
           best_flashcard_flip, best_flashcard_match, best_test_score, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `,
       args: [
         telegramId, merged.telegram_username, merged.name, merged.avatar_id, merged.subject, merged.primary_subject,
         merged.selected_subjects, merged.onboarded_subjects, merged.goal, merged.minutes_per_day,
         merged.lessons_per_week, merged.lessons_per_day, merged.points, merged.gems, merged.streak, merged.freezes,
         merged.league_index, merged.last_active_date, merged.completed_lessons, merged.achievements_unlocked,
-        merged.subscription, merged.subject_subscriptions, merged.donation_supported ? 1 : 0, merged.unlocked_avatars, merged.owned_boosters, merged.lesson_accuracy,
+        merged.subscription, merged.unlocked_avatars, merged.owned_boosters, merged.lesson_accuracy,
         merged.best_flashcard_flip, merged.best_flashcard_match, merged.best_test_score, now, now,
       ],
     })
@@ -324,7 +316,7 @@ export async function getAllUsers() {
   const res = await client.execute(`
     SELECT telegram_id, telegram_username, name, avatar_id, subject, points, gems,
            streak, freezes, league_index, last_active_date, created_at, updated_at,
-           completed_lessons, subscription, subject_subscriptions, donation_supported, selected_subjects, onboarded_subjects
+           completed_lessons, subscription, selected_subjects, onboarded_subjects
     FROM users
     ORDER BY updated_at DESC
   `)
@@ -343,9 +335,7 @@ export async function getAllUsers() {
     leagueIndex: Number(r.league_index),
     lastActiveDate: r.last_active_date,
     lessonsCompleted: JSON.parse(r.completed_lessons || '[]').length,
-    subscription: r.subscription === 'premium' ? 'fan' : (r.subscription || 'free'),
-    subjectSubscriptions: JSON.parse(r.subject_subscriptions || '{}'),
-    donationSupported: Boolean(r.donation_supported),
+    subscription: r.subscription || 'free',
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   }))

@@ -1,7 +1,7 @@
 import { motion, AnimatePresence } from 'framer-motion'
 import Icon from './Icon'
 
-const COLORS = ['#4A2B70', '#6A4A8A', '#1FBE72', '#FFB020']
+const COLORS = ['#4F5DFF', '#8B5CF6', '#1FBE72', '#FFB020']
 
 // Быстрая похвала на весь экран (как в Duolingo) — вспыхивает и сама гаснет,
 // не перехватывает клики, чтобы не мешать нажатию на "Далее"

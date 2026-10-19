@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../utils/api'
-import { SUBSCRIPTION_LABELS, SUBSCRIPTION_TIERS, getSubscriptionForSubject } from '../utils/subscription'
+import { SUBSCRIPTION_LABELS } from '../utils/subscription'
 import subjects from '../data/subjects.json'
 import Icon from '../components/Icon'
 import CourseEditor from '../components/admin/CourseEditor'
@@ -133,7 +133,6 @@ function UsersTab({ email, password }) {
   const [users, setUsers] = useState(null)
   const [error, setError] = useState('')
   const [editingUser, setEditingUser] = useState(null)
-  const [query, setQuery] = useState('')
 
   const reload = () => {
     api.adminUsers(email, password).then((res) => setUsers(res.users)).catch((e) => setError(e.message))
@@ -147,12 +146,6 @@ function UsersTab({ email, password }) {
   if (error) return <p className="text-[13px] font-semibold" style={{ color: 'var(--coral)' }}>{error}</p>
   if (!users) return <p className="text-[13px]" style={{ color: 'var(--ink-soft)' }}>Загрузка…</p>
 
-  const filteredUsers = users.filter((u) => {
-    const q = query.trim().toLowerCase()
-    if (!q) return true
-    return `${u.name || ''} ${u.telegramUsername || ''} ${u.telegramId || ''}`.toLowerCase().includes(q)
-  })
-
   if (users.length === 0) {
     return (
       <div className="rounded-2xl p-6 text-center" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}>
@@ -163,15 +156,8 @@ function UsersTab({ email, password }) {
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="rounded-2xl p-3.5 mb-1" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}>
-        <div className="flex items-center justify-between gap-3 mb-2">
-          <div><p className="font-display text-[15px] font-bold">Пользователи</p><p className="text-[11px]" style={{ color: 'var(--ink-faint)' }}>Доступы, подписки и прогресс в одном месте.</p></div>
-          <button onClick={reload} className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: 'var(--surface-muted)' }} title="Обновить"><Icon name="RotateCcw" size={15} /></button>
-        </div>
-        <TextSearch value={query} onChange={setQuery} placeholder="Поиск по имени или Telegram…" />
-      </div>
       <p className="text-[12.5px] mb-1" style={{ color: 'var(--ink-soft)' }}>{users.length} пользователей в базе · нажмите на карточку, чтобы отредактировать</p>
-      {filteredUsers.map((u) => {
+      {users.map((u) => {
         const subjectMeta = subjects.find((s) => s.id === u.subject)
         const openSubjects = subjects.filter((s) => (u.selectedSubjects || []).includes(s.id))
         return (
@@ -184,11 +170,7 @@ function UsersTab({ email, password }) {
             <div className="flex items-center justify-between mb-1.5">
               <p className="font-bold text-[14px]">{u.name || 'Ученик'}</p>
               <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full" style={{ background: 'var(--surface-muted)', color: 'var(--ink-soft)' }}>
-                {(() => {
-                  const tier = getSubscriptionForSubject(u, u.subject)
-                  const expiresAt = u.subjectSubscriptions?.[u.subject]?.expiresAt
-                  return `${SUBSCRIPTION_LABELS[tier]}${tier === 'fan' && expiresAt ? ` до ${expiresAt.split('-').reverse().join('.')}` : ''}`
-                })()}
+                {SUBSCRIPTION_LABELS[u.subscription] || u.subscription || 'бесплатная'}
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px]" style={{ color: 'var(--ink-faint)' }}>
@@ -221,8 +203,6 @@ function UsersTab({ email, password }) {
         )
       })}
 
-      {filteredUsers.length === 0 && <div className="rounded-2xl p-5 text-center" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}><p className="text-[12px]" style={{ color: 'var(--ink-soft)' }}>По вашему запросу ничего не найдено.</p></div>}
-
       {editingUser && (
         <UserEditSheet
           user={editingUser}
@@ -245,23 +225,13 @@ function UsersTab({ email, password }) {
 // переключателем на дороге уроков) и уровень подписки
 function UserEditSheet({ user, email, password, onClose, onSaved }) {
   const [name, setName] = useState(user.name || '')
+  const [subscription, setSubscription] = useState(user.subscription || 'free')
   const [openSubjectIds, setOpenSubjectIds] = useState(user.selectedSubjects || [])
-  const [subjectSubscriptions, setSubjectSubscriptions] = useState(() => ({ ...(user.subjectSubscriptions || {}) }))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
   const toggleSubject = (id) => {
-    setOpenSubjectIds((prev) => {
-      const opening = !prev.includes(id)
-      if (opening && !subjectSubscriptions[id]) {
-        setSubjectSubscriptions((current) => ({ ...current, [id]: { tier: 'free' } }))
-      }
-      return opening ? [...prev, id] : prev.filter((x) => x !== id)
-    })
-  }
-
-  const updateSubjectSubscription = (id, patch) => {
-    setSubjectSubscriptions((prev) => ({ ...prev, [id]: { ...(prev[id] || { tier: 'free' }), ...patch } }))
+    setOpenSubjectIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
   }
 
   const save = async () => {
@@ -270,8 +240,8 @@ function UserEditSheet({ user, email, password, onClose, onSaved }) {
     try {
       const res = await api.adminUpdateUser(email, password, user.telegramId, {
         name,
+        subscription,
         selectedSubjects: openSubjectIds,
-        subjectSubscriptions: Object.fromEntries(openSubjectIds.map((id) => [id, subjectSubscriptions[id] || { tier: 'free' }])),
       })
       onSaved(res.profile)
     } catch (e) {
@@ -305,7 +275,21 @@ function UserEditSheet({ user, email, password, onClose, onSaved }) {
         />
 
         <p className="text-[11px] font-bold mb-1.5" style={{ color: 'var(--ink-faint)' }}>Подписка</p>
-        <p className="text-[11.5px] mb-4" style={{ color: 'var(--ink-faint)' }}>Тариф назначается отдельно для каждого открытого предмета и может иметь срок окончания.</p>
+        <div className="flex gap-2 mb-4">
+          {['free', 'premium'].map((tier) => (
+            <button
+              key={tier}
+              onClick={() => setSubscription(tier)}
+              className="flex-1 py-2.5 rounded-xl font-bold text-[13px]"
+              style={{
+                background: subscription === tier ? 'var(--primary)' : 'var(--surface-muted)',
+                color: subscription === tier ? '#fff' : 'var(--ink-soft)',
+              }}
+            >
+              {SUBSCRIPTION_LABELS[tier]}
+            </button>
+          ))}
+        </div>
 
         <p className="text-[11px] font-bold mb-1.5" style={{ color: 'var(--ink-faint)' }}>Доступ к предметам</p>
         <p className="text-[11.5px] mb-2" style={{ color: 'var(--ink-faint)' }}>
@@ -315,41 +299,23 @@ function UserEditSheet({ user, email, password, onClose, onSaved }) {
         <div className="flex flex-col gap-1.5 mb-5">
           {subjects.map((s) => {
             const checked = openSubjectIds.includes(s.id)
-            const sub = subjectSubscriptions[s.id] || { tier: 'free' }
             return (
-              <div key={s.id} className="rounded-xl border-2 p-3" style={{ borderColor: checked ? s.color : 'var(--border)', background: checked ? `${s.color}12` : 'var(--bg)' }}>
-                <button
-                  onClick={() => toggleSubject(s.id)}
-                  className="w-full flex items-center justify-between text-left"
+              <button
+                key={s.id}
+                onClick={() => toggleSubject(s.id)}
+                className="flex items-center justify-between px-3.5 py-2.5 rounded-xl border-2"
+                style={{ borderColor: checked ? s.color : 'var(--border)', background: checked ? `${s.color}12` : 'var(--bg)' }}
+              >
+                <span className="flex items-center gap-2 font-semibold text-[13.5px]">
+                  <Icon name={s.icon} size={16} style={{ color: s.color }} /> {s.name}
+                </span>
+                <div
+                  className="w-5 h-5 rounded-md flex items-center justify-center"
+                  style={{ background: checked ? s.color : 'var(--surface-muted)' }}
                 >
-                  <span className="flex items-center gap-2 font-semibold text-[13.5px]">
-                    <Icon name={s.icon} size={16} style={{ color: s.color }} /> {s.name}
-                  </span>
-                  <div className="w-5 h-5 rounded-md flex items-center justify-center" style={{ background: checked ? s.color : 'var(--surface-muted)' }}>
-                    {checked && <Icon name="Check" size={13} style={{ color: '#fff' }} />}
-                  </div>
-                </button>
-                {checked && (
-                  <div className="mt-2.5 grid grid-cols-2 gap-2">
-                    <select
-                      value={sub.tier || 'free'}
-                      onChange={(e) => updateSubjectSubscription(s.id, { tier: e.target.value, ...(e.target.value === 'free' ? { expiresAt: undefined } : {}) })}
-                      className="px-2.5 py-2 rounded-lg border text-[12px] font-semibold"
-                      style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
-                    >
-                      {SUBSCRIPTION_TIERS.map((tier) => <option key={tier} value={tier}>{SUBSCRIPTION_LABELS[tier]}</option>)}
-                    </select>
-                    <input
-                      type="date"
-                      value={sub.expiresAt || ''}
-                      disabled={sub.tier !== 'fan'}
-                      onChange={(e) => updateSubjectSubscription(s.id, { expiresAt: e.target.value })}
-                      className="px-2.5 py-2 rounded-lg border text-[12px] font-semibold disabled:opacity-40"
-                      style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
-                    />
-                  </div>
-                )}
-              </div>
+                  {checked && <Icon name="Check" size={13} style={{ color: '#fff' }} />}
+                </div>
+              </button>
             )
           })}
         </div>
@@ -368,19 +334,6 @@ function UserEditSheet({ user, email, password, onClose, onSaved }) {
   )
 }
 
-function TextSearch({ value, onChange, placeholder }) {
-  return (
-    <div className="relative">
-      <Icon name="Search" size={14} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--ink-faint)' }} />
-      <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="w-full pl-9 pr-3 py-2.5 rounded-xl border text-[12.5px] outline-none" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }} />
-    </div>
-  )
-}
-
-function QuickInfo({ icon, label, text }) {
-  return <div className="rounded-xl p-2.5" style={{ background: 'var(--bg)' }}><div className="flex items-center gap-1.5 mb-0.5"><Icon name={icon} size={13} style={{ color: 'var(--primary)' }} /><span className="text-[10.5px] font-bold">{label}</span></div><p className="text-[10.5px]" style={{ color: 'var(--ink-faint)' }}>{text}</p></div>
-}
-
 function ContentTab({ email, password }) {
   const [subject, setSubject] = useState('physics')
   const [kind, setKind] = useState('course')
@@ -390,7 +343,6 @@ function ContentTab({ email, password }) {
   const [loading, setLoading] = useState(false)
   const [status, setStatus] = useState(null) // null | 'loaded' | 'saved' | 'error'
   const [message, setMessage] = useState('')
-  const [dirty, setDirty] = useState(false)
   const fileInputRef = useRef(null)
 
   const load = async (s, k) => {
@@ -401,7 +353,6 @@ function ContentTab({ email, password }) {
       setData(res.data)
       setRawText(JSON.stringify(res.data, null, 2))
       setStatus('loaded')
-      setDirty(false)
     } catch (e) {
       setMessage(e.message)
       setStatus('error')
@@ -422,7 +373,6 @@ function ContentTab({ email, password }) {
         const parsed = JSON.parse(rawText)
         setData(parsed)
         setRawMode(false)
-        setDirty(true)
         setStatus(null)
       } catch {
         setStatus('error')
@@ -444,7 +394,6 @@ function ContentTab({ email, password }) {
         setData(parsed)
         setRawText(JSON.stringify(parsed, null, 2))
         setStatus('loaded')
-        setDirty(false)
         setMessage('')
       } catch {
         setStatus('error')
@@ -470,7 +419,6 @@ function ContentTab({ email, password }) {
     try {
       await api.adminSaveContent(email, password, subject, kind, payload)
       setData(payload)
-      setDirty(false)
       setStatus('saved')
       setMessage('Сохранено — приложение ученика подхватит изменения при следующем открытии раздела')
     } catch (e) {
@@ -485,25 +433,21 @@ function ContentTab({ email, password }) {
 
   return (
     <div>
-      <div className="rounded-2xl p-3.5 mb-3" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}>
-        <div className="flex items-center gap-2 mb-1.5"><div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: 'rgba(79,93,255,.1)', color: 'var(--primary)' }}><Icon name="PenLine" size={17} /></div><div><p className="font-display text-[15px] font-bold">Редактор контента</p><p className="text-[11px]" style={{ color: 'var(--ink-faint)' }}>Выберите предмет и тип контента. Для уроков используйте полноценный пошаговый редактор.</p></div></div>
-        <div className="grid grid-cols-2 gap-2 mt-3"><QuickInfo icon="BookOpen" label="Уроки" text="Структура → тема → урок" /><QuickInfo icon="Layers" label="Остальное" text="Карточки, теория, тесты" /></div>
-      </div>
       <input ref={fileInputRef} type="file" accept="application/json" onChange={handleFileUpload} className="hidden" />
 
       <div className="rounded-2xl p-3.5 mb-4 flex items-start gap-2.5" style={{ background: 'var(--surface-muted)' }}>
         <Icon name="Info" size={16} className="mt-0.5 shrink-0" style={{ color: 'var(--ink-soft)' }} />
         <p className="text-[12px]" style={{ color: 'var(--ink-soft)' }}>
-          В уроках используется отдельный редактор: обзор → теория → задания → проверка. Порядок элементов можно менять,
-          задания дублировать, а перед сохранением быстро просмотреть урок целиком. JSON-режим оставлен для продвинутого
-          редактирования и резервного импорта/экспорта.
+          Разделы/темы/уроки разворачиваются по клику — у каждого есть кнопки «дублировать» и «удалить», внизу
+          списка — «Добавить». Можно также загрузить готовый файл JSON целиком или переключиться на его прямое
+          редактирование текстом.
         </p>
       </div>
 
       <div className="flex gap-2 mb-3">
         <select
           value={subject}
-          onChange={(e) => { setSubject(e.target.value); setData(null); setRawMode(false); setStatus(null); setDirty(false) }}
+          onChange={(e) => { setSubject(e.target.value); setData(null); setRawMode(false); setStatus(null) }}
           className="flex-1 px-3 py-2.5 rounded-xl border-2 font-semibold text-[13px]"
           style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
         >
@@ -511,7 +455,7 @@ function ContentTab({ email, password }) {
         </select>
         <select
           value={kind}
-          onChange={(e) => { setKind(e.target.value); setData(null); setRawMode(false); setStatus(null); setDirty(false) }}
+          onChange={(e) => { setKind(e.target.value); setData(null); setRawMode(false); setStatus(null) }}
           className="flex-1 px-3 py-2.5 rounded-xl border-2 font-semibold text-[13px]"
           style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
         >
@@ -541,7 +485,7 @@ function ContentTab({ email, password }) {
         <>
           <div className="flex items-center justify-between mb-2.5">
             <span className="text-[12px] font-bold" style={{ color: 'var(--ink-soft)' }}>
-              {CONTENT_KINDS.find((k) => k.id === kind)?.label} · {subjects.find((s) => s.id === subject)?.name} {dirty && <span style={{ color: 'var(--coral)' }}>· есть несохранённые изменения</span>}
+              {CONTENT_KINDS.find((k) => k.id === kind)?.label} · {subjects.find((s) => s.id === subject)?.name}
             </span>
             <button
               onClick={toggleRaw}
@@ -555,14 +499,14 @@ function ContentTab({ email, password }) {
           {rawMode ? (
             <textarea
               value={rawText}
-              onChange={(e) => { setRawText(e.target.value); setDirty(true); setStatus(null) }}
+              onChange={(e) => setRawText(e.target.value)}
               spellCheck={false}
               className="w-full rounded-2xl border-2 p-3 font-mono text-[11.5px] leading-snug outline-none mb-3"
               style={{ borderColor: 'var(--border)', background: 'var(--surface)', height: 420 }}
             />
           ) : (
             <div className="mb-3 max-h-[520px] overflow-y-auto pr-0.5">
-              {Editor && <Editor data={data} onChange={(next) => { setData(next); setDirty(true); setStatus(null) }} subject={subject} email={email} password={password} />}
+              {Editor && <Editor data={data} onChange={setData} subject={subject} email={email} password={password} />}
             </div>
           )}
 
