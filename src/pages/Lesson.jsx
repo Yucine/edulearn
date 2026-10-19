@@ -155,8 +155,10 @@ function LessonRunner({ lesson, subjectId }) {
   const [theoryIdx, setTheoryIdx] = useState(0)
   const [phase, setPhase] = useState(lesson?.theory?.length ? 'theory' : 'tasks')
 
-  // Два прохода: сначала все задания по порядку, затем только задания
-  // с ошибками — в том порядке, в котором они встретились в первом проходе.
+  // Два чётко разделённых прохода:
+  // 1) все задания по исходному порядку;
+  // 2) только задания с ошибками — также по исходному порядку.
+  // Ошибка в первом проходе НЕ возвращает задание в текущую очередь.
   const [queue, setQueue] = useState(() => lesson?.tasks.map((t) => t.id) ?? [])
   const [taskPass, setTaskPass] = useState('first') // 'first' | 'review'
   const [mistakeIds, setMistakeIds] = useState([])
@@ -203,8 +205,11 @@ function LessonRunner({ lesson, subjectId }) {
   }
 
   const totalSteps = (lesson?.theory?.length ?? 0) + (lesson?.tasks?.length ?? 0)
+  const taskProgress = taskPass === 'first'
+    ? lessonTasks.length - queue.length
+    : lessonTasks.length + mistakeIds.length - queue.length
   const currentStepNum =
-    phase === 'theory' ? theoryIdx + 1 : (lesson?.theory?.length ?? 0) + solvedIds.length + 1
+    phase === 'theory' ? theoryIdx + 1 : (lesson?.theory?.length ?? 0) + taskProgress + 1
 
   const activeTaskId = revealTask ? revealTask.id : queue[0]
   const isQueueEmpty = queue.length === 0 && !revealTask
@@ -212,15 +217,11 @@ function LessonRunner({ lesson, subjectId }) {
   useEffect(() => {
     if (!lesson || phase !== 'tasks' || !isQueueEmpty || lastLessonResult) return
 
-    // После первого прохода запускаем повторение всех заданий, где была
-    // хотя бы одна ошибка. Список уникальный и сохраняет исходный порядок.
+    // Когда закончились все исходные задания, запускаем отдельный второй
+    // проход по ошибочным заданиям. mistakeIds пополняется по мере первого
+    // прохода, поэтому порядок в нём совпадает с порядком заданий в уроке.
     if (taskPass === 'first' && mistakeIds.length > 0) {
       setTaskPass('review')
-      setAttemptsMap((current) => {
-        const next = { ...current }
-        mistakeIds.forEach((id) => { delete next[id] })
-        return next
-      })
       setQueue(mistakeIds)
       return
     }
@@ -263,35 +264,31 @@ function LessonRunner({ lesson, subjectId }) {
   // сам решает, когда идти дальше, нажимая кнопку "Далее"
   const handleAnswer = (correct) => {
     if (pendingCorrect !== null) return
-    const taskId = activeTaskId
     setPendingCorrect(correct)
     if (correct) {
-      if (taskPass === 'first' && attempts === 0) setCorrectFirstTry((c) => c + 1)
+      if (attempts === 0) setCorrectFirstTry((c) => c + 1)
       setCorrectStreak((s) => s + 1)
     } else {
       setCorrectStreak(0)
       setMistakesTotal((m) => m + 1)
-      // Запоминаем задание один раз при первой же ошибке первого прохода.
-      // Ошибки во время повторения не создают третий проход.
-      if (taskPass === 'first' && activeTask?.type !== 'match') {
-        setMistakeIds((ids) => ids.includes(taskId) ? ids : [...ids, taskId])
-      }
       setWrongPhrase(ENCOURAGE_PHRASES[Math.floor(Math.random() * ENCOURAGE_PHRASES.length)])
     }
   }
 
-  // Клик по "Далее" после того, как ответ уже показан — вот тут очередь
-  // действительно двигается вперёд
+  // Кнопка «Далее» подтверждает результат попытки.
+  // В первом проходе любая ошибка сохраняет задание для повторения и сразу
+  // переводит ученика к следующему исходному заданию. Во втором проходе
+  // подсказки работают по уровням: ошибка №2 показывает подсказку 2, ошибка
+  // №3 раскрывает ответ и завершает это задание.
   const handleContinue = () => {
     const taskId = activeTaskId
     const correct = pendingCorrect
     setPendingCorrect(null)
 
-    // Соотнесение не дублируем по кругу: ученик физически не может "сдать"
-    // это задание, пока не соединит все пары правильно — ошибки по ходу
-    // уже учтены в статистике урока, а само задание просто завершено
+    // Соотнесение считается завершённым только после правильного соединения
+    // всех пар; промежуточные ошибки не добавляют его в список повторения.
     if (correct || activeTask?.type === 'match') {
-      setSolvedIds((s) => [...s, taskId])
+      setSolvedIds((s) => s.includes(taskId) ? s : [...s, taskId])
       setQueue((q) => q.slice(1))
       return
     }
@@ -299,14 +296,21 @@ function LessonRunner({ lesson, subjectId }) {
     const nextAttempts = attempts + 1
     setAttemptsMap((a) => ({ ...a, [taskId]: nextAttempts }))
 
-    if (nextAttempts >= 3) {
-      // Третья ошибка — после двух уровней подсказок показываем ответ
+    if (taskPass === 'first') {
+      // Запоминаем ошибочное задание один раз. Оно будет показано только
+      // после того, как пользователь закончит весь первый проход.
+      setMistakeIds((ids) => ids.includes(taskId) ? ids : [...ids, taskId])
       setQueue((q) => q.slice(1))
-      setRevealTask(lesson?.tasks.find((t) => t.id === taskId))
+      return
     }
-    // После первой ошибки задание остаётся на экране с подсказкой уровня 1.
-    // После второй — с подсказкой уровня 2. После третьей показываем ответ,
-    // а задание остаётся в списке повторения, если ошибка была в первом проходе.
+
+    if (nextAttempts >= 3) {
+      // На повторном проходе третья ошибка раскрывает ответ и ведёт дальше.
+      setQueue((q) => q.slice(1))
+      setRevealTask(lessonTasks.find((t) => t.id === taskId))
+    }
+    // На повторном проходе после первой ошибки задания показывается подсказка 1,
+    // после второй — подсказка 2. Задание остаётся текущим до ответа/раскрытия.
   }
 
   const handleRevealContinue = () => {
