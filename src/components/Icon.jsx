@@ -3,7 +3,7 @@ import {
   Zap, RotateCcw, Lightbulb, Footprints, Sparkles, TrendingUp, TrendingDown,
   Star, Lock, Check, X, ChevronRight, ChevronLeft, ChevronUp, ChevronDown, Home, LayoutGrid, User,
   Award, Crown, ShoppingBag, ArrowRight, Timer, Target, Rocket, Minus, FileCheck, Info, Globe, Mail, Phone, Plus,
-  Copy, Trash2,
+  Copy, Trash2, Heart, HeartHandshake, ExternalLink, PlusCircle, CircleAlert, Users, PenLine, Type, Scale, Ruler, Clock, Car, Gauge, Apple, Cog, CircleDot, Battery, Cat, Bird, Bot, Wand2, Smile, Medal, Eye, Layers, Search, Sun, Moon, Maximize, Minimize,
 } from 'lucide-react'
 
 const ICONS = {
@@ -11,7 +11,7 @@ const ICONS = {
   Zap, RotateCcw, Lightbulb, Footprints, Sparkles, TrendingUp, TrendingDown,
   Star, Lock, Check, X, ChevronRight, ChevronLeft, ChevronUp, ChevronDown, Home, LayoutGrid, User,
   Award, Crown, ShoppingBag, ArrowRight, Timer, Target, Rocket, Minus, FileCheck, Info, Globe, Mail, Phone, Plus,
-  Copy, Trash2,
+  Copy, Trash2, Heart, HeartHandshake, ExternalLink, PlusCircle, CircleAlert, Users, PenLine, Type, Scale, Ruler, Clock, Car, Gauge, Apple, Cog, CircleDot, Battery, Cat, Bird, Bot, Wand2, Smile, Medal, Eye, Layers, Search, Sun, Moon, Maximize, Minimize,
 }
 
 export default function Icon({ name, size = 20, className = '', strokeWidth = 2.2, style }) {

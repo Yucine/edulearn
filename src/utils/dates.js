@@ -27,7 +27,7 @@ export function mondayOfWeek(date = new Date()) {
 // урока (при среднем уроке 3-5 минут). Меньше/больше времени —
 // пропорционально меньше/больше уроков
 export function calcWeeklyPlan(minutesPerDay) {
-  const lessonsPerDay = Math.max(1, Math.min(6, Math.round(minutesPerDay / 5)))
+  const lessonsPerDay = Math.max(5, Math.min(20, Math.round(minutesPerDay / 5)))
   return {
     minutesPerDay,
     lessonsPerDay,
@@ -40,7 +40,7 @@ export function calcWeeklyPlan(minutesPerDay) {
 // При типичном разрыве (например, с 5 до 8) рекомендация — 3 урока в день
 export function calcGradeGoalPlan(currentGrade, desiredGrade) {
   const gap = Math.max(0, desiredGrade - currentGrade)
-  const lessonsPerDay = Math.max(1, Math.min(6, Math.round(2 + gap / 3)))
+  const lessonsPerDay = Math.max(5, Math.min(20, Math.round(5 + gap * 0.75)))
   return { gap, lessonsPerDay, lessonsPerWeek: lessonsPerDay * 7 }
 }
 
@@ -49,6 +49,6 @@ export function calcGradeGoalPlan(currentGrade, desiredGrade) {
 // разрыве (например, с 40 до 70 баллов) рекомендация — 3 урока в день
 export function calcExamGoalPlan(startingScore, expectedScore) {
   const gap = Math.max(0, expectedScore - startingScore)
-  const lessonsPerDay = Math.max(1, Math.min(6, Math.round(1 + gap / 15)))
+  const lessonsPerDay = Math.max(5, Math.min(20, Math.round(5 + gap / 5)))
   return { gap, lessonsPerDay, lessonsPerWeek: lessonsPerDay * 7 }
 }

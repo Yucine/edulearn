@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAppStore } from '../store/useAppStore'
-import { getTests } from '../data/tests'
+import { getTests, TESTS_BY_SUBJECT } from '../data/tests'
 import { primeContent } from '../utils/courseCache'
 import { syncTelegramBackButton } from '../utils/telegram'
 import Icon from '../components/Icon'
+import Mascot from '../components/Mascot'
 import ConfirmExitModal from '../components/ConfirmExitModal'
 import PreviewSheet from '../components/PreviewSheet'
 import ChoiceTask from '../components/tasks/ChoiceTask'
@@ -21,13 +22,14 @@ export default function Tests() {
   const [activeTest, setActiveTest] = useState(null)
   const [previewTest, setPreviewTest] = useState(null) // тест, для которого сейчас показано превью перед стартом
   const [, forceRerender] = useState(0)
+  const [showTestsIntro, setShowTestsIntro] = useState(() => { try { return localStorage.getItem('eduquest-tests-intro-seen') !== '1' } catch { return true } })
 
   // Если сюда пришли из уведомления "раздел закрыт — пройди тест" (см.
   // SectionCompleteModal), сразу открываем превью нужного теста
   useEffect(() => {
     const wantedId = location.state?.openTestId
     if (!wantedId) return
-    const test = getTests(user.subject).tests.find((t) => t.id === wantedId)
+    const test = ['physics', 'math', 'russian', 'english'].map((subject) => getTests(subject)).flatMap((data) => data.tests).find((t) => t.id === wantedId)
     if (test) setPreviewTest(test)
     // Сбрасываем state в истории, чтобы повторный заход на /tests (например,
     // кнопкой "назад") не переоткрывал превью снова
@@ -38,12 +40,16 @@ export default function Tests() {
   // Если менеджер отредактировал тесты через панель /admin, актуальная
   // версия подгружается из базы — как только пришла, перерисовываем список
   useEffect(() => {
-    primeContent(user.subject, 'tests').then((updated) => {
+    Promise.all(['physics', 'math', 'russian', 'english'].map((subject) => primeContent(subject, 'tests'))).then((results) => {
+      const updated = results.some(Boolean)
       if (updated) forceRerender((n) => n + 1)
     })
-  }, [user.subject])
+  }, [])
 
-  const subjectData = getTests(user.subject)
+  // Список тестов всегда относится к выбранному предмету. Доступ к разделу
+  // тестов глобально открывается после полного завершения любой темы любого предмета.
+  const activeSubject = user.subject || user.primarySubject || 'physics'
+  const allTests = getTests(activeSubject).tests
 
   if (activeTest) {
     return <TestRunner test={activeTest} onExit={() => setActiveTest(null)} />
@@ -59,9 +65,9 @@ export default function Tests() {
       </div>
 
       <div className="px-4 flex flex-col gap-2.5">
-        {subjectData.tests.map((test) => {
+        {allTests.map((test) => {
           const best = user.bestTestScoreByTest[test.id]
-          const locked = test.premiumOnly && user.subscription !== 'premium'
+          const locked = false // все тесты доступны обоим тарифам
           return (
             <button
               key={test.id}
@@ -80,7 +86,6 @@ export default function Tests() {
               <div className="flex items-center gap-3 text-[11.5px]" style={{ color: 'var(--ink-faint)' }}>
                 <span className="flex items-center gap-1"><Icon name="Timer" size={13} /> {test.timeLimitMin} мин</span>
                 <span className="flex items-center gap-1"><Icon name="Target" size={13} /> {test.tasks.length} заданий</span>
-                {locked && <span className="font-bold" style={{ color: 'var(--amber)' }}>Только на Премиум</span>}
                 {!locked && best && (
                   <span className="flex items-center gap-1 font-bold" style={{ color: 'var(--mint)' }}>
                     <Icon name="Trophy" size={13} /> лучший результат {best.correct}/{best.total}
@@ -91,6 +96,13 @@ export default function Tests() {
           )
         })}
       </div>
+
+      {showTestsIntro && (
+        <div className="mx-4 mt-4 rounded-2xl p-4 flex items-start gap-3" style={{ background: 'var(--surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-card)' }}>
+          <Mascot pose="happy" size={68} />
+          <div className="flex-1"><p className="font-bold mb-1">Зачем нужны тесты?</p><p className="text-[13px] leading-relaxed" style={{ color: 'var(--ink-soft)' }}>Это пробные экзамены: они помогают проверить знания, привыкнуть к формату ЦТ и понять, какие темы стоит повторить. Результат покажет сильные стороны и пробелы.</p><button className="mt-2 text-sm font-bold" style={{ color: 'var(--primary)' }} onClick={() => { setShowTestsIntro(false); try { localStorage.setItem('eduquest-tests-intro-seen', '1') } catch {} }}>Понятно</button></div>
+        </div>
+      )}
 
       {previewTest && (
         <PreviewSheet

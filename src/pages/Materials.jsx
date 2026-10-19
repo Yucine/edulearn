@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { useAppStore } from '../store/useAppStore'
 import CardsSection from './CardsSection'
 import TheorySection from './TheorySection'
+import Mascot from '../components/Mascot'
+import RichText from '../components/RichText'
 
 const MODES = [
   { id: 'cards', label: 'Карточки' },
@@ -30,10 +32,17 @@ export default function Materials() {
     <div className="pt-4 pb-4">
       {!isDeep && (
         <div className="px-4">
-          <h1 className="font-display text-[22px] font-bold mb-1">Знания</h1>
-          <p className="text-[13px] mb-4" style={{ color: 'var(--ink-soft)' }}>
-            Карточки для тренировки формул и конспекты с разборами задач
-          </p>
+          <div className="flex items-end gap-2 mb-2">
+            <div className="w-12 h-12 flex items-center justify-center shrink-0">
+              <Mascot pose="idea" size={56} />
+            </div>
+            <div>
+              <h1 className="font-display text-[22px] font-bold mb-1">Знания</h1>
+              <p className="text-[13px]" style={{ color: 'var(--ink-soft)' }}>
+                Карточки для тренировки формул и конспекты с разборами задач
+              </p>
+            </div>
+          </div>
         </div>
       )}
 

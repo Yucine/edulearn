@@ -1,6 +1,9 @@
 import { useEffect } from 'react'
 import { motion } from 'framer-motion'
 import Icon from './Icon'
+import Mascot from './Mascot'
+
+const ACHIEVEMENT_POSES = ['excited', 'happy', 'idea', 'confident', 'chasing']
 
 export default function AchievementOverlay({ achievement, onDone }) {
   // Автоматически закрывается через 10 секунд, даже если не нажать кнопку
@@ -12,11 +15,13 @@ export default function AchievementOverlay({ achievement, onDone }) {
   }, [achievement])
 
   if (!achievement) return null
+  const poseIndex = [...String(achievement.id || achievement.name || 'achievement')].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % ACHIEVEMENT_POSES.length
+  const mascotPose = ACHIEVEMENT_POSES[poseIndex]
 
   return (
     <motion.div
       className="fixed inset-0 z-[70] flex flex-col items-center justify-center px-6"
-      style={{ background: 'linear-gradient(180deg, #8B5CF6, #4F5DFF)' }}
+      style={{ background: 'linear-gradient(180deg, #6A4A8A, #4A2B70)' }}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -37,13 +42,12 @@ export default function AchievementOverlay({ achievement, onDone }) {
       ))}
 
       <motion.div
-        initial={{ scale: 0.3, rotate: -20 }}
-        animate={{ scale: [0.3, 1.2, 1], rotate: 0 }}
+        initial={{ scale: 0.3, rotate: -10 }}
+        animate={{ scale: [0.3, 1.12, 1], rotate: 0 }}
         transition={{ duration: 0.6, ease: 'easeOut' }}
-        className="w-24 h-24 rounded-full flex items-center justify-center"
-        style={{ background: 'rgba(255,255,255,0.2)', border: '3px solid rgba(255,255,255,0.5)' }}
+        className="w-36 h-36 flex items-center justify-center"
       >
-        <Icon name={achievement.icon} size={48} style={{ color: '#fff' }} />
+        <Mascot pose={mascotPose} size={140} />
       </motion.div>
 
       <motion.p

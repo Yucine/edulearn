@@ -5,33 +5,34 @@
    Дизайн-токены приложения EduQuest
    ============================================================ */
 :root {
-  --bg: #F5F6FC;
+  --bg: #F5F6FF;
   --surface: #FFFFFF;
-  --surface-muted: #EEF0FB;
+  --surface-muted: #F0F1FF;
 
-  --primary: #4F5DFF;      /* индиго-синий — основной бренд-цвет */
-  --primary-dark: #3A46E0;
-  --secondary: #8B5CF6;    /* фиолетовый — игровой акцент */
-  --secondary-dark: #7440E0;
+  /* Исходная дружелюбная сине-фиолетовая палитра уроков */
+  --primary: #4F5DFF;
+  --primary-dark: #3947E8;
+  --secondary: #8057F5;
+  --secondary-dark: #6943D8;
 
   --mint: #1FBE72;         /* верные ответы / успех */
   --coral: #FF5A6E;        /* ошибки */
   --amber: #FFB020;        /* стрик / огонь */
   --cyan: #17B8C4;         /* кристаллы */
 
-  --ink: #1B1B33;
-  --ink-soft: #6C6E8A;
-  --ink-faint: #A6A8C4;
+  --ink: #24243D;
+  --ink-soft: #777B9B;
+  --ink-faint: #A7AAC5;
 
-  --border: #E4E6F5;
+  --border: #E2E5F7;
 
   --radius-sm: 12px;
   --radius-md: 18px;
   --radius-lg: 26px;
   --radius-pill: 999px;
 
-  --shadow-card: 0 2px 10px rgba(31, 34, 90, 0.06), 0 1px 2px rgba(31,34,90,0.04);
-  --shadow-pop: 0 12px 28px rgba(79, 93, 255, 0.18);
+  --shadow-card: 0 2px 10px rgba(92, 67, 124, 0.055), 0 1px 2px rgba(92,67,124,0.035);
+  --shadow-pop: 0 10px 24px rgba(92, 67, 124, 0.12);
 
   --font-display: 'Baloo 2', 'Inter', system-ui, sans-serif;
   --font-body: 'Inter', system-ui, sans-serif;
@@ -102,5 +103,125 @@ button {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+
+/* Тёмная тема — те же компоненты используют токены, поэтому тема переключается целиком. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #171A2B;
+  --surface: #22263B;
+  --surface-muted: #2D324B;
+  --primary: #A8B0FF;
+  --primary-dark: #8D98FF;
+  --secondary: #B39AFF;
+  --secondary-dark: #C7B8FF;
+  --ink: #F5F6FF;
+  --ink-soft: #C0C5E0;
+  --ink-faint: #8F96B8;
+  --border: #3A405C;
+  --shadow-card: 0 2px 12px rgba(8,4,14,.16);
+  --shadow-pop: 0 10px 24px rgba(8,4,14,.25);
+}
+
+/* На компьютере интерфейс ощущается как приложение: случайное выделение
+   текста отключено, при этом поля ввода остаются редактируемыми. */
+@media (hover: hover) and (pointer: fine) and (min-width: 900px) {
+  body, #root, #root *:not(input):not(textarea):not([contenteditable="true"]) {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  input, textarea, [contenteditable="true"] {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+}
+
+/* Responsive layout: the desktop class describes input capability, while the
+   actual viewport width decides between desktop and compact/mobile layout.
+   Matching breakpoints avoid the 760–767px gap where neither layout fit well. */
+@media (hover: hover) and (pointer: fine) {
+  html.eduquest-desktop #root,
+  html.eduquest-desktop body { width: 100%; min-width: 0; }
+  html.eduquest-desktop .hidden.md\:flex { display: flex !important; }
+  html.eduquest-desktop .md\:hidden { display: none !important; }
+}
+
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  html.eduquest-desktop .max-w-\[430px\] { max-width: none !important; }
+  html.eduquest-desktop .md\:max-w-none { max-width: none !important; }
+  html.eduquest-desktop .md\:flex-1 { flex: 1 1 0% !important; }
+  html.eduquest-desktop .md\:min-w-0 { min-width: 0 !important; }
+  html.eduquest-desktop .md\:pt-2 { padding-top: .5rem !important; }
+  html.eduquest-desktop .md\:pb-8 { padding-bottom: 2rem !important; }
+}
+
+/* When a desktop user narrows the window, smoothly fall back to the same
+   compact composition as a phone without leaving side gutters or overflow. */
+@media (max-width: 767px) {
+  html.eduquest-desktop #root,
+  html.eduquest-desktop body { width: 100%; min-width: 0; }
+  html.eduquest-desktop .max-w-\[430px\] { max-width: none !important; }
+  html.eduquest-desktop .hidden.md\:flex { display: none !important; }
+  html.eduquest-desktop .md\:hidden { display: flex !important; }
+  html.eduquest-desktop .md\:flex-1 { flex: initial !important; }
+  html.eduquest-desktop .md\:min-w-0 { min-width: initial !important; }
+}
+
+/* Avoid abrupt width jumps on the shell and cards during window resizing. */
+#root, #root main, #root [data-responsive-shell] {
+  transition: padding 160ms ease, gap 160ms ease, max-width 160ms ease;
+}
+
+/* Desktop header: keep greeting/avatar on the first row and align resource
+   counters with the subject pills on the second row. */
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .top-stats-bar { position: relative; min-height: 68px; }
+  .top-stats-values {
+    position: absolute;
+    top: 61px;
+    right: 16px;
+    z-index: 2;
+  }
+  .dashboard-sticky-header .top-stats-values { gap: 8px; }
+  .dashboard-sticky-header .top-stats-values button { padding: 6px 10px; }
+  .dashboard-sticky-header .top-stats-values + * { min-width: 0; }
+  .dashboard-sticky-header .top-stats-bar + div { padding-right: 250px; }
+}
+
+/* The daily goal remains colorful in light mode, but its gradient is calmer
+   in dark mode so it doesn't glow against the dark canvas. */
+:root[data-theme="dark"] .daily-goal-card > div {
+  background: linear-gradient(135deg, #4A4F91 0%, #62518F 100%) !important;
+}
+:root[data-theme="dark"] .daily-goal-card > div > div:first-child p:first-child { color: rgba(255,255,255,.78) !important; }
+:root[data-theme="dark"] .daily-goal-card > div > div:first-child p:last-child { color: rgba(255,255,255,.68) !important; }
+
+.match-task { margin-inline: auto; }
+.match-task .grid > div > button { text-align: center; }
+
+
+/* Splash screen follows the selected theme, including before the app mounts. */
+.boot-splash {
+  background: var(--bg) !important;
+  color: var(--ink);
+  transition: background-color 180ms ease, color 180ms ease;
+}
+:root[data-theme="dark"] .boot-splash {
+  background: #171A2B !important;
+  color: #F5F6FF;
+}
+
+/* Matching activity stays centered in wide desktop layouts instead of stretching
+   the two columns across the entire viewport. */
+@media (min-width: 900px) {
+  .match-task {
+    width: min(100%, 960px);
+    margin-inline: auto;
+  }
+  .match-task > .grid {
+    width: min(100%, 820px);
+    margin-inline: auto;
   }
 }

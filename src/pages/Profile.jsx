@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAppStore } from '../store/useAppStore'
 import shopData from '../data/shop.json'
@@ -7,10 +7,14 @@ import leaderboardData from '../data/leaderboard.json'
 import { getAllAchievements } from '../utils/allAchievements'
 import { getTabLockInfo } from '../utils/featureUnlocks'
 import Icon from '../components/Icon'
+import Mascot from '../components/Mascot'
 import AvatarBadge from '../components/AvatarBadge'
 import AllAchievementsModal from '../components/AllAchievementsModal'
 import StatInfoModal from '../components/StatInfoModal'
 import { todayKey } from '../utils/dates'
+import { SUBSCRIPTION_LABELS } from '../utils/subscription'
+import { useSubscriptionTier } from '../utils/useSubscriptionTier'
+import subjects from '../data/subjects.json'
 
 const TABS = [
   { id: 'overview', label: 'Обзор' },
@@ -18,35 +22,6 @@ const TABS = [
   { id: 'subscription', label: 'Подписка' },
 ]
 
-const TIERS = [
-  {
-    id: 'free',
-    name: 'Бесплатная',
-    price: '0 ₽',
-    features: [
-      'Энергия: 5, тратится по 1 за урок, восстанавливается со временем',
-      'Реклама каждые 3 урока',
-      'Только уроки лёгкой сложности («новая тема»)',
-      'Часть тестов ЦТ недоступна',
-      'Видео к теории недоступны',
-    ],
-    accent: 'var(--ink-soft)',
-  },
-  {
-    id: 'premium',
-    name: 'Премиум',
-    price: '$7 / мес',
-    features: [
-      'Безграничная энергия — занимайся сколько угодно',
-      'Без рекламы',
-      'Полный курс по всем предметам',
-      'Все тесты ЦТ',
-      'Все видео к теории',
-    ],
-    accent: 'var(--primary)',
-    highlighted: true,
-  },
-]
 
 export default function Profile() {
   const user = useAppStore((s) => s.user)
@@ -55,6 +30,7 @@ export default function Profile() {
   const [activeInfo, setActiveInfo] = useState(null)
   const extendedToday = user.lastActiveDate === todayKey()
   const markTourVisited = useAppStore((s) => s.markTourVisited)
+  const activeSubjectTier = useSubscriptionTier(user, user.subject)
 
   const openInfo = (e, base) => setActiveInfo({ ...base, anchorRect: e.currentTarget.getBoundingClientRect() })
 
@@ -74,7 +50,7 @@ export default function Profile() {
             <p className="font-display font-bold text-[18px] text-white truncate">{user.name || 'Ученик'}</p>
             <p className="text-white/75 text-[12.5px]">Место в лиге: #{rank}</p>
             <span className="inline-block mt-1 text-[11px] font-bold px-2 py-0.5 rounded-full" style={{ background: 'rgba(255,255,255,0.2)', color: '#fff' }}>
-              {user.subscription === 'free' ? 'Бесплатный тариф' : 'Премиум тариф'}
+              {SUBSCRIPTION_LABELS[activeSubjectTier]} · {user.subject || 'предмет не выбран'}
             </span>
           </div>
         </div>
@@ -157,14 +133,14 @@ export default function Profile() {
       )}
 
       {/* Tabs */}
-      <div className="px-4 flex gap-2 mb-4">
+      <div className="px-4 flex gap-2 mb-4 items-center">
         {TABS.map((t) => {
           const showSubNudge =
             t.id === 'subscription' &&
             tab !== 'subscription' &&
             !getTabLockInfo('leaderboard', user).locked &&
             !getTabLockInfo('tests', user).locked &&
-            user.subscription === 'free'
+            activeSubjectTier === 'free'
           return (
             <button
               key={t.id}
@@ -186,17 +162,13 @@ export default function Profile() {
             </button>
           )
         })}
+        <ThemeToggle />
       </div>
 
       {tab === 'overview' && <OverviewTab user={user} />}
       {tab === 'shop' && <ShopTab user={user} />}
       {tab === 'subscription' && <SubscriptionTab user={user} />}
 
-      <div className="px-4 mt-6 text-center">
-        <Link to="/admin" className="text-[11.5px]" style={{ color: 'var(--ink-faint)', opacity: 0.6 }}>
-          Вход для менеджера
-        </Link>
-      </div>
     </div>
   )
 }
@@ -226,22 +198,6 @@ function OverviewTab({ user }) {
 
   return (
     <div className="px-4 flex flex-col gap-5">
-      {user.telegramId ? (
-        <div className="rounded-2xl p-3.5 flex items-center gap-2.5" style={{ background: 'rgba(31,190,114,0.08)' }}>
-          <Icon name="Check" size={16} style={{ color: 'var(--mint)' }} />
-          <p className="text-[12px] font-semibold" style={{ color: 'var(--ink)' }}>
-            Аккаунт привязан к Telegram{user.telegramUsername ? ` (@${user.telegramUsername})` : ''} — прогресс сохраняется автоматически
-          </p>
-        </div>
-      ) : (
-        <div className="rounded-2xl p-3.5 flex items-center gap-2.5" style={{ background: 'var(--surface-muted)' }}>
-          <Icon name="Info" size={16} style={{ color: 'var(--ink-soft)' }} />
-          <p className="text-[12px]" style={{ color: 'var(--ink-soft)' }}>
-            Открой приложение через Telegram-бота, чтобы прогресс сохранялся в общей базе
-          </p>
-        </div>
-      )}
-
       <div>
         <div className="flex items-center justify-between mb-2.5">
           <p className="font-bold text-[14.5px]">Последние достижения</p>
@@ -310,7 +266,7 @@ function ShopTab({ user }) {
       return
     }
     const res = buyAvatar(a.id)
-    setToast(res.ok ? `Куплено за ${a.price} кристаллов: ${a.emoji}` : 'Недостаточно кристаллов')
+    setToast(res.ok ? `Куплено за ${a.price} кристаллов` : 'Недостаточно кристаллов')
     setTimeout(() => setToast(null), 1800)
   }
 
@@ -335,7 +291,7 @@ function ShopTab({ user }) {
                   opacity: disabled ? 0.35 : 1,
                 }}
               >
-                <span className="text-[22px]">{a.emoji}</span>
+                <Icon name={a.icon || 'User'} size={22} style={{ color: 'var(--primary)' }} />
                 {!owned && (
                   <span className="text-[9.5px] font-bold flex items-center gap-0.5" style={{ color: 'var(--cyan)' }}>
                     <Icon name="Gem" size={9} /> {a.price}
@@ -395,58 +351,72 @@ function ShopTab({ user }) {
 }
 
 function SubscriptionTab({ user }) {
-  const setSubscription = useAppStore((s) => s.setSubscription)
+  const activeTier = useSubscriptionTier(user, user.subject)
+  const entry = user.subjectSubscriptions?.[user.subject]
+  const donationUrl = import.meta.env.VITE_DONATION_URL || 'https://www.patreon.com/'
+  const subjectName = subjects.find((s) => s.id === user.subject)?.name || user.subject || 'текущий предмет'
 
   return (
-    <div className="px-4 flex flex-col gap-3">
-      <div className="rounded-2xl p-3.5 flex items-center gap-2.5" style={{ background: 'var(--surface-muted)' }}>
-        <Icon name="Info" size={17} style={{ color: 'var(--ink-soft)' }} />
-        <p className="text-[12px]" style={{ color: 'var(--ink-soft)' }}>
-          Это демо — тарифы можно свободно переключать, чтобы посмотреть разницу.
+    <div className="px-4 pb-6">
+      <div
+        className="rounded-[28px] p-6 text-center overflow-hidden relative"
+        style={{
+          background: 'linear-gradient(145deg, var(--surface-muted) 0%, var(--surface) 75%)',
+          boxShadow: 'var(--shadow-card)',
+        }}
+      >
+        <div className="w-24 h-24 mx-auto mb-4 flex items-center justify-center">
+          <Mascot pose="happy" size={96} alt="Квант приглашает поддержать проект" />
+        </div>
+        <p className="font-display text-[22px] font-bold mb-2">Гамма работает бесплатно</p>
+        <p className="text-[13.5px] leading-relaxed max-w-[320px] mx-auto mb-5" style={{ color: 'var(--ink-soft)' }}>
+          Все основные возможности приложения доступны бесплатно. Если Гамма помогает тебе учиться,
+          мы будем очень рады поддержке проекта — она помогает нам создавать новые уроки, задания и материалы.
+        </p>
+
+        <a
+          href={donationUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="w-full max-w-[320px] mx-auto py-3.5 rounded-2xl font-bold text-[14px] text-white flex items-center justify-center gap-2"
+          style={{ background: 'var(--primary)', boxShadow: 'var(--shadow-pop)' }}
+        >
+          <Icon name="Heart" size={17} />
+          Поддержать на Patreon
+          <Icon name="ExternalLink" size={15} />
+        </a>
+
+        <p className="text-[11px] mt-3" style={{ color: 'var(--ink-faint)' }}>
+          Сейчас выбран предмет: {subjectName}
         </p>
       </div>
 
-      {TIERS.map((tier) => {
-        const active = user.subscription === tier.id
-        return (
-          <div
-            key={tier.id}
-            className="rounded-2xl p-4 relative overflow-hidden"
-            style={{
-              background: 'var(--surface)',
-              border: tier.highlighted ? `2px solid ${tier.accent}` : '2px solid var(--border)',
-              boxShadow: tier.highlighted ? 'var(--shadow-pop)' : 'var(--shadow-card)',
-            }}
-          >
-            {tier.highlighted && (
-              <span className="absolute top-3 right-3 text-[10px] font-bold px-2 py-0.5 rounded-full text-white" style={{ background: tier.accent }}>
-                Популярный
-              </span>
-            )}
-            <p className="font-display font-bold text-[17px]" style={{ color: tier.accent }}>{tier.name}</p>
-            <p className="font-mono-num font-bold text-[22px] mb-3">{tier.price}</p>
-            <ul className="flex flex-col gap-1.5 mb-4">
-              {tier.features.map((f) => (
-                <li key={f} className="flex items-start gap-2 text-[12.5px]" style={{ color: 'var(--ink-soft)' }}>
-                  <Icon name="Check" size={14} style={{ color: 'var(--mint)' }} className="mt-0.5 shrink-0" />
-                  {f}
-                </li>
-              ))}
-            </ul>
-            <button
-              onClick={() => setSubscription(tier.id)}
-              disabled={active}
-              className="w-full py-2.5 rounded-xl font-bold text-[13.5px]"
-              style={{
-                background: active ? 'var(--surface-muted)' : tier.accent,
-                color: active ? 'var(--ink-soft)' : '#fff',
-              }}
-            >
-              {active ? 'Текущий тариф' : 'Выбрать'}
-            </button>
-          </div>
-        )
-      })}
+      <div className="rounded-2xl p-4 mt-3" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}>
+        <div className="flex items-center gap-2 mb-1.5">
+          <Icon name="Sparkles" size={17} style={{ color: 'var(--primary)' }} />
+          <p className="font-bold text-[14px]">Режим «Фанат»</p>
+        </div>
+        <p className="text-[12.5px] leading-relaxed" style={{ color: 'var(--ink-soft)' }}>
+          Для поддержавших проект доступны бесконечная энергия и теория с конспектами по предмету.
+          {activeTier === 'fan' && entry?.expiresAt ? ` Доступ действует до ${entry.expiresAt.split('-').reverse().join('.')}.` : ''}
+        </p>
+      </div>
     </div>
+  )
+}
+
+function ThemeToggle() {
+  const [dark, setDark] = useState(() => typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark')
+  const toggle = () => {
+    const next = !dark
+    setDark(next)
+    if (next) document.documentElement.dataset.theme = 'dark'
+    else delete document.documentElement.dataset.theme
+    try { localStorage.setItem('eduquest-theme', next ? 'dark' : 'light') } catch {}
+  }
+  return (
+    <button onClick={toggle} aria-label={dark ? 'Включить светлую тему' : 'Включить тёмную тему'} title={dark ? 'Светлая тема' : 'Тёмная тема'} className="shrink-0 w-11 h-11 rounded-xl flex items-center justify-center" style={{ background: 'var(--surface-muted)', color: 'var(--ink)' }}>
+      <Icon name={dark ? 'Sun' : 'Moon'} size={19} />
+    </button>
   )
 }

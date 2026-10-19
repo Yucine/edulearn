@@ -4,7 +4,6 @@
     {
       "id": "th-algebra",
       "title": "Алгебра",
-      "emoji": "➗",
       "notes": [
         {
           "id": "note-linear",
@@ -57,7 +56,8 @@
           },
           "premiumOnly": true
         }
-      ]
+      ],
+      "icon": "Calculator"
     }
   ]
 }

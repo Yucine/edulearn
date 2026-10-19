@@ -7,6 +7,7 @@ import { getTelegramUser } from '../utils/telegram'
 import { getDevTelegramId } from '../utils/api'
 import subjects from '../data/subjects.json'
 import Icon from '../components/Icon'
+import Mascot from '../components/Mascot'
 
 const GOALS = [
   { id: 'gaps', title: 'Закрыть пробелы', desc: 'Разобраться в темах, которые вызывают трудности', icon: 'Target' },
@@ -24,14 +25,13 @@ const STEP_NAME = 6
 
 // Маскот-гид сопровождает весь онбординг репликами — тот же кот, что ведёт
 // пользователя по приложению после регистрации (см. TourGuide)
-function Mascot({ children }) {
+function MascotBubble({ children }) {
   return (
     <div className="flex items-start gap-3 mb-7">
       <div
-        className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 text-[26px]"
-        style={{ background: 'linear-gradient(135deg, var(--secondary), var(--primary))' }}
+        className="w-14 h-14 flex items-center justify-center shrink-0"
       >
-        🐱
+        <Mascot pose="thinking" size={64} />
       </div>
       <div
         className="rounded-2xl rounded-tl-sm px-4 py-3 flex-1"
@@ -70,12 +70,13 @@ export default function Onboarding() {
 
   const startingScore = hasTakenRt ? rtScore : 40
 
-  const plan =
+  const calculatedPlan =
     goal === 'grades'
       ? calcGradeGoalPlan(currentGrade, desiredGrade)
       : goal === 'exam'
       ? calcExamGoalPlan(startingScore, expectedScore)
       : calcWeeklyPlan(minutes)
+  const plan = { ...calculatedPlan, lessonsPerDay: Math.max(5, Math.min(20, calculatedPlan.lessonsPerDay)), lessonsPerWeek: Math.max(5, Math.min(20, calculatedPlan.lessonsPerDay)) * 7 }
 
   const finish = (finalName) => {
     completeOnboarding({
@@ -94,7 +95,7 @@ export default function Onboarding() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col px-6 py-8" style={{ background: 'linear-gradient(180deg, #EEF0FF, var(--bg) 40%)' }}>
+    <div className="min-h-screen flex flex-col px-6 py-8 md:px-10 md:py-10 md:max-w-[1000px] md:mx-auto md:w-full" style={{ background: 'linear-gradient(180deg, #F0EAF6, var(--bg) 40%)' }}>
       {step > STEP_WELCOME && (
         <div className="flex gap-1.5 mb-6">
           {(telegramUser
@@ -114,10 +115,9 @@ export default function Onboarding() {
                 initial={{ scale: 0.6, rotate: -10 }}
                 animate={{ scale: 1, rotate: 0 }}
                 transition={{ type: 'spring', stiffness: 200, damping: 12 }}
-                className="w-24 h-24 rounded-[28px] flex items-center justify-center mb-6 text-[52px]"
-                style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))', boxShadow: 'var(--shadow-pop)' }}
+                className="w-28 h-28 flex items-center justify-center mb-5"
               >
-                🐱
+                <Mascot pose="confident" size={118} animate />
               </motion.div>
               <h1 className="font-display text-[26px] font-bold mb-3">Привет, меня зовут Квант!</h1>
               <p className="text-[15px] leading-relaxed max-w-[320px]" style={{ color: 'var(--ink-soft)' }}>
@@ -137,12 +137,11 @@ export default function Onboarding() {
                 initial={{ scale: 0.6, rotate: 10 }}
                 animate={{ scale: 1, rotate: 0 }}
                 transition={{ type: 'spring', stiffness: 200, damping: 12 }}
-                className="w-24 h-24 rounded-[28px] flex items-center justify-center mb-6 text-[52px]"
-                style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))', boxShadow: 'var(--shadow-pop)' }}
+                className="w-28 h-28 flex items-center justify-center mb-5"
               >
-                🚀
+                <Mascot pose="excited" size={118} animate />
               </motion.div>
-              <h1 className="font-display text-[24px] font-bold mb-3">Добро пожаловать в EduQuest</h1>
+              <h1 className="font-display text-[24px] font-bold mb-3">Добро пожаловать в Гамму</h1>
               <p className="text-[15px] leading-relaxed mb-2 max-w-[320px]" style={{ color: 'var(--ink-soft)' }}>
                 Короткие уроки, карточки с формулами, пробные тесты и лига с друзьями — всё в одном приложении, в игровом формате.
               </p>
@@ -158,8 +157,8 @@ export default function Onboarding() {
 
         {step === STEP_SUBJECTS && (
           <motion.div key="subjects" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} className="flex-1 flex flex-col">
-            <Mascot>С какого предмета начнём? Остальные предметы можно будет добавить позже прямо на странице уроков.</Mascot>
-            <div className="grid grid-cols-2 gap-3 mb-6">
+            <MascotBubble>С какого предмета начнём? Остальные предметы можно будет добавить позже прямо на странице уроков.</MascotBubble>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-6">
               {subjects.map((s) => (
                 <button
                   key={s.id}
@@ -177,7 +176,7 @@ export default function Onboarding() {
 
         {step === STEP_GOAL && (
           <motion.div key="goal" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} className="flex-1 flex flex-col">
-            <Mascot>Отлично! А какая у тебя главная цель? От этого зависит, как я построю твой план занятий.</Mascot>
+            <MascotBubble>Отлично! А какая у тебя главная цель? От этого зависит, как я построю твой план занятий.</MascotBubble>
             <div className="flex flex-col gap-3">
               {GOALS.map((g) => (
                 <button
@@ -201,7 +200,7 @@ export default function Onboarding() {
 
         {step === STEP_DETAIL && goal === 'gaps' && (
           <motion.div key="detail-gaps" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} className="flex-1 flex flex-col">
-            <Mascot>Сколько времени в день ты готов уделять занятиям? Даже 5 минут в день приближают к цели, если заниматься регулярно.</Mascot>
+            <MascotBubble>Сколько времени в день ты готов уделять занятиям? Даже 5 минут в день приближают к цели, если заниматься регулярно.</MascotBubble>
             <div className="flex-1 flex flex-col items-center justify-center">
               <motion.p key={minutes} initial={{ scale: 1.2 }} animate={{ scale: 1 }} className="font-mono-num font-bold text-[52px] mb-6" style={{ color: 'var(--primary)' }}>
                 {minutes} <span className="text-[20px]" style={{ color: 'var(--ink-soft)' }}>мин</span>
@@ -218,7 +217,7 @@ export default function Onboarding() {
 
         {step === STEP_DETAIL && goal === 'grades' && (
           <motion.div key="detail-grades" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} className="flex-1 flex flex-col">
-            <Mascot>Какая у тебя текущая отметка в школе и какую хочешь получить? Считаем по 10-балльной системе.</Mascot>
+            <MascotBubble>Какая у тебя текущая отметка в школе и какую хочешь получить? Считаем по 10-балльной системе.</MascotBubble>
             <div className="flex-1 flex flex-col gap-6 justify-center">
               <GradePicker label="Текущая отметка" value={currentGrade} onChange={setCurrentGrade} color="var(--ink-soft)" />
               <GradePicker label="Желаемая отметка" value={desiredGrade} onChange={setDesiredGrade} color="var(--primary)" min={currentGrade} />
@@ -238,7 +237,7 @@ export default function Onboarding() {
           <motion.div key="detail-exam" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} className="flex-1 flex flex-col">
             {hasTakenRt === null ? (
               <>
-                <Mascot>Готовимся к ЦТ/ЦЭ — серьёзно! Ты уже сдавал репетиционное тестирование (РТ)?</Mascot>
+                <MascotBubble>Готовимся к ЦТ/ЦЭ — серьёзно! Ты уже сдавал репетиционное тестирование (РТ)?</MascotBubble>
                 <div className="flex gap-3">
                   <button onClick={() => setHasTakenRt(true)} className="flex-1 py-4 rounded-2xl font-bold border-2" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>Да, сдавал</button>
                   <button onClick={() => setHasTakenRt(false)} className="flex-1 py-4 rounded-2xl font-bold border-2" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}>Ещё нет</button>
@@ -246,11 +245,11 @@ export default function Onboarding() {
               </>
             ) : (
               <>
-                <Mascot>
+                <MascotBubble>
                   {hasTakenRt
                     ? 'Какой балл ты получил на РТ? А какой балл хочешь получить на самом ЦТ/ЦЭ?'
                     : 'Раз ты ещё не сдавал РТ, возьмём стартовый балл 40 — это средний уровень. Какой балл ты хочешь получить на ЦТ/ЦЭ?'}
-                </Mascot>
+                </MascotBubble>
                 <div className="flex-1 flex flex-col gap-6 justify-center">
                   {hasTakenRt && <ScorePicker label="Твой балл на РТ" value={rtScore} onChange={setRtScore} color="var(--ink-soft)" />}
                   <ScorePicker label="Желаемый балл на ЦТ/ЦЭ" value={expectedScore} onChange={setExpectedScore} color="var(--primary)" min={hasTakenRt ? rtScore : 40} />
@@ -263,15 +262,15 @@ export default function Onboarding() {
 
         {step === STEP_PLAN && (
           <motion.div key="plan" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} className="flex-1 flex flex-col">
-            <Mascot>
+            <MascotBubble>
               {telegramUser
                 ? `Готово, ${name || 'друг'}! Вот план, который я составил — двигайся по нему, и результат не заставит себя ждать. А теперь перейдём к учёбе!`
                 : 'Готово! Вот план, который я для тебя составил — двигайся по нему, и результат не заставит себя ждать. А теперь перейдём к учёбе!'}
-            </Mascot>
+            </MascotBubble>
             <div className="flex-1 flex flex-col items-center justify-center text-center">
               <div className="rounded-3xl px-8 py-6 mb-4" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}>
                 <p className="font-mono-num font-bold text-[40px]" style={{ color: 'var(--primary)' }}>{plan.lessonsPerDay}</p>
-                <p className="text-[13px] font-semibold" style={{ color: 'var(--ink-soft)' }}>{plan.lessonsPerDay === 1 ? 'урок' : 'урока'} в день (~{plan.lessonsPerWeek} в неделю)</p>
+                <p className="text-[13px] font-semibold" style={{ color: 'var(--ink-soft)' }}>уроков в день (~{plan.lessonsPerWeek} в неделю)</p>
               </div>
               <p className="text-[12.5px] max-w-[280px]" style={{ color: 'var(--ink-faint)' }}>
                 План подстроится по ходу занятий — если будешь заниматься больше или меньше запланированного
@@ -289,7 +288,7 @@ export default function Onboarding() {
 
         {step === STEP_NAME && (
           <motion.div key="name" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} className="flex-1 flex flex-col">
-            <Mascot>Последний вопрос — как тебя зовут? Это имя увидят в личном кабинете и таблице лидеров.</Mascot>
+            <MascotBubble>Последний вопрос — как тебя зовут? Это имя увидят в личном кабинете и таблице лидеров.</MascotBubble>
             <input
               autoFocus
               value={name}

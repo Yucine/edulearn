@@ -1,5 +1,6 @@
+import Icon from '../Icon'
 import { useEffect, useState } from 'react'
-import { Field, TextInput, TextArea, NumberInput, Select, Toggle, BoolSelect, EntityCard, AddButton, listOps, makeId } from './fields'
+import { Field, TextInput, TextArea, NumberInput, Select, BoolSelect, EntityCard, AddButton, listOps, makeId } from './fields'
 import { api } from '../../utils/api'
 
 const TASK_TYPES = [
@@ -9,7 +10,7 @@ const TASK_TYPES = [
 ]
 
 // {subject, tests: [{
-//   id, title, description, timeLimitMin, premiumOnly?, sectionIds: [string],
+//   id, title, description, timeLimitMin, legacy premiumOnly?, sectionIds: [string],
 //   tasks: [{id, type, question, options?, correct, hint?, solution: [string]}]
 // }]}
 export default function TestsEditor({ data, onChange, subject, email, password }) {
@@ -35,7 +36,7 @@ export default function TestsEditor({ data, onChange, subject, email, password }
           key={test.id || tIdx}
           title={test.title || 'Без названия'}
           subtitle={`${(test.tasks || []).length} заданий · ${test.timeLimitMin || 0} мин`}
-          accent={test.premiumOnly ? 'var(--secondary)' : undefined}
+          accent={undefined}
           onDuplicate={() => ops.duplicate(tIdx, (t) => ({ ...t, id: makeId(tests, 'test-'), title: `${t.title} (копия)` }))}
           onDelete={() => ops.remove(tIdx)}
         >
@@ -49,15 +50,6 @@ export default function TestsEditor({ data, onChange, subject, email, password }
             <div className="flex-1">
               <Field label="Лимит времени (мин)">
                 <NumberInput value={test.timeLimitMin} min={1} onChange={(v) => ops.update(tIdx, (t) => ({ ...t, timeLimitMin: v }))} />
-              </Field>
-            </div>
-            <div className="flex-1">
-              <Field label="Доступ">
-                <Toggle
-                  checked={Boolean(test.premiumOnly)}
-                  onChange={(v) => ops.update(tIdx, (t) => ({ ...t, premiumOnly: v }))}
-                  label={test.premiumOnly ? 'Только Премиум' : 'Всем'}
-                />
               </Field>
             </div>
           </div>
@@ -83,8 +75,8 @@ export default function TestsEditor({ data, onChange, subject, email, password }
                       className="flex items-center justify-between px-3 py-2 rounded-lg border text-[12.5px] font-semibold"
                       style={{ borderColor: checked ? 'var(--primary)' : 'var(--border)', background: checked ? 'rgba(79,93,255,0.08)' : 'var(--surface)' }}
                     >
-                      {sec.emoji} {sec.title}
-                      {checked && <span style={{ color: 'var(--primary)' }}>✓</span>}
+                      <Icon name={sec.icon || 'BookOpen'} size={14} /> {sec.title}
+                      {checked && <Icon name="Check" size={14} style={{ color: 'var(--primary)' }} />}
                     </button>
                   )
                 })}
@@ -183,7 +175,7 @@ export function TaskFields({ task, onChange }) {
           {(task.solution || []).map((step, si) => (
             <div key={si} className="flex items-start gap-1.5">
               <div className="flex-1"><TextArea value={step} onChange={(v) => solutionOps.update(si, v)} rows={2} /></div>
-              <button onClick={() => solutionOps.remove(si)} className="text-[11px] font-bold mt-2.5 shrink-0" style={{ color: 'var(--coral)' }}>✕</button>
+              <button onClick={() => solutionOps.remove(si)} className="text-[11px] font-bold mt-2.5 shrink-0" style={{ color: 'var(--coral)' }}><Icon name="X" size={13} /></button>
             </div>
           ))}
           <button onClick={() => solutionOps.add('')} className="self-start text-[11.5px] font-bold" style={{ color: 'var(--primary)' }}>+ Добавить шаг разбора</button>
@@ -221,7 +213,7 @@ function OptionsEditor({ task, onChange }) {
             style={{ borderColor: task.correct === oi ? 'var(--mint)' : 'var(--border)', background: task.correct === oi ? 'var(--mint)' : 'transparent' }}
             title="Отметить как правильный"
           >
-            {task.correct === oi && <span style={{ color: '#fff', fontSize: 12 }}>✓</span>}
+            {task.correct === oi && <Icon name="Check" size={12} style={{ color: '#fff' }} />}
           </button>
           <div className="flex-1"><TextInput value={opt} onChange={(v) => ops.update(oi, v)} /></div>
           <button
@@ -229,7 +221,7 @@ function OptionsEditor({ task, onChange }) {
             className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
             style={{ background: 'var(--surface-muted)', color: 'var(--coral)' }}
           >
-            ✕
+            <Icon name="X" size={13} />
           </button>
         </div>
       ))}

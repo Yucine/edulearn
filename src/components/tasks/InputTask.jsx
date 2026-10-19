@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { motion } from 'framer-motion'
 import Icon from '../Icon'
 import Formula from '../Formula'
+import TaskImage from './TaskImage'
+import RichText from '../RichText'
 
 function normalize(v) {
   return String(v).trim().replace(',', '.').toLowerCase()
@@ -14,7 +16,7 @@ function isNumericAnswer(correct) {
   return /^-?\d+([.,]\d+)?$/.test(String(correct).trim())
 }
 
-export default function InputTask({ task, hintLevel, onAnswer, hideFeedback = false }) {
+export default function InputTask({ task, hintLevel, onAnswer, hideFeedback = false, deferFormula = false }) {
   const [value, setValue] = useState('')
   const [status, setStatus] = useState(null) // null | 'correct' | 'wrong' | 'answered' (answered = скрытая обратная связь)
   const numeric = isNumericAnswer(task.correct)
@@ -29,8 +31,10 @@ export default function InputTask({ task, hintLevel, onAnswer, hideFeedback = fa
   return (
     <div>
       <p className="font-display text-[19px] font-bold mb-1 leading-snug" style={{ color: 'var(--ink)' }}>
-        {task.question}
+        <RichText>{task.question}</RichText>
       </p>
+
+      <TaskImage task={task} />
 
       {hintLevel >= 1 && (
         <div className="flex items-start gap-2 mt-3 mb-2 p-3 rounded-xl" style={{ background: 'rgba(255,176,32,0.12)' }}>
@@ -38,8 +42,8 @@ export default function InputTask({ task, hintLevel, onAnswer, hideFeedback = fa
           <p className="text-[13px]" style={{ color: 'var(--ink-soft)' }}>{task.hint}</p>
         </div>
       )}
-      {hintLevel >= 2 && (task.latex || task.formula) && (
-        <div className="mb-2 p-3 rounded-xl text-center" style={{ background: 'var(--surface-muted)' }}>
+      {(!deferFormula || hintLevel >= 1) && (task.latex || task.formula) && (
+        <div className="mb-3 p-3 rounded-xl text-center" style={{ background: 'var(--surface-muted)' }}>
           <Formula latex={task.latex} fallback={task.formula} color="var(--primary)" />
         </div>
       )}
@@ -55,7 +59,7 @@ export default function InputTask({ task, hintLevel, onAnswer, hideFeedback = fa
         value={value}
         disabled={!!status}
         onChange={(e) => setValue(e.target.value)}
-        onKeyDown={(e) => e.key === 'Enter' && submit()}
+        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); submit() } }}
         placeholder="Введи ответ"
         className="w-full mt-4 px-4 py-3.5 rounded-2xl border-2 font-mono-num text-[16px] font-bold outline-none"
         style={{

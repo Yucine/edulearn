@@ -8,6 +8,7 @@ import LessonPath from '../components/LessonPath'
 import LessonPreviewSheet from '../components/LessonPreviewSheet'
 import SubjectOnboardingModal from '../components/SubjectOnboardingModal'
 import AddSubjectPicker from '../components/AddSubjectPicker'
+import subjects from '../data/subjects.json'
 
 export default function Dashboard() {
   const user = useAppStore((s) => s.user)
@@ -16,6 +17,37 @@ export default function Dashboard() {
   const [newSubjectId, setNewSubjectId] = useState(null) // предмет, для которого сейчас идёт мини-онбординг
   const [showPicker, setShowPicker] = useState(false) // список предметов для добавления (по кнопке "+")
   const [, forceRerender] = useState(0)
+
+  // Сохраняем позицию дороги между уроками и даже после перезапуска приложения.
+  // На длинном пути ученик возвращается к последним урокам, а не к самому верху.
+  useEffect(() => {
+    let targetLesson = null
+    try { targetLesson = localStorage.getItem('eduquest-path-last-lesson') } catch {}
+    const restore = () => {
+      // Prefer the actual last lesson node. Browser/router scroll restoration can
+      // reset scrollY during navigation, so a stored pixel offset alone is fragile.
+      if (targetLesson) {
+        const node = document.getElementById(`lesson-path-node-${targetLesson}`)
+        if (node) {
+          const top = node.getBoundingClientRect().top + window.scrollY - Math.min(180, window.innerHeight * 0.22)
+          window.scrollTo({ top: Math.max(0, top), behavior: 'auto' })
+          return true
+        }
+      }
+      try {
+        const saved = Number(localStorage.getItem(`eduquest-path-scroll:${user.subject}`) || 0)
+        if (saved > 0) { window.scrollTo({ top: saved, behavior: 'auto' }); return true }
+      } catch {}
+      return false
+    }
+    const timers = [0, 80, 250, 600].map((delay) => setTimeout(restore, delay))
+    const save = () => {
+      try { localStorage.setItem(`eduquest-path-scroll:${user.subject}`, String(window.scrollY || 0)) } catch {}
+    }
+    window.addEventListener('scroll', save, { passive: true })
+    window.addEventListener('pagehide', save)
+    return () => { save(); window.removeEventListener('scroll', save); window.removeEventListener('pagehide', save); timers.forEach(clearTimeout) }
+  }, [user.subject, user.completedLessons.length])
 
   // Если менеджер отредактировал курс через панель /admin, актуальная
   // версия подгружается из базы — как только пришла, перерисовываем дорогу
@@ -26,11 +58,12 @@ export default function Dashboard() {
   }, [user.subject])
 
   const course = getCourseStructure(user.subject)
+  const hasMoreSubjects = subjects.some((s) => !user.onboardedSubjects.includes(s.id))
 
   return (
     <div>
       {/* Шапка зафиксирована — видна при любой прокрутке дороги уроков */}
-      <div className="sticky top-0 z-30" style={{ background: 'var(--bg)' }}>
+      <div className="dashboard-sticky-header sticky top-0 z-30" style={{ background: 'var(--bg)' }}>
         <TopStatsBar user={user} />
         <SubjectSwitcher
           activeSubject={user.subject}
@@ -39,7 +72,7 @@ export default function Dashboard() {
           onAddNew={() => setShowPicker(true)}
         />
 
-        <div className="px-4 pt-2 pb-1">
+        <div className="daily-goal-card px-4 pt-2 pb-1">
           <div
             className="rounded-2xl px-4 py-3 flex items-center justify-between"
             style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))' }}
@@ -76,6 +109,8 @@ export default function Dashboard() {
         onLessonClick={(lesson, status, reason) => setSelected({ lesson, status, reason })}
         subjectId={user.subject}
         user={user}
+        onAddSubject={() => setShowPicker(true)}
+        showAddSubject={hasMoreSubjects}
       />
 
       {selected && (

@@ -1,7 +1,8 @@
-import { Field, TextInput, TextArea, EntityCard, AddButton, Toggle, listOps, makeId } from './fields'
+import Icon from '../Icon'
+import { Field, TextInput, TextArea, EntityCard, AddButton, listOps, makeId } from './fields'
 
-// {subject, sections: [{id, title, emoji, notes: [{
-//   id, title, summary, premiumOnly,
+// {subject, sections: [{id, title, icon, notes: [{
+//   id, title, summary, legacy premiumOnly,
 //   content: [{heading, text, latex?}],
 //   example?: {condition, steps: [string], answer}
 // }]}]}
@@ -14,7 +15,7 @@ export default function TheoryEditor({ data, onChange }) {
       {sections.map((section, si) => (
         <EntityCard
           key={section.id || si}
-          title={`${section.emoji || ''} ${section.title || 'Без названия'}`.trim()}
+          title={<span className="flex items-center gap-1.5"><Icon name={section.icon || 'BookOpen'} size={15} />{section.title || 'Без названия'}</span>}
           subtitle={`${(section.notes || []).length} конспектов`}
           onDuplicate={() => ops.duplicate(si, (s) => ({ ...s, id: makeId(sections, 'th-'), title: `${s.title} (копия)` }))}
           onDelete={() => ops.remove(si)}
@@ -26,8 +27,8 @@ export default function TheoryEditor({ data, onChange }) {
               </Field>
             </div>
             <div className="w-16">
-              <Field label="Эмодзи">
-                <TextInput value={section.emoji} onChange={(v) => ops.update(si, (s) => ({ ...s, emoji: v }))} />
+              <Field label="Иконка (Lucide)">
+                <TextInput value={section.icon} onChange={(v) => ops.update(si, (s) => ({ ...s, icon: v }))} />
               </Field>
             </div>
           </div>
@@ -39,7 +40,7 @@ export default function TheoryEditor({ data, onChange }) {
 
       <AddButton
         label="Добавить раздел"
-        onClick={() => ops.add({ id: makeId(sections, 'th-'), title: 'Новый раздел', emoji: '📘', notes: [] })}
+        onClick={() => ops.add({ id: makeId(sections, 'th-'), title: 'Новый раздел', icon: 'BookOpen', notes: [] })}
       />
     </div>
   )
@@ -55,8 +56,8 @@ function NoteList({ section, onChange }) {
         <EntityCard
           key={note.id || ni}
           title={note.title || 'Без названия'}
-          subtitle={note.premiumOnly ? 'Доступно на Премиум' : 'Бесплатно'}
-          accent={note.premiumOnly ? 'var(--secondary)' : undefined}
+          subtitle="Доступно на тарифе «Фанат»"
+          accent="var(--secondary)"
           onDuplicate={() => ops.duplicate(ni, (n) => ({ ...n, id: makeId(notes, 'note-'), title: `${n.title} (копия)` }))}
           onDelete={() => ops.remove(ni)}
         >
@@ -66,12 +67,8 @@ function NoteList({ section, onChange }) {
           <Field label="Краткое описание" hint="Показывается в списке конспектов, одна строка">
             <TextInput value={note.summary} onChange={(v) => ops.update(ni, (n) => ({ ...n, summary: v }))} />
           </Field>
-          <Field label="Доступ">
-            <Toggle
-              checked={Boolean(note.premiumOnly)}
-              onChange={(v) => ops.update(ni, (n) => ({ ...n, premiumOnly: v }))}
-              label={note.premiumOnly ? 'Только для Премиум' : 'Доступно на бесплатном тарифе'}
-            />
+          <Field label="Ссылка на видео YouTube (необязательно)" hint="Поддерживаются ссылки youtube.com/watch?v=… и youtu.be/…">
+            <TextInput value={note.videoUrl || ''} onChange={(v) => ops.update(ni, (n) => ({ ...n, videoUrl: v }))} placeholder="https://www.youtube.com/watch?v=..." />
           </Field>
 
           <p className="text-[11.5px] font-bold mb-1.5 mt-4" style={{ color: 'var(--ink-soft)' }}>Блоки текста конспекта</p>
@@ -83,7 +80,7 @@ function NoteList({ section, onChange }) {
       ))}
       <AddButton
         label="Добавить конспект"
-        onClick={() => ops.add({ id: makeId(notes, 'note-'), title: 'Новый конспект', summary: '', premiumOnly: false, content: [] })}
+        onClick={() => ops.add({ id: makeId(notes, 'note-'), title: 'Новый конспект', summary: '', content: [] })}
       />
     </div>
   )
@@ -107,12 +104,15 @@ function ContentBlockList({ note, onChange }) {
           <Field label="Текст">
             <TextArea value={block.text} onChange={(v) => ops.update(bi, (b) => ({ ...b, text: v }))} />
           </Field>
+          <Field label="Картинка (URL, необязательно)" hint="Можно вставить прямую ссылку на изображение.">
+            <TextInput value={block.image} onChange={(v) => ops.update(bi, (b) => ({ ...b, image: v }))} placeholder="https://.../image.jpg" />
+          </Field>
           <Field label="Формула (LaTeX, необязательно)">
             <TextInput mono value={block.latex} onChange={(v) => ops.update(bi, (b) => ({ ...b, latex: v }))} />
           </Field>
         </div>
       ))}
-      <AddButton label="Добавить блок" onClick={() => ops.add({ heading: '', text: '', latex: '' })} />
+      <AddButton label="Добавить блок" onClick={() => ops.add({ heading: '', text: '', latex: '', image: '' })} />
     </div>
   )
 }
@@ -142,7 +142,7 @@ function ExampleEditor({ note, onChange }) {
             <div key={si} className="flex items-start gap-1.5">
               <span className="text-[11px] font-bold mt-2.5 shrink-0" style={{ color: 'var(--ink-faint)' }}>{si + 1}.</span>
               <div className="flex-1"><TextArea value={step} onChange={(v) => stepOps.update(si, v)} rows={2} /></div>
-              <button onClick={() => stepOps.remove(si)} className="text-[11px] font-bold mt-2.5 shrink-0" style={{ color: 'var(--coral)' }}>✕</button>
+              <button onClick={() => stepOps.remove(si)} className="text-[11px] font-bold mt-2.5 shrink-0" style={{ color: 'var(--coral)' }}><Icon name="X" size={13} /></button>
             </div>
           ))}
           <button onClick={() => stepOps.add('')} className="self-start text-[11.5px] font-bold" style={{ color: 'var(--primary)' }}>+ Добавить шаг</button>

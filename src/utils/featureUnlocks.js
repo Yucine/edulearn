@@ -4,7 +4,7 @@ import { getCourseStructure } from './course'
 // - Уроки — доступны всегда
 // - Профиль и Знания — после первого пройденного урока
 // - Лидеры — после 5 пройденных уроков
-// - Тесты — после полного прохождения первого раздела текущего предмета
+// - Тесты — после полного прохождения хотя бы одной темы любого предмета; после этого доступны во всех предметах
 export const LEADERBOARD_UNLOCK_LESSONS = 5
 
 function pluralLessons(n) {
@@ -15,11 +15,24 @@ function pluralLessons(n) {
   return `${n} уроков`
 }
 
-function firstSectionLessonIds(user) {
-  const course = getCourseStructure(user.subject)
-  const firstSection = course.sections.find((s) => s.topics.length > 0)
-  if (!firstSection) return []
-  return firstSection.topics.flatMap((t) => t.lessons.map((l) => l.id))
+function getTopicProgress(user) {
+  // Разблокировка тестов глобальная: достаточно полностью завершить одну
+  // тему по любому предмету. Список самих тестов при этом остаётся предметным.
+  const subjectIds = ['physics', 'math', 'russian', 'english']
+  const completed = user?.completedLessons || []
+  const topics = subjectIds.flatMap((subjectId) => {
+    const course = getCourseStructure(subjectId)
+    return (course.sections || []).flatMap((section) => section.topics || [])
+      .filter((topic) => (topic.lessons || []).length > 0)
+      .map((topic) => ({ ...topic, subjectId }))
+  })
+
+  if (!topics.length) return { unlocked: false, remaining: 0, hasTopics: false }
+
+  const isComplete = (topic) => topic.lessons.every((lesson) => completed.includes(lesson.id))
+  const unlocked = topics.some(isComplete)
+  const remaining = Math.min(...topics.map((topic) => topic.lessons.filter((lesson) => !completed.includes(lesson.id)).length))
+  return { unlocked, remaining, hasTopics: true }
 }
 
 export function getTabLockInfo(tabKey, user) {
@@ -41,11 +54,12 @@ export function getTabLockInfo(tabKey, user) {
     }
 
     case 'tests': {
-      const ids = firstSectionLessonIds(user)
-      const left = ids.filter((id) => !user.completedLessons.includes(id)).length
-      return left === 0 && ids.length > 0
+      const progress = getTopicProgress(user)
+      return progress.unlocked
         ? { locked: false }
-        : { locked: true, reason: `Пока недоступно. Пройди ещё ${pluralLessons(left || ids.length)} в первом разделе` }
+        : { locked: true, reason: progress.hasTopics
+            ? `Тесты по всем предметам откроются после полного прохождения любой одной темы. Осталось минимум ${pluralLessons(progress.remaining)}`
+            : 'Тесты пока недоступны для этого предмета' }
     }
 
     default:

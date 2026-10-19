@@ -8,7 +8,7 @@ import { getCourseStructure } from '../utils/course'
 import { getTests } from '../data/tests'
 import { todayKey, daysBetween, mondayOfWeek, calcWeeklyPlan, calcGradeGoalPlan, calcExamGoalPlan } from '../utils/dates'
 import { api } from '../utils/api'
-import { ENERGY_MAX, ENERGY_REGEN_HOURS, ADS_EVERY_N_LESSONS } from '../utils/subscription'
+import { ENERGY_MAX, ENERGY_REGEN_HOURS, DONATION_PROMPT_EVERY_N_LESSONS, SOCIAL_PROMPT_EVERY_N_LESSONS, getSubscriptionForSubject, normalizeSubscriptionTier } from '../utils/subscription'
 
 // -----------------------------------------------------------------------
 // Это единственная "база данных" MVP: всё состояние пользователя хранится
@@ -25,14 +25,14 @@ const initialUser = {
   telegramId: null, // id пользователя Telegram — привязка аккаунта
   telegramUsername: null,
   subject: null, // 'physics' | 'math' | ... — активный предмет, который сейчас просматривается
-  primarySubject: null, // предмет, выбранный первым при онбординге — для тарифа "Продвинутый"
+  primarySubject: null, // предмет, выбранный первым при онбординге
   selectedSubjects: [], // все предметы, выбранные при онбординге (мультивыбор)
   onboardedSubjects: [], // предметы, для которых пройден онбординг (цель+план) — при первом выборе
   // любого другого предмета показывается короткая версия онбординга заново
   goal: null, // 'gaps' | 'exam' | 'grades'
   minutesPerDay: 15,
   lessonsPerWeek: 21,
-  lessonsPerDay: 3,
+  lessonsPerDay: 5,
   lessonsDoneToday: 0,
   dayKey: todayKey(),
 
@@ -48,10 +48,13 @@ const initialUser = {
   unlockedAvatars: [DEFAULT_AVATAR, 'av-cat'],
   ownedBoosters: {}, // { 'sh-turbo': 2, ... }
 
-  subscription: 'free', // 'free' | 'premium' — переключается свободно из профиля (демо)
+  subscription: 'free', // legacy fallback; актуальный тариф хранится по предметам
+  subjectSubscriptions: {}, // { physics: { tier: 'fan', expiresAt: '2026-12-31' } }
+  donationSupported: false, // пользователь подтвердил поддержку проекта
+  lessonsSinceLastAd: 0, // legacy поле для совместимости со старыми сохранениями
+  lessonsSinceLastSocialPrompt: 0,
   energy: 5, // на бесплатном тарифе тратится по 1 на урок, максимум ENERGY_MAX
   lastEnergyRegenAt: new Date().toISOString(),
-  lessonsSinceLastAd: 0, // раз в ADS_EVERY_N_LESSONS уроков — рекламный экран (только на бесплатном тарифе)
 
   completedLessons: [], // [lessonId]
   lessonAccuracy: {}, // { [lessonId]: процент правильных ответов с первой попытки (лучшая попытка) }
@@ -117,8 +120,8 @@ export const useAppStore = create(
             onboardedSubjects: [subjects[0]],
             goal,
             minutesPerDay: minutesPerDay || state.user.minutesPerDay,
-            lessonsPerWeek: plan.lessonsPerWeek,
-            lessonsPerDay: plan.lessonsPerDay,
+            lessonsPerWeek: Math.max(5, Math.min(20, Number(plan.lessonsPerDay) || 5)) * 7,
+            lessonsPerDay: Math.max(5, Math.min(20, Number(plan.lessonsPerDay) || 5)),
           },
         }))
         // Регистрируем аккаунт в общей базе — привязан к telegram-аккаунту,
@@ -128,8 +131,8 @@ export const useAppStore = create(
         api.registerOnboarding({
           name, subjects, goal,
           minutesPerDay: minutesPerDay || 15,
-          lessonsPerWeek: plan.lessonsPerWeek,
-          lessonsPerDay: plan.lessonsPerDay,
+          lessonsPerWeek: Math.max(5, Math.min(20, Number(plan.lessonsPerDay) || 5)) * 7,
+          lessonsPerDay: Math.max(5, Math.min(20, Number(plan.lessonsPerDay) || 5)),
         })
       },
 
@@ -178,7 +181,7 @@ export const useAppStore = create(
           lastActiveDate: user.lastActiveDate,
           completedLessons: user.completedLessons,
           achievementsUnlocked: user.achievementsUnlocked,
-          subscription: user.subscription,
+          donationSupported: user.donationSupported,
           unlockedAvatars: user.unlockedAvatars,
           ownedBoosters: user.ownedBoosters,
           lessonAccuracy: user.lessonAccuracy,
@@ -218,7 +221,9 @@ export const useAppStore = create(
             lastActiveDate: profile.lastActiveDate ?? state.user.lastActiveDate,
             completedLessons: profile.completedLessons ?? state.user.completedLessons,
             achievementsUnlocked: profile.achievementsUnlocked ?? state.user.achievementsUnlocked,
-            subscription: profile.subscription ?? state.user.subscription,
+            subscription: normalizeSubscriptionTier(profile.subscription ?? state.user.subscription),
+            subjectSubscriptions: profile.subjectSubscriptions ?? state.user.subjectSubscriptions,
+            donationSupported: Boolean(profile.donationSupported ?? state.user.donationSupported),
             unlockedAvatars: profile.unlockedAvatars?.length ? profile.unlockedAvatars : state.user.unlockedAvatars,
             ownedBoosters: profile.ownedBoosters ?? state.user.ownedBoosters,
             lessonAccuracy: profile.lessonAccuracy ?? state.user.lessonAccuracy,
@@ -328,7 +333,7 @@ export const useAppStore = create(
               sectionCompleteNotice = {
                 sectionId: section.id,
                 sectionTitle: section.title,
-                sectionEmoji: section.emoji,
+                sectionIcon: section.icon,
                 testId: matchingTest?.id || null,
               }
             }
@@ -407,7 +412,7 @@ export const useAppStore = create(
         const byTopic = get().user.bestFlashcardMatchByTopic
         const prev = byTopic[topicId] || null
         const isFirstEver = !prev
-        const isPerfect = errors === 0 && correct > 0
+        const isPerfect = errors === 0 && correct > 10
         const isImprovement = isFirstEver || correct > prev.correct || (correct === prev.correct && errors < prev.errors)
         const earnedGems = isImprovement ? (isFirstEver ? 5 : 5 + Math.max(0, correct - prev.correct)) : 0
 
@@ -473,6 +478,14 @@ export const useAppStore = create(
         return { ok: true }
       },
 
+      consumeBooster: (itemId) => {
+        const count = Number(get().user.ownedBoosters?.[itemId] || 0)
+        if (count <= 0) return false
+        set((state) => ({ user: { ...state.user, ownedBoosters: { ...state.user.ownedBoosters, [itemId]: Math.max(0, Number(state.user.ownedBoosters?.[itemId] || 0) - 1) } } }))
+        get().syncToServer()
+        return true
+      },
+
       buyAvatar: (avatarId) => {
         const avatar = shopData.avatars.find((a) => a.id === avatarId)
         if (!avatar) return { ok: false }
@@ -513,8 +526,22 @@ export const useAppStore = create(
         })),
 
       // ---------------- ПОДПИСКА ----------------
-      setSubscription: (tier) => {
-        set((state) => ({ user: { ...state.user, subscription: tier } }))
+      setSubscription: (tier, subjectId = get().user.subject) => {
+        const normalized = normalizeSubscriptionTier(tier)
+        set((state) => ({
+          user: {
+            ...state.user,
+            subscription: normalized,
+            subjectSubscriptions: subjectId
+              ? { ...state.user.subjectSubscriptions, [subjectId]: { tier: normalized } }
+              : state.user.subjectSubscriptions,
+          },
+        }))
+        get().syncToServer()
+      },
+
+      setDonationSupported: (supported = true) => {
+        set((state) => ({ user: { ...state.user, donationSupported: Boolean(supported) } }))
         get().syncToServer()
       },
 
@@ -524,16 +551,23 @@ export const useAppStore = create(
       // попыткой потратить энергию
       regenEnergy: () =>
         set((state) => {
-          if (state.user.subscription === 'premium') return {}
+          if (getSubscriptionForSubject(state.user) === 'fan') return {}
           const hoursPassed = (Date.now() - new Date(state.user.lastEnergyRegenAt).getTime()) / 3_600_000
           const regenerated = Math.floor(hoursPassed / ENERGY_REGEN_HOURS)
           if (regenerated <= 0 || state.user.energy >= ENERGY_MAX) return {}
           const newEnergy = Math.min(ENERGY_MAX, state.user.energy + regenerated)
+          // Advance the regeneration anchor by the number of elapsed intervals.
+          // Otherwise every later check would count the same hours again and
+          // grant energy repeatedly. When full, start a fresh countdown only
+          // after the next energy is spent.
+          const nextAnchor = newEnergy >= ENERGY_MAX
+            ? new Date().toISOString()
+            : new Date(new Date(state.user.lastEnergyRegenAt).getTime() + regenerated * ENERGY_REGEN_HOURS * 3_600_000).toISOString()
           return {
             user: {
               ...state.user,
               energy: newEnergy,
-              lastEnergyRegenAt: newEnergy >= ENERGY_MAX ? new Date().toISOString() : state.user.lastEnergyRegenAt,
+              lastEnergyRegenAt: nextAnchor,
             },
           }
         }),
@@ -543,7 +577,7 @@ export const useAppStore = create(
       spendEnergy: () => {
         get().regenEnergy()
         const { user } = get()
-        if (user.subscription === 'premium') return true
+        if (getSubscriptionForSubject(user) === 'fan') return true
         if (user.energy <= 0) return false
         set((state) => ({
           user: {
@@ -555,15 +589,29 @@ export const useAppStore = create(
         return true
       },
 
-      // Каждые ADS_EVERY_N_LESSONS уроков на бесплатном тарифе — рекламный
-      // экран с предложением подписки. Возвращает true, если пора показать
+      // После нескольких уроков вместо рекламы показываем просьбу поддержать
+      // проект донатом. После подтверждённой поддержки донатный экран больше
+      // не появляется. Периодически можно показать отдельный экран соцсетей.
       registerLessonForAds: () => {
         const { user } = get()
-        if (user.subscription === 'premium') return false
-        const next = user.lessonsSinceLastAd + 1
-        const shouldShowAd = next >= ADS_EVERY_N_LESSONS
-        set((state) => ({ user: { ...state.user, lessonsSinceLastAd: shouldShowAd ? 0 : next } }))
-        return shouldShowAd
+        if (getSubscriptionForSubject(user) === 'fan') return false
+
+        const donationNext = (user.lessonsSinceLastAd || 0) + 1
+        const socialNext = (user.lessonsSinceLastSocialPrompt || 0) + 1
+        const shouldShowDonation = !user.donationSupported && donationNext >= DONATION_PROMPT_EVERY_N_LESSONS
+        const shouldShowSocial = user.donationSupported && socialNext >= SOCIAL_PROMPT_EVERY_N_LESSONS && Boolean(import.meta.env.VITE_SOCIAL_URL)
+
+        set((state) => ({
+          user: {
+            ...state.user,
+            lessonsSinceLastAd: shouldShowDonation ? 0 : donationNext,
+            lessonsSinceLastSocialPrompt: shouldShowSocial ? 0 : socialNext,
+          },
+        }))
+
+        if (shouldShowDonation) return 'donation'
+        if (shouldShowSocial) return 'social'
+        return false
       },
 
       // ---------------- ДОСТИЖЕНИЯ ----------------

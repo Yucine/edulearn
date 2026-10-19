@@ -24,7 +24,8 @@ export function initTelegram() {
   if (!tg) return
 
   tg.ready()
-  tg.expand() // просим Telegram развернуть Mini App на весь экран
+  // Do not expand here: this runs on phones too and forces the Mini App
+  // into an expanded view. AppShell may request expand on desktop only.
   tg.disableVerticalSwipes?.() // чтобы свайп вниз не сворачивал приложение случайно
 
   // Красим системные элементы Telegram под наш дизайн, а не наоборот —
