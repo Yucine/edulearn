@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import Icon from '../Icon'
+import RichText from '../RichText'
 import { Field, TextInput, TextArea, NumberInput, Select, BoolSelect, Toggle, EntityCard, AddButton, listOps, makeId } from './fields'
 
 const LESSON_TYPES = [
@@ -23,7 +24,7 @@ const LESSON_STEPS = [
 ]
 
 const clone = (value) => JSON.parse(JSON.stringify(value))
-const newTask = (id) => ({ id, type: 'choice', question: '', options: ['', ''], correct: 0, hint: '', latex: '', image: '', imageAlt: '', solution: [] })
+const newTask = (id) => ({ id, type: 'choice', question: '', options: ['', ''], correct: 0, hint1: '', hint2: '', hint: '', latex: '', image: '', imageAlt: '', solution: [] })
 
 export default function CourseEditor({ data, onChange }) {
   const sections = data.sections || []
@@ -378,7 +379,7 @@ function PreviewStep({ lesson, previewTask, setPreviewTask }) {
 }
 
 function PreviewTask({ task }) {
-  return <div><p className="font-bold text-[15px] whitespace-pre-wrap">{task.question || 'Без вопроса'}</p>{task.image && <img src={task.image} alt={task.imageAlt || ''} className="max-h-48 max-w-full rounded-xl object-contain my-3" onError={(e) => { e.currentTarget.style.display = 'none' }} />}{task.latex && <div className="rounded-xl p-3 my-2 font-mono text-[13px]" style={{ background: 'var(--bg)' }}>{task.latex}</div>}{task.type === 'choice' && <div className="flex flex-col gap-1.5 mt-3">{(task.options || []).map((o, i) => <div key={i} className="rounded-xl border p-2.5 text-[12px]" style={{ borderColor: i === task.correct ? 'var(--mint)' : 'var(--border)' }}>{o || `Вариант ${i + 1}`}</div>)}</div>}{task.type === 'input' && <div className="rounded-xl border p-3 mt-3 text-[12px]" style={{ borderColor: 'var(--border)', color: 'var(--ink-faint)' }}>Поле ввода ответа</div>}{task.type === 'truefalse' && <div className="grid grid-cols-2 gap-2 mt-3"><div className="rounded-xl border p-3 text-center text-[12px]">Верно</div><div className="rounded-xl border p-3 text-center text-[12px]">Неверно</div></div>}{task.type === 'match' && <div className="rounded-xl p-3 mt-3" style={{ background: 'var(--bg)' }}><p className="text-[11px] font-bold mb-1">Соотнесение</p><p className="text-[11px]" style={{ color: 'var(--ink-soft)' }}>{task.matchMode === 'many' ? 'Много ко многим' : 'Один к одному'}</p></div>}{task.hint && <p className="text-[11px] mt-3" style={{ color: 'var(--ink-faint)' }}>Подсказка: {task.hint}</p>}</div>
+  return <div><p className="font-bold text-[15px] whitespace-pre-wrap">{task.question || 'Без вопроса'}</p>{task.image && <img src={task.image} alt={task.imageAlt || ''} className="max-h-48 max-w-full rounded-xl object-contain my-3" onError={(e) => { e.currentTarget.style.display = 'none' }} />}{task.latex && <div className="rounded-xl p-3 my-2 font-mono text-[13px]" style={{ background: 'var(--bg)' }}>{task.latex}</div>}{task.type === 'choice' && <div className="flex flex-col gap-1.5 mt-3">{(task.options || []).map((o, i) => <div key={i} className="rounded-xl border p-2.5 text-[12px]" style={{ borderColor: i === task.correct ? 'var(--mint)' : 'var(--border)' }}>{o || `Вариант ${i + 1}`}</div>)}</div>}{task.type === 'input' && <div className="rounded-xl border p-3 mt-3 text-[12px]" style={{ borderColor: 'var(--border)', color: 'var(--ink-faint)' }}>Поле ввода ответа</div>}{task.type === 'truefalse' && <div className="grid grid-cols-2 gap-2 mt-3"><div className="rounded-xl border p-3 text-center text-[12px]">Верно</div><div className="rounded-xl border p-3 text-center text-[12px]">Неверно</div></div>}{task.type === 'match' && <div className="rounded-xl p-3 mt-3" style={{ background: 'var(--bg)' }}><p className="text-[11px] font-bold mb-1">Соотнесение</p><p className="text-[11px]" style={{ color: 'var(--ink-soft)' }}>{task.matchMode === 'many' ? 'Много ко многим' : 'Один к одному'}</p></div>}{(task.hint1 || task.hint || task.hint2) && <div className="mt-3 space-y-2 text-[11px]" style={{ color: 'var(--ink-faint)' }}>{(task.hint1 || task.hint) && <p><b>Подсказка 1:</b> <RichText>{task.hint1 || task.hint}</RichText></p>}{task.hint2 && <p><b>Подсказка 2:</b> <RichText>{task.hint2}</RichText></p>}</div>}</div>
 }
 
 function TaskFields({ task, onChange }) {
@@ -395,7 +396,8 @@ function TaskFields({ task, onChange }) {
     {task.type === 'input' && <Field label="Правильный ответ"><TextInput value={task.correct} onChange={(v) => onChange((t) => ({ ...t, correct: v }))} /></Field>}
     {task.type === 'truefalse' && <Field label="Правильный ответ"><BoolSelect value={Boolean(task.correct)} onChange={(v) => onChange((t) => ({ ...t, correct: v }))} /></Field>}
     {task.type === 'match' && <Field label="Соотнесение" hint="В режиме «много ко многим» один элемент слева может быть связан с несколькими элементами справа и наоборот."><Toggle checked={task.matchMode === 'many'} onChange={(v) => onChange((t) => v ? { ...t, matchMode: 'many', leftItems: t.leftItems || [], rightItems: t.rightItems || [], matches: t.matches || [] } : { ...t, matchMode: 'one' })} label={task.matchMode === 'many' ? 'Много ко многим' : 'Один к одному'} />{task.matchMode === 'many' ? <ManyMatchEditor task={task} onChange={onChange} /> : <PairsEditor task={task} onChange={onChange} />}</Field>}
-    <div className="grid md:grid-cols-2 gap-2"><Field label="LaTeX"><TextInput mono value={task.latex} onChange={(v) => onChange((t) => ({ ...t, latex: v }))} placeholder="\\frac{a}{b}" /></Field><Field label="Подсказка"><TextInput value={task.hint} onChange={(v) => onChange((t) => ({ ...t, hint: v }))} /></Field></div>
+    <Field label="Формула к заданию (LaTeX)"><TextInput mono value={task.latex} onChange={(v) => onChange((t) => ({ ...t, latex: v }))} placeholder="\\frac{a}{b}" /></Field>
+    <div className="grid md:grid-cols-2 gap-2"><Field label="Подсказка 1" hint="Показывается после первой ошибки. LaTeX можно писать как $\\frac{a}{b}$ или \\(x^2\\)."><TextArea value={task.hint1 ?? task.hint ?? ''} onChange={(v) => onChange((t) => ({ ...t, hint1: v, hint: v }))} rows={3} /></Field><Field label="Подсказка 2" hint="Показывается после второй ошибки. Поддерживается LaTeX."><TextArea value={task.hint2 || ''} onChange={(v) => onChange((t) => ({ ...t, hint2: v }))} rows={3} /></Field></div>
     <Field label="Разбор решения"><TextArea value={Array.isArray(task.solution) ? task.solution.join('\n\n') : task.solution || ''} onChange={(v) => onChange((t) => ({ ...t, solution: v.split(/\n\s*\n/).filter(Boolean) }))} rows={5} placeholder="Каждый абзац — отдельный шаг разбора." /></Field>
   </>
 }

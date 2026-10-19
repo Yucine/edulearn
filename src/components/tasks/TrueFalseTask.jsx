@@ -22,10 +22,10 @@ export default function TrueFalseTask({ task, hintLevel, onAnswer, hideFeedback 
 
       <TaskImage task={task} />
 
-      {hintLevel >= 1 && (
+      {hintLevel >= 1 && ((task.hint1 ?? task.hint) || (hintLevel >= 2 && task.hint2)) && (
         <div className="flex items-start gap-2 mt-3 mb-2 p-3 rounded-xl" style={{ background: 'rgba(255,176,32,0.12)' }}>
           <Icon name="Lightbulb" size={16} style={{ color: 'var(--amber)' }} className="mt-0.5 shrink-0" />
-          <p className="text-[13px]" style={{ color: 'var(--ink-soft)' }}>{task.hint}</p>
+          <p className="text-[13px]" style={{ color: 'var(--ink-soft)' }}><RichText>{hintLevel >= 2 && task.hint2 ? task.hint2 : (task.hint1 ?? task.hint)}</RichText></p>
         </div>
       )}
       {(!deferFormula || hintLevel >= 1) && (task.latex || task.formula) && (

@@ -118,7 +118,7 @@ function TaskList({ test, onChange }) {
       ))}
       <AddButton
         label="Добавить задание"
-        onClick={() => ops.add({ id: makeId(tasks, 'q'), type: 'choice', question: '', options: ['', ''], correct: 0, hint: '', solution: [''] })}
+        onClick={() => ops.add({ id: makeId(tasks, 'q'), type: 'choice', question: '', options: ['', ''], correct: 0, hint1: '', hint2: '', hint: '', solution: [''] })}
       />
     </div>
   )
@@ -167,9 +167,14 @@ export function TaskFields({ task, onChange }) {
       <Field label="Формула к заданию (LaTeX, необязательно)">
         <TextInput mono value={task.latex} onChange={(v) => onChange((t) => ({ ...t, latex: v }))} />
       </Field>
-      <Field label="Подсказка (необязательно)">
-        <TextInput value={task.hint} onChange={(v) => onChange((t) => ({ ...t, hint: v }))} />
-      </Field>
+      <div className="grid md:grid-cols-2 gap-2">
+        <Field label="Подсказка 1 (необязательно)" hint="Показывается после первой ошибки. Поддерживается LaTeX: $\\frac{a}{b}$ или \\(x^2\\).">
+          <TextArea value={task.hint1 ?? task.hint ?? ''} onChange={(v) => onChange((t) => ({ ...t, hint1: v, hint: v }))} rows={3} />
+        </Field>
+        <Field label="Подсказка 2 (необязательно)" hint="Показывается после второй ошибки. Поддерживается LaTeX.">
+          <TextArea value={task.hint2 || ''} onChange={(v) => onChange((t) => ({ ...t, hint2: v }))} rows={3} />
+        </Field>
+      </div>
       <Field label="Разбор решения (шаги, необязательно)">
         <div className="flex flex-col gap-1.5">
           {(task.solution || []).map((step, si) => (
