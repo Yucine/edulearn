@@ -35,65 +35,53 @@ export default function LessonPath({ course, completedLessons, onLessonClick, us
     const curvePoints = [] // плотные точки для гладкой линии дороги
     let y = 20
 
+    let globalLessonIndex = 0
+    const mascotPoses = ['idea', 'confident', 'thinking', 'happy', 'excited', 'mouse', 'chasing', 'angry', 'sad', 'sleeping', 'lazy']
+
     course.sections.forEach((section, sectionIdx) => {
       if (section.topics.length === 0) return
-      const mascotPoses = ['idea', 'confident', 'thinking', 'happy', 'excited', 'mouse', 'chasing']
-      sectionHeaders.push({ id: section.id, title: section.title, icon: section.icon, y, mascotPose: mascotPoses[sectionIdx % mascotPoses.length] })
+      sectionHeaders.push({ id: section.id, title: section.title, icon: section.icon, y })
       y += SECTION_HEADER_HEIGHT
-
-      // Длина раздела нужна заранее — от неё зависит частота волны (см. path.js),
-      // чтобы раздел любой длины гарантированно начинался и заканчивался в центре
-      const sectionLength = section.topics.reduce((sum, t) => sum + t.lessons.length, 0)
-
-      // Чётные и нечётные разделы дополнительно зеркалим — для визуального
-      // разнообразия между разделами
-      const sectionSign = sectionIdx % 2 === 0 ? 1 : -1
-      let localCursor = 0
-      let badgeAssignedForSection = false
-      const sectionStartY = y
 
       section.topics.forEach((topic) => {
         if ((topic.lessons || []).length === 0) return
         topicHeaders.push({ id: topic.id, title: topic.title, icon: topic.icon || section.icon, y })
         y += TOPIC_HEADER_HEIGHT
-        // Уроки ИМЕННО ЭТОЙ темы, кроме итогового — от них зависит,
-        // откроется ли итоговое занятие темы. ВАЖНО: считается по темам,
-        // а не по всему разделу целиком — в контенте у каждой темы своё
-        // итоговое занятие (например, у раздела "Кинематика" их несколько:
-        // по одному на тему), и если бы процент считался по всему разделу,
-        // самое первое итоговое занятие требовало бы точности по урокам
-        // ещё не пройденных (будущих) тем — то есть было бы невозможно
-        // открыть в принципе (это и была причина бага)
+
+        // Каждая тема — самостоятельный виток пути: первый и последний
+        // урок темы находятся в центре, как и начало/конец раздела.
+        const topicLength = topic.lessons.length
+        const topicStartY = y
+        const topicSign = (sectionIdx + section.topics.indexOf(topic)) % 2 === 0 ? 1 : -1
         const topicNonFinalLessonIds = topic.lessons.filter((l) => l.type !== 'final').map((l) => l.id)
 
-        topic.lessons.forEach((lesson) => {
-          const offsetX = sectionSign * computeNodeOffset(localCursor, sectionLength)
-          const atExtremum = isExtremum(localCursor, sectionLength)
-          const showBadge = (localCursor % MASCOT_EVERY === 0) || (atExtremum && !badgeAssignedForSection)
-          if (showBadge) badgeAssignedForSection = true
+        topic.lessons.forEach((lesson, topicIdx) => {
+          const offsetX = topicSign * computeNodeOffset(topicIdx, topicLength)
+          const showBadge = globalLessonIndex % MASCOT_EVERY === 0
+          const pose = mascotPoses[Math.floor(globalLessonIndex / MASCOT_EVERY) % mascotPoses.length]
 
           nodes.push({
             lesson: { ...lesson, sectionId: section.id, topicId: topic.id, topicIcon: topic.icon, topicTitle: topic.title },
             x: offsetX,
             y,
             showBadge,
+            mascotPose: pose,
             badgeIcon: section.icon,
             badgeTitle: section.title,
-            isFirstInSection: localCursor === 0,
+            isFirstInSection: topicIdx === 0 && section.topics[0]?.id === topic.id,
+            isFirstInTopic: topicIdx === 0,
             nonFinalLessonIds: topicNonFinalLessonIds,
           })
-          localCursor += 1
+          globalLessonIndex += 1
           y += NODE_SPACING
         })
-      })
 
-      // Плотная выборка точек для этого раздела — линия рисуется гладкой
-      // независимо от того, сколько реально уроков внутри раздела
-      const sectionEndY = y - NODE_SPACING + 32 // до центра последнего узла раздела
-      for (let sampleY = sectionStartY + 32; sampleY <= sectionEndY; sampleY += CURVE_SAMPLE_STEP) {
-        const fractionalIndex = (sampleY - (sectionStartY + 32)) / NODE_SPACING
-        curvePoints.push({ x: sectionSign * computeContinuousOffset(fractionalIndex, sectionLength), y: sampleY })
-      }
+        const topicEndY = y - NODE_SPACING + 32
+        for (let sampleY = topicStartY + 32; sampleY <= topicEndY; sampleY += CURVE_SAMPLE_STEP) {
+          const fractionalIndex = (sampleY - (topicStartY + 32)) / NODE_SPACING
+          curvePoints.push({ x: topicSign * computeContinuousOffset(fractionalIndex, topicLength), y: sampleY })
+        }
+      })
     })
 
     return { nodes, sectionHeaders, topicHeaders, curvePoints, totalHeight: y + 40 }
@@ -109,10 +97,20 @@ export default function LessonPath({ course, completedLessons, onLessonClick, us
     const done = completedLessons.includes(n.lesson.id)
     if (done) return { ...n, status: 'done' }
 
-    const prevInSection = !n.isFirstInSection ? layout.nodes[idx - 1] : null
+    const prevInSection = idx > 0 ? layout.nodes[idx - 1] : null
     const availableBySection = n.isFirstInSection || (prevInSection && (completedLessons.includes(prevInSection.lesson.id) || prevInSection.lesson.type === 'final'))
 
     if (!availableBySection) return { ...n, status: 'locked' }
+
+    // Итоговый урок доступен после прохождения всех обычных уроков темы
+    // с точностью не ниже 80%. Сам факт открытия урока не помечает его done.
+    if (n.lesson.type === 'final') {
+      const previousLessons = layout.nodes.filter((item) => item.lesson.topicId === n.lesson.topicId && item.lesson.type !== 'final')
+      const meetsAccuracy = previousLessons.length > 0 && previousLessons.every((item) =>
+        completedLessons.includes(item.lesson.id) && (user.lessonAccuracy[item.lesson.id] ?? 0) >= 80
+      )
+      if (!meetsAccuracy) return { ...n, status: 'locked', reason: 'accuracy' }
+    }
 
     if (!currentAssigned) {
       currentAssigned = true
@@ -185,7 +183,7 @@ export default function LessonPath({ course, completedLessons, onLessonClick, us
                 style={{
                   left: `calc(50% + ${side * (badgeCenterOffset + 8)}px)`,
                   transform: 'translateX(-50%)',
-                  top: 32 - BADGE_SIZE / 2 - 12,
+                  top: 12,
                   width: BADGE_SIZE,
                   height: BADGE_SIZE,
                   zIndex: 2,
@@ -196,7 +194,7 @@ export default function LessonPath({ course, completedLessons, onLessonClick, us
                 }}
                 title={n.badgeTitle}
               >
-                <Mascot pose={layout.sectionHeaders.find((h) => h.id === n.lesson.sectionId)?.mascotPose || 'thinking'} size={BADGE_SIZE} alt={n.badgeTitle ? `Квант — ${n.badgeTitle}` : 'Квант'} />
+                <Mascot pose={n.mascotPose || 'thinking'} size={BADGE_SIZE} alt={n.badgeTitle ? `Квант — ${n.badgeTitle}` : 'Квант'} />
               </div>
             )}
             <LessonNode lesson={n.lesson} status={n.status} offsetX={n.x} index={i} onClick={onLessonClick} accuracy={user.lessonAccuracy[n.lesson.id] ?? 100} reason={n.reason} />

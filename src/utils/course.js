@@ -77,23 +77,28 @@ export function getLessonAccessStatus(subjectId, lessonId, user) {
   const accuracy = user?.lessonAccuracy || {}
 
   for (const section of course.sections) {
-    let previousLesson = null
     for (const topic of section.topics) {
-      const nonFinalLessonIds = topic.lessons.filter((l) => l.type !== 'final').map((l) => l.id)
-      for (const lesson of topic.lessons) {
-        if (lesson.id !== lessonId) {
-          previousLesson = lesson
-          continue
-        }
+      const topicLessons = topic.lessons || []
+      const lessonIndex = topicLessons.findIndex((lesson) => lesson.id === lessonId)
+      if (lessonIndex < 0) continue
 
-        if (completed.includes(lesson.id)) return { status: 'done', lesson, section, topic }
+      const lesson = topicLessons[lessonIndex]
+      if (completed.includes(lesson.id)) return { status: 'done', lesson, section, topic }
 
-        if (previousLesson && previousLesson.type !== 'final' && !completed.includes(previousLesson.id)) {
-          return { status: 'locked', reason: 'previous', lesson, section, topic }
-        }
-
+      if (lesson.type === 'final') {
+        const regularLessons = topicLessons.filter((item) => item.type !== 'final')
+        const meetsAccuracy = regularLessons.length > 0 && regularLessons.every((item) =>
+          completed.includes(item.id) && (accuracy[item.id] ?? 0) >= 80
+        )
+        if (!meetsAccuracy) return { status: 'locked', reason: 'accuracy', lesson, section, topic }
         return { status: 'available', lesson, section, topic }
       }
+
+      const previousLesson = topicLessons.slice(0, lessonIndex).reverse().find((item) => item.type !== 'final')
+      if (previousLesson && !completed.includes(previousLesson.id)) {
+        return { status: 'locked', reason: 'previous', lesson, section, topic }
+      }
+      return { status: 'available', lesson, section, topic }
     }
   }
 
