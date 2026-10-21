@@ -31,8 +31,9 @@ export function createApp() {
   // быстрее ответ на мобильном интернете внутри Telegram
   app.use(compression())
   // Контент уроков и банка заданий может превышать стандартный лимит Express (100 КБ).
-  // 1 МБ достаточно для текущих JSON-пакетов и остаётся ниже лимита Vercel Functions (4,5 МБ).
-  app.use(express.json({ limit: '1mb' }))
+  // Разрешаем крупные пакеты контента. Vercel Functions ограничивает тело запроса примерно 4,5 МБ,
+  // поэтому ставим 4 МБ, чтобы запрос не был отклонён платформой раньше Express.
+  app.use(express.json({ limit: '4mb' }))
 
   // Общий предохранитель на весь /api — щедрый лимит, не мешает обычному
   // использованию, но не даёт одному сорвавшемуся с цепи клиенту (баг в
@@ -46,7 +47,7 @@ export function createApp() {
 
   app.use((err, _req, res, _next) => {
     if (err?.type === 'entity.too.large' || err?.status === 413) {
-      return res.status(413).json({ error: 'Данные слишком большие. Максимальный размер JSON-запроса — 1 МБ.' })
+      return res.status(413).json({ error: 'Данные слишком большие. Максимальный размер JSON-запроса — 4 МБ.' })
     }
     console.error(err)
     res.status(500).json({ error: 'Внутренняя ошибка сервера' })

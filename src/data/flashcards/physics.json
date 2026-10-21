@@ -1,46 +1,4 @@
 {
   "subject": "physics",
-  "topics": [
-    {
-      "id": "fc-top-kinematics",
-      "title": "Кинематика",
-      "cards": [
-        { "id": "fc1", "name": "Скорость равномерного движения", "latex": "v = \\dfrac{s}{t}", "expr": "\\dfrac{s}{t}" },
-        { "id": "fc2", "name": "Путь при равномерном движении", "latex": "s = v t", "expr": "v t" },
-        { "id": "fc3", "name": "Ускорение", "latex": "a = \\dfrac{v-v_0}{t}", "expr": "\\dfrac{v-v_0}{t}" },
-        { "id": "fc4", "name": "Скорость при равноускоренном движении", "latex": "v = v_0 + a t", "expr": "v_0 + a t" },
-        { "id": "fc5", "name": "Путь при равноускоренном движении (из покоя)", "latex": "s = \\dfrac{a t^2}{2}", "expr": "\\dfrac{a t^2}{2}" },
-        { "id": "fc6", "name": "Средняя скорость", "latex": "v_{\\text{ср}} = \\dfrac{s_{\\text{общ}}}{t_{\\text{общ}}}", "expr": "\\dfrac{s_{\\text{общ}}}{t_{\\text{общ}}}" }
-      ]
-    },
-    {
-      "id": "fc-top-dynamics",
-      "title": "Динамика",
-      "cards": [
-        { "id": "fc7", "name": "Второй закон Ньютона", "latex": "F = m a", "expr": "m a" },
-        { "id": "fc8", "name": "Сила тяжести", "latex": "F = m g", "expr": "m g" },
-        { "id": "fc9", "name": "Сила трения", "latex": "F = \\mu N", "expr": "\\mu N" },
-        { "id": "fc10", "name": "Вес тела на опоре", "latex": "P = m g", "expr": "m g" }
-      ]
-    },
-    {
-      "id": "fc-top-mechanics",
-      "title": "Механика: энергия и импульс",
-      "cards": [
-        { "id": "fc11", "name": "Импульс тела", "latex": "p = m v", "expr": "m v" },
-        { "id": "fc12", "name": "Кинетическая энергия", "latex": "E_k = \\dfrac{m v^2}{2}", "expr": "\\dfrac{m v^2}{2}" },
-        { "id": "fc13", "name": "Потенциальная энергия", "latex": "E_p = m g h", "expr": "m g h" }
-      ]
-    },
-    {
-      "id": "fc-top-oscillations",
-      "title": "Колебания и давление",
-      "cards": [
-        { "id": "fc14", "name": "Период математического маятника", "latex": "T = 2\\pi\\sqrt{\\dfrac{l}{g}}", "expr": "2\\pi\\sqrt{\\dfrac{l}{g}}" },
-        { "id": "fc15", "name": "Частота колебаний", "latex": "f = \\dfrac{1}{T}", "expr": "\\dfrac{1}{T}" },
-        { "id": "fc16", "name": "Давление", "latex": "P = \\dfrac{F}{S}", "expr": "\\dfrac{F}{S}" },
-        { "id": "fc17", "name": "Давление жидкости", "latex": "P = \\rho g h", "expr": "\\rho g h" }
-      ]
-    }
-  ]
+  "topics": []
 }

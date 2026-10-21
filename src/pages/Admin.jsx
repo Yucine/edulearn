@@ -383,6 +383,7 @@ function QuickInfo({ icon, label, text }) {
 
 function ContentTab({ email, password }) {
   const [subject, setSubject] = useState('physics')
+  const [extraSubjects, setExtraSubjects] = useState(() => { try { return JSON.parse(localStorage.getItem('eduquest-extra-subjects') || '[]') } catch { return [] } })
   const [kind, setKind] = useState('course')
   const [data, setData] = useState(null) // распарсенный документ — редактируется формой
   const [rawMode, setRawMode] = useState(false)
@@ -500,6 +501,31 @@ function ContentTab({ email, password }) {
         </p>
       </div>
 
+      <div className="flex items-center justify-between gap-2 mb-2">
+        <p className="text-[12px] font-bold" style={{ color: 'var(--ink-soft)' }}>Предметы</p>
+        <button
+          type="button"
+          onClick={() => {
+            const name = window.prompt('Название нового предмета')
+            if (!name?.trim()) return
+            const id = name.trim().toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `subject-${Date.now()}`
+            if ([...subjects, ...extraSubjects].some((item) => item.id === id)) { window.alert('Предмет с таким идентификатором уже существует'); return }
+            const next = [...extraSubjects, { id, name: name.trim(), icon: 'BookOpen', color: '#4F5DFF' }]
+            setExtraSubjects(next)
+            try { localStorage.setItem('eduquest-extra-subjects', JSON.stringify(next)) } catch {}
+            setSubject(id)
+            const blank = kind === 'course' ? { subject: id, sections: [] } : kind === 'flashcards' ? { subject: id, topics: [] } : kind === 'theory' ? { subject: id, sections: [] } : { subject: id, tests: [] }
+            setData(blank)
+            setRawText(JSON.stringify(blank, null, 2))
+            setRawMode(false)
+            setDirty(true)
+            setStatus('loaded')
+            setMessage(`Создан пустой предмет «${name.trim()}». Нажмите «Сохранить», чтобы записать выбранный тип контента в базу.`)
+          }}
+          className="px-3 py-2 rounded-xl text-[12px] font-bold flex items-center gap-1.5"
+          style={{ background: 'var(--primary)', color: '#fff' }}
+        ><Icon name="Plus" size={14} /> Добавить предмет</button>
+      </div>
       <div className="flex gap-2 mb-3">
         <select
           value={subject}
@@ -507,7 +533,7 @@ function ContentTab({ email, password }) {
           className="flex-1 px-3 py-2.5 rounded-xl border-2 font-semibold text-[13px]"
           style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
         >
-          {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          {[...subjects, ...extraSubjects].map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
         <select
           value={kind}
@@ -541,7 +567,7 @@ function ContentTab({ email, password }) {
         <>
           <div className="flex items-center justify-between mb-2.5">
             <span className="text-[12px] font-bold" style={{ color: 'var(--ink-soft)' }}>
-              {CONTENT_KINDS.find((k) => k.id === kind)?.label} · {subjects.find((s) => s.id === subject)?.name} {dirty && <span style={{ color: 'var(--coral)' }}>· есть несохранённые изменения</span>}
+              {CONTENT_KINDS.find((k) => k.id === kind)?.label} · {[...subjects, ...extraSubjects].find((s) => s.id === subject)?.name} {dirty && <span style={{ color: 'var(--coral)' }}>· есть несохранённые изменения</span>}
             </span>
             <button
               onClick={toggleRaw}

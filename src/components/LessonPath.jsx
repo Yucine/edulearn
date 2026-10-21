@@ -7,6 +7,8 @@ import { buildSmoothPath, computeNodeOffset, computeContinuousOffset, isExtremum
 
 const NODE_SPACING = 122
 const SECTION_HEADER_HEIGHT = 64
+const TOPIC_HEADER_HEIGHT = 42
+const MASCOT_EVERY = 5
 const BADGE_SIZE = 76
 const CURVE_SAMPLE_STEP = 6 // px — шаг дискретизации самой линии дороги, для гладкости
 
@@ -28,7 +30,8 @@ export default function LessonPath({ course, completedLessons, onLessonClick, us
 
   const layout = useMemo(() => {
     const nodes = []
-    const sectionHeaders = [] // { title, icon, y, mascotPose }
+    const sectionHeaders = [] // section headings
+    const topicHeaders = [] // topic headings, visible on the path
     const curvePoints = [] // плотные точки для гладкой линии дороги
     let y = 20
 
@@ -50,6 +53,9 @@ export default function LessonPath({ course, completedLessons, onLessonClick, us
       const sectionStartY = y
 
       section.topics.forEach((topic) => {
+        if ((topic.lessons || []).length === 0) return
+        topicHeaders.push({ id: topic.id, title: topic.title, icon: topic.icon || section.icon, y })
+        y += TOPIC_HEADER_HEIGHT
         // Уроки ИМЕННО ЭТОЙ темы, кроме итогового — от них зависит,
         // откроется ли итоговое занятие темы. ВАЖНО: считается по темам,
         // а не по всему разделу целиком — в контенте у каждой темы своё
@@ -63,7 +69,7 @@ export default function LessonPath({ course, completedLessons, onLessonClick, us
         topic.lessons.forEach((lesson) => {
           const offsetX = sectionSign * computeNodeOffset(localCursor, sectionLength)
           const atExtremum = isExtremum(localCursor, sectionLength)
-          const showBadge = atExtremum && !badgeAssignedForSection
+          const showBadge = (localCursor % MASCOT_EVERY === 0) || (atExtremum && !badgeAssignedForSection)
           if (showBadge) badgeAssignedForSection = true
 
           nodes.push({
@@ -90,7 +96,7 @@ export default function LessonPath({ course, completedLessons, onLessonClick, us
       }
     })
 
-    return { nodes, sectionHeaders, curvePoints, totalHeight: y + 40 }
+    return { nodes, sectionHeaders, topicHeaders, curvePoints, totalHeight: y + 40 }
   }, [course])
 
   // Статусы: done / locked (жди прохождения предыдущего урока ЭТОГО раздела) /
@@ -104,18 +110,9 @@ export default function LessonPath({ course, completedLessons, onLessonClick, us
     if (done) return { ...n, status: 'done' }
 
     const prevInSection = !n.isFirstInSection ? layout.nodes[idx - 1] : null
-    const availableBySection = n.isFirstInSection || (prevInSection && completedLessons.includes(prevInSection.lesson.id))
+    const availableBySection = n.isFirstInSection || (prevInSection && (completedLessons.includes(prevInSection.lesson.id) || prevInSection.lesson.type === 'final'))
 
     if (!availableBySection) return { ...n, status: 'locked' }
-
-    // Итоговое занятие ТЕМЫ открывается, только если КАЖДЫЙ урок именно
-    // этой темы (не всего раздела — см. nonFinalLessonIds выше) пройден с
-    // точностью не ниже 80% — иначе просто "прошёл и забыл" не даёт
-    // закрыть тему
-    if (n.lesson.type === 'final') {
-      const allGoodEnough = n.nonFinalLessonIds.every((id) => (user.lessonAccuracy[id] || 0) >= 80)
-      if (!allGoodEnough) return { ...n, status: 'locked', reason: 'accuracy' }
-    }
 
     if (!currentAssigned) {
       currentAssigned = true
@@ -155,6 +152,20 @@ export default function LessonPath({ course, completedLessons, onLessonClick, us
             style={{ background: 'var(--surface)', color: 'var(--primary)', boxShadow: 'var(--shadow-card)' }}
           >
             <Icon name={h.icon || 'BookOpen'} size={15} /> {h.title}
+          </motion.div>
+        </div>
+      ))}
+
+      {layout.topicHeaders.map((h) => (
+        <div key={h.id} className="absolute left-0 right-0 flex justify-center" style={{ top: h.y }}>
+          <motion.div
+            initial={{ opacity: 0, y: -5 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: false }}
+            className="px-4 py-2 rounded-2xl font-display font-bold text-[12px] flex items-center gap-1.5 border"
+            style={{ background: 'var(--surface-muted)', color: 'var(--ink)', borderColor: 'var(--border)', boxShadow: 'var(--shadow-card)', maxWidth: '90%' }}
+          >
+            <Icon name={h.icon || 'BookOpen'} size={14} /> <span className="truncate">{h.title}</span>
           </motion.div>
         </div>
       ))}

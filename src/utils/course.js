@@ -88,13 +88,8 @@ export function getLessonAccessStatus(subjectId, lessonId, user) {
 
         if (completed.includes(lesson.id)) return { status: 'done', lesson, section, topic }
 
-        if (previousLesson && !completed.includes(previousLesson.id)) {
+        if (previousLesson && previousLesson.type !== 'final' && !completed.includes(previousLesson.id)) {
           return { status: 'locked', reason: 'previous', lesson, section, topic }
-        }
-
-        if (lesson.type === 'final') {
-          const ready = nonFinalLessonIds.every((id) => (accuracy[id] || 0) >= 80)
-          if (!ready) return { status: 'locked', reason: 'accuracy', lesson, section, topic }
         }
 
         return { status: 'available', lesson, section, topic }
