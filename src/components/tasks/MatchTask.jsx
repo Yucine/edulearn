@@ -142,7 +142,7 @@ export default function MatchTask({ task, hintLevel, onAnswer }) {
       </p>
 
       <TaskImage task={task} />
-      {(!deferFormula || hintLevel >= 1) && (task.latex || task.formula) && (
+      {(!deferFormula || hintLevel >= 2) && (task.latex || task.formula) && (
         <div className="mb-3 p-3 rounded-xl text-center" style={{ background: 'var(--surface-muted)' }}>
           <Formula latex={task.latex} fallback={task.formula} color="var(--primary)" />
         </div>

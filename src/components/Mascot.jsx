@@ -2,12 +2,10 @@ import { motion } from 'framer-motion'
 
 const POSES = {
   angry: '/mascot/angry.webp',
-  chasing: '/mascot/chasing.webp',
   confident: '/mascot/confident.webp',
   sad: '/mascot/sad.webp',
   excited: '/mascot/excited.webp',
   happy: '/mascot/happy.webp',
-  mouse: '/mascot/mouse.webp',
   thinking: '/mascot/thinking.webp',
   idea: '/mascot/idea.webp',
   sleeping: '/mascot/sleeping.webp',

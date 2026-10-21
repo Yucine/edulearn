@@ -42,7 +42,7 @@ export default function InputTask({ task, hintLevel, onAnswer, hideFeedback = fa
           <p className="text-[13px]" style={{ color: 'var(--ink-soft)' }}><RichText>{hintLevel >= 2 && task.hint2 ? task.hint2 : (task.hint1 ?? task.hint)}</RichText></p>
         </div>
       )}
-      {(!deferFormula || hintLevel >= 1) && (task.latex || task.formula) && (
+      {(!deferFormula || hintLevel >= 2) && (task.latex || task.formula) && (
         <div className="mb-3 p-3 rounded-xl text-center" style={{ background: 'var(--surface-muted)' }}>
           <Formula latex={task.latex} fallback={task.formula} color="var(--primary)" />
         </div>

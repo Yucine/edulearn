@@ -110,6 +110,9 @@ function LessonRunner({ lesson, subjectId }) {
   const [showBearConfirm, setShowBearConfirm] = useState(false)
   const [bearHintTaskId, setBearHintTaskId] = useState(null)
   const lastLessonResult = useAppStore((s) => s.lastLessonResult)
+  // Результат принадлежит только тому уроку, который его создал. Не показываем
+  // сводку прошлого урока при первом открытии следующего.
+  const currentLessonResult = lastLessonResult?.lessonId === lesson?.id ? lastLessonResult : null
   const clearLessonResult = useAppStore((s) => s.clearLessonResult)
   const sectionCompleteNotice = useAppStore((s) => s.sectionCompleteNotice)
   const clearSectionCompleteNotice = useAppStore((s) => s.clearSectionCompleteNotice)
@@ -185,7 +188,7 @@ function LessonRunner({ lesson, subjectId }) {
   // Единая точка перехода к следующему шагу цепочки — так порядок шагов
   // описан один раз, а не продублирован в обработчике каждого экрана
   const advanceReward = (from) => {
-    if (from === 'stats' && lastLessonResult?.wasFirstToday) {
+    if (from === 'stats' && currentLessonResult?.wasFirstToday) {
       setRewardStep('streak')
       return
     }
@@ -215,7 +218,7 @@ function LessonRunner({ lesson, subjectId }) {
   const isQueueEmpty = queue.length === 0 && !revealTask
 
   useEffect(() => {
-    if (!lesson || phase !== 'tasks' || !isQueueEmpty || lastLessonResult) return
+    if (!lesson || phase !== 'tasks' || !isQueueEmpty || currentLessonResult) return
 
     // Когда закончились все исходные задания, запускаем отдельный второй
     // проход по ошибочным заданиям. mistakeIds пополняется по мере первого
@@ -231,17 +234,17 @@ function LessonRunner({ lesson, subjectId }) {
   }, [phase, isQueueEmpty, lesson, taskPass, mistakeIds, lastLessonResult])
 
   useEffect(() => {
-    if (lastLessonResult) clearActiveGameSession()
+    if (currentLessonResult) clearActiveGameSession()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lastLessonResult])
+  }, [currentLessonResult])
 
   useEffect(() => {
-    if (lastLessonResult && !rewardStep) {
+    if (currentLessonResult && !rewardStep) {
       setRewardStep('stats')
       setPendingAd(registerLessonForAds())
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lastLessonResult])
+  }, [currentLessonResult])
 
   useEffect(() => {
     if (!milestone) return
@@ -573,16 +576,16 @@ function LessonRunner({ lesson, subjectId }) {
         </div>
       )}
 
-      {rewardStep === 'stats' && lastLessonResult && (
+      {rewardStep === 'stats' && currentLessonResult && (
         <RewardModal
-          result={lastLessonResult}
+          result={currentLessonResult}
           onContinue={() => advanceReward('stats')}
         />
       )}
 
-      {rewardStep === 'streak' && lastLessonResult && (
+      {rewardStep === 'streak' && currentLessonResult && (
         <StreakUpOverlay
-          streak={lastLessonResult.newStreak}
+          streak={currentLessonResult.newStreak}
           onDone={() => advanceReward('streak')}
         />
       )}

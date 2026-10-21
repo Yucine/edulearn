@@ -36,7 +36,7 @@ export default function LessonPath({ course, completedLessons, onLessonClick, us
     let y = 20
 
     let globalLessonIndex = 0
-    const mascotPoses = ['idea', 'confident', 'thinking', 'happy', 'excited', 'mouse', 'chasing', 'angry', 'sad', 'sleeping', 'lazy']
+    const mascotPoses = ['idea', 'confident', 'thinking', 'happy', 'excited', 'angry', 'sad', 'sleeping', 'lazy']
 
     course.sections.forEach((section, sectionIdx) => {
       if (section.topics.length === 0) return
