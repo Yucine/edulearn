@@ -122,6 +122,8 @@ function LessonRunner({ lesson, subjectId }) {
   const [showExitConfirm, setShowExitConfirm] = useState(false)
   const [energyBlocked, setEnergyBlocked] = useState(false)
   const energySpentRef = useRef(false)
+  // Prevent the completion effect from firing twice before the store update renders.
+  const completionStartedRef = useRef(false)
 
   // На бесплатном тарифе урок стоит 1 энергию — списываем один раз при
   // открытии урока; если энергии не осталось, урок не начинается
@@ -218,7 +220,7 @@ function LessonRunner({ lesson, subjectId }) {
   const isQueueEmpty = queue.length === 0 && !revealTask
 
   useEffect(() => {
-    if (!lesson || phase !== 'tasks' || !isQueueEmpty || currentLessonResult) return
+    if (!lesson || phase !== 'tasks' || !isQueueEmpty || currentLessonResult || completionStartedRef.current) return
 
     // Когда закончились все исходные задания, запускаем отдельный второй
     // проход по ошибочным заданиям. mistakeIds пополняется по мере первого
@@ -229,6 +231,7 @@ function LessonRunner({ lesson, subjectId }) {
       return
     }
 
+    completionStartedRef.current = true
     completeLesson(lesson, { mistakes: mistakesTotal, correctFirstTry, totalTasks: lessonTasks.length }, subjectId)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, isQueueEmpty, lesson, taskPass, mistakeIds, lastLessonResult])
