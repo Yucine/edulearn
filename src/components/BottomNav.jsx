@@ -26,7 +26,8 @@ export default function BottomNav() {
       <LockedTabToast info={lockedInfo} onClose={() => setLockedInfo(null)} />
 
       {NAV_TABS.map((tab) => {
-        const { locked, reason } = getTabLockInfo(tab.key, user)
+        const lockInfo = getTabLockInfo(tab.key, user)
+        const { locked, reason } = lockInfo
 
         if (locked) {
           return (

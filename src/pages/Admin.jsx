@@ -36,7 +36,7 @@ export default function Admin() {
   const [authed, setAuthed] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const [tab, setTab] = useState('users') // users | content | achievements
+  const [tab, setTab] = useState('users') // users | content
 
   const login = async () => {
     setError('')
@@ -114,13 +114,7 @@ export default function Admin() {
         >
           Пользователи
         </button>
-        <button
-          onClick={() => setTab('achievements')}
-          className="flex-1 py-2.5 rounded-xl font-bold text-[13px]"
-          style={{ background: tab === 'achievements' ? 'var(--primary)' : 'var(--surface-muted)', color: tab === 'achievements' ? '#fff' : 'var(--ink-soft)' }}
-        >
-          Достижения
-        </button>
+
         <button
           onClick={() => setTab('content')}
           className="flex-1 py-2.5 rounded-xl font-bold text-[13px]"
@@ -132,30 +126,8 @@ export default function Admin() {
 
       {tab === 'users' && <UsersTab email={email} password={password} />}
       {tab === 'content' && <ContentTab email={email} password={password} />}
-      {tab === 'achievements' && <AchievementsTab />}
     </div>
   )
-}
-
-function AchievementsTab() {
-  const [items, setItems] = useState(() => { try { return JSON.parse(localStorage.getItem('eduquest-custom-achievements') || '[]') } catch { return [] } })
-  const [draft, setDraft] = useState({ name: '', description: '', icon: 'Trophy', condition: 'lessonsCompleted>=1' })
-  const [message, setMessage] = useState('')
-  const save = (next) => { setItems(next); try { localStorage.setItem('eduquest-custom-achievements', JSON.stringify(next)); setMessage('Достижения сохранены в этом браузере') } catch { setMessage('Не удалось сохранить достижения') } }
-  return <div className="flex flex-col gap-3">
-    <div className="rounded-2xl p-4" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}>
-      <p className="font-display font-bold text-[16px] mb-1">Создание достижения</p>
-      <p className="text-[11.5px] mb-3" style={{ color: 'var(--ink-soft)' }}>Заполните название, описание, иконку и условие. Условия должны соответствовать поддерживаемым правилам приложения.</p>
-      <label className="text-[12px] font-bold">Название</label><input className="w-full rounded-xl p-2.5 mt-1 mb-3" style={{ background: 'var(--bg)', color: 'var(--ink)' }} value={draft.name} onChange={e=>setDraft({...draft,name:e.target.value})} placeholder="Первый шаг" />
-      <label className="text-[12px] font-bold">Описание</label><textarea className="w-full rounded-xl p-2.5 mt-1 mb-3" style={{ background: 'var(--bg)', color: 'var(--ink)' }} value={draft.description} onChange={e=>setDraft({...draft,description:e.target.value})} placeholder="Пройди свой первый урок" />
-      <label className="text-[12px] font-bold">Иконка (Lucide)</label><input className="w-full rounded-xl p-2.5 mt-1 mb-3" style={{ background: 'var(--bg)', color: 'var(--ink)' }} value={draft.icon} onChange={e=>setDraft({...draft,icon:e.target.value})} />
-      <label className="text-[12px] font-bold">Условие</label><select className="w-full rounded-xl p-2.5 mt-1 mb-3" style={{ background: 'var(--bg)', color: 'var(--ink)' }} value={draft.condition} onChange={e=>setDraft({...draft,condition:e.target.value})}><option value="lessonsCompleted>=1">Пройти первый урок</option><option value="streak>=3">Стрик 3 дня</option><option value="streak>=7">Стрик 7 дней</option><option value="sectionCompleted">Завершить раздел</option><option value="leagueUp">Повышение лиги</option></select>
-      <button className="w-full rounded-xl py-2.5 font-bold text-white" style={{ background: 'var(--primary)' }} onClick={() => { if (!draft.name.trim()) { setMessage('Укажи название достижения'); return } const next=[...items,{...draft,id:`custom-${Date.now()}`}]; save(next); setDraft({name:'',description:'',icon:'Trophy',condition:'lessonsCompleted>=1'}) }}>Добавить достижение</button>
-      {message && <p className="text-[12px] mt-2" style={{ color: 'var(--ink-soft)' }}>{message}</p>}
-    </div>
-    {items.map((item,i)=><div key={item.id} className="rounded-xl p-3 flex items-center gap-2" style={{ background:'var(--surface)' }}><div className="flex-1"><p className="font-bold text-[13px]">{item.name}</p><p className="text-[11px]" style={{color:'var(--ink-soft)'}}>{item.description} · {item.condition}</p></div><button onClick={()=>save(items.filter((_,j)=>i!==j))} className="text-[12px] font-bold" style={{color:'var(--coral)'}}>Удалить</button></div>)}
-    <p className="text-[11px]" style={{color:'var(--ink-faint)'}}>Важно: сейчас пользовательские достижения сохраняются локально в браузере менеджера; для общего доступа всем ученикам нужно перенести их в серверное хранилище.</p>
-  </div>
 }
 
 function UsersTab({ email, password }) {

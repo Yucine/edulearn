@@ -626,12 +626,19 @@ export const useAppStore = create(
 
         const conditionMap = {
           'lessonsCompleted>=1': user.completedLessons.length >= 1,
+          'lessonsCompleted>=5': user.completedLessons.length >= 5,
+          'lessonsCompleted>=10': user.completedLessons.length >= 10,
           'streak>=3': user.streak >= 3,
           'streak>=7': user.streak >= 7,
+          'streak>=14': user.streak >= 14,
           sectionCompleted: user.completedLessons.includes('les-um-final'),
           leagueUp: user.leagueDelta === 'up',
+          'points>=1000': user.points >= 1000,
+          'gems>=100': user.gems >= 100,
+          perfectFlashcards: Object.values(user.bestFlashcardFlipByTopic || {}).some((r) => r && r.total > 0 && r.known === r.total),
+          perfectMatching: Object.values(user.bestFlashcardMatchByTopic || {}).some((r) => r && r.errors === 0 && r.correct >= 20),
+          perfectTest: Object.values(user.bestTestScoreByTest || {}).some((r) => r && r.total > 0 && r.correct === r.total),
         }
-
         for (const ach of achievementsData) {
           if (!unlocked.has(ach.id) && conditionMap[ach.condition]) {
             unlocked.add(ach.id)

@@ -28,7 +28,7 @@ export default function Leaderboard() {
   // через Telegram) — null, пока не загрузились или бэкенд недоступен,
   // тогда используем локальные демо-данные как раньше
   const [serverRoster, setServerRoster] = useState(null)
-  const [loadingServer, setLoadingServer] = useState(false)
+  const [loadingServer, setLoadingServer] = useState(Boolean(user.telegramId))
   const [myServerLeagueIndex, setMyServerLeagueIndex] = useState(null)
   const [hasSnappedToMyLeague, setHasSnappedToMyLeague] = useState(false)
 
@@ -41,18 +41,18 @@ export default function Leaderboard() {
     setLoadingServer(true)
     api.fetchLeaderboard(viewedLeagueIndex).then((res) => {
       if (cancelled) return
-      setLoadingServer(false)
       setServerRoster(res?.users ?? null)
       if (res && typeof res.myLeagueIndex === 'number') {
         setMyServerLeagueIndex(res.myLeagueIndex)
-        // При первой успешной загрузке сразу показываем СВОЮ лигу, даже
-        // если она отличается от локального дефолта (сервер знает лучше)
         if (!hasSnappedToMyLeague) {
           setHasSnappedToMyLeague(true)
           if (res.myLeagueIndex !== viewedLeagueIndex) setViewedLeagueIndex(res.myLeagueIndex)
         }
       }
-    })
+    }).catch((error) => {
+      console.warn('[EduQuest] Не удалось загрузить лидерборд:', error)
+      if (!cancelled) setServerRoster(null)
+    }).finally(() => { if (!cancelled) setLoadingServer(false) })
     return () => {
       cancelled = true
     }
@@ -60,11 +60,6 @@ export default function Leaderboard() {
   }, [viewedLeagueIndex, user.telegramId, user.points])
 
   const currentLeagueIndex = myServerLeagueIndex ?? leaderboardData.currentLeagueIndex
-  // Не показываем локальную бронзовую лигу до ответа сервера: иначе пользователь
-  // сначала видит неверную лигу, а затем интерфейс переключается на свою.
-  if (user.telegramId && loadingServer && !hasSnappedToMyLeague) {
-    return <div className="px-4 pt-8 pb-6"><div className="rounded-2xl p-5 text-center" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}><p className="font-bold text-[14px]">Загружаем твою лигу…</p><p className="text-[12px] mt-1" style={{ color: 'var(--ink-soft)' }}>Определяем актуальное место в таблице</p></div></div>
-  }
   const isOwnLeague = viewedLeagueIndex === currentLeagueIndex
   const viewedLeague = leaderboardData.leagues[viewedLeagueIndex]
   const nextLeague = leaderboardData.leagues[viewedLeagueIndex + 1]
@@ -93,6 +88,12 @@ export default function Leaderboard() {
   const inPromoteZone = isOwnLeague && !isAlone && myRank <= PROMOTE_COUNT
   const inDemoteZone = isOwnLeague && !isAlone && myRank > total - DEMOTE_COUNT
   const myReward = isOwnLeague && !isAlone ? rewardForRank(myRank) : null
+
+  // Важно: все хуки вызываются до условного экрана загрузки, иначе при
+  // завершении запроса React получал разное число хуков и экран мог белеть.
+  if (user.telegramId && loadingServer && !hasSnappedToMyLeague) {
+    return <div className="px-4 pt-8 pb-6 min-h-[50vh] flex items-center justify-center"><div className="w-full rounded-2xl p-6 text-center" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}><div className="mx-auto mb-3 h-8 w-8 rounded-full border-2 border-current border-t-transparent animate-spin" style={{ color: 'var(--primary)' }} /><p className="font-bold text-[14px]">Загружаем таблицу лидеров…</p><p className="text-[12px] mt-1" style={{ color: 'var(--ink-soft)' }}>Подключаем данные лиги</p></div></div>
+  }
 
   return (
     <div className="px-4 pt-4 pb-6">

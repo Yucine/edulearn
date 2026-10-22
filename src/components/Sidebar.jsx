@@ -46,7 +46,8 @@ export default function Sidebar() {
 
       <nav className="flex flex-col gap-1">
         {NAV_TABS.map((tab) => {
-          const { locked, reason } = getTabLockInfo(tab.key, user)
+          const lockInfo = getTabLockInfo(tab.key, user)
+          const { locked, reason } = lockInfo
           if (locked) {
             return (
               <button

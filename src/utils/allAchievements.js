@@ -10,10 +10,6 @@ export function getAllAchievements() {
   for (const ach of achievementsData) {
     list.push({ ...ach, category: 'Общие' })
   }
-  try {
-    const custom = JSON.parse(localStorage.getItem('eduquest-custom-achievements') || '[]')
-    for (const ach of custom) list.push({ ...ach, category: 'Созданные менеджером' })
-  } catch {}
   for (const ach of getFlashcardAchievements()) {
     list.push({ ...ach, category: 'Карточки' })
   }
