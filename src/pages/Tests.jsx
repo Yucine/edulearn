@@ -132,7 +132,7 @@ function TestRunner({ test, onExit }) {
   const clearActiveGameSession = useAppStore((s) => s.clearActiveGameSession)
   const [idx, setIdx] = useState(0)
   const [pendingCorrect, setPendingCorrect] = useState(null)
-  const [answers, setAnswers] = useState([]) // { task, correct } — по каждому заданию, для сводки в конце
+  const [answers, setAnswers] = useState(() => Array(test.tasks.length).fill(null)) // ответ по индексу задания
   const [timeLeft, setTimeLeft] = useState(test.timeLimitMin * 60)
   const [done, setDone] = useState(false)
   const [outcome, setOutcome] = useState(null)
@@ -180,7 +180,7 @@ function TestRunner({ test, onExit }) {
   const finish = (finalAnswers) => {
     if (done) return
     setDone(true)
-    const correctCount = finalAnswers.filter((a) => a.correct).length
+    const correctCount = finalAnswers.filter((a) => a?.correct).length
     setOutcome(submitTestResult(test.id, { correct: correctCount, total: test.tasks.length }))
   }
 
@@ -190,14 +190,13 @@ function TestRunner({ test, onExit }) {
   }
 
   const handleContinue = () => {
-    const finalAnswers = [...answers, { task, correct: pendingCorrect }]
+    const finalAnswers = [...answers]
+    finalAnswers[idx] = { task, correct: pendingCorrect }
     setAnswers(finalAnswers)
     setPendingCorrect(null)
-    if (idx + 1 >= test.tasks.length) {
-      finish(finalAnswers)
-    } else {
-      setIdx((i) => i + 1)
-    }
+    const nextUnanswered = finalAnswers.findIndex((a) => !a)
+    if (nextUnanswered < 0) finish(finalAnswers)
+    else setIdx(nextUnanswered)
   }
 
   // Enter подтверждает текущее задание, как и клик по кнопке "Далее"
@@ -211,7 +210,8 @@ function TestRunner({ test, onExit }) {
   }, [pendingCorrect, idx, answers])
 
   if (done) {
-    const correctCount = answers.filter((a) => a.correct).length
+    const completedAnswers = answers.filter(Boolean)
+    const correctCount = completedAnswers.filter((a) => a.correct).length
     const pct = Math.round((test.tasks.length ? correctCount / test.tasks.length : 0) * 100)
     return (
       <div className="px-4 pt-8 pb-8 flex flex-col items-center text-center">
@@ -237,7 +237,8 @@ function TestRunner({ test, onExit }) {
         <div className="w-full text-left mb-6">
           <p className="font-bold text-[14px] mb-2.5">Сводка по заданиям</p>
           <div className="flex flex-col gap-2">
-            {answers.map((a, i) => {
+            {answers.filter(Boolean).map((a) => {
+              const i = test.tasks.findIndex((t) => t.id === a.task.id)
               const isExpanded = expandedIdx === i
               return (
                 <div key={a.task.id + i} className="rounded-2xl overflow-hidden" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}>
@@ -332,13 +333,19 @@ function TestRunner({ test, onExit }) {
                   className="w-full mt-5 py-3.5 rounded-2xl font-bold text-white flex items-center justify-center gap-2"
                   style={{ background: 'var(--primary)' }}
                 >
-                  {idx + 1 >= test.tasks.length ? 'Завершить тест' : 'Далее'}
+                  {answers.every((a, i) => i === idx ? true : Boolean(a)) ? 'Завершить тест' : 'Сохранить и далее'}
                   <Icon name="ChevronRight" size={18} />
                 </motion.button>
               )}
             </motion.div>
           )}
         </AnimatePresence>
+      </div>
+      <div className="sticky bottom-0 px-4 py-3 border-t" style={{ background: 'var(--surface)', borderColor: 'var(--border)' }}>
+        <p className="text-[10.5px] mb-2 text-center" style={{ color: 'var(--ink-soft)' }}>Номера заданий · {answers.filter(Boolean).length} из {test.tasks.length} отвечено</p>
+        <div className="flex gap-1.5 overflow-x-auto pb-1">
+          {test.tasks.map((t, i) => { const answered = Boolean(answers[i]) || (i === idx && pendingCorrect !== null); const current = i === idx; return <button key={t.id} onClick={() => { if (pendingCorrect !== null) { const next = [...answers]; next[idx] = { task, correct: pendingCorrect }; setAnswers(next); setPendingCorrect(null) } setIdx(i) }} className="shrink-0 w-9 h-9 rounded-xl text-xs font-bold" style={{ background: current ? 'var(--primary)' : answered ? 'rgba(31,190,114,.14)' : 'var(--surface-muted)', color: current ? '#fff' : answered ? 'var(--mint)' : 'var(--ink-soft)', border: current ? '2px solid var(--primary)' : '1px solid var(--border)' }}>{i + 1}</button> })}
+        </div>
       </div>
     </div>
   )

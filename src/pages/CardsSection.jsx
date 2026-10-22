@@ -50,7 +50,7 @@ function useGameSession(done, onExit) {
   return { showConfirm, setShowConfirm, requestExit }
 }
 
-const SESSION_SIZE = 8
+const SESSION_SIZE = 20
 const MATCH_DURATION = 60
 
 // Раздел "Карточки" внутри объединённой страницы "Материалы" — предмет

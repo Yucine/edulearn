@@ -47,6 +47,7 @@ const initialUser = {
   avatarId: DEFAULT_AVATAR,
   unlockedAvatars: [DEFAULT_AVATAR, 'av-cat'],
   ownedBoosters: {}, // { 'sh-turbo': 2, ... }
+  turboActiveUntil: null,
 
   subscription: 'free', // legacy fallback; актуальный тариф хранится по предметам
   subjectSubscriptions: {}, // { physics: { tier: 'fan', expiresAt: '2026-12-31' } }
@@ -412,7 +413,7 @@ export const useAppStore = create(
         const byTopic = get().user.bestFlashcardMatchByTopic
         const prev = byTopic[topicId] || null
         const isFirstEver = !prev
-        const isPerfect = errors === 0 && correct > 10
+        const isPerfect = errors === 0 && correct >= 20
         const isImprovement = isFirstEver || correct > prev.correct || (correct === prev.correct && errors < prev.errors)
         const earnedGems = isImprovement ? (isFirstEver ? 5 : 5 + Math.max(0, correct - prev.correct)) : 0
 
@@ -467,9 +468,12 @@ export const useAppStore = create(
         if (gems < item.price) return { ok: false, reason: 'not_enough_gems' }
         set((state) => {
           if (item.type === 'freeze') {
-            return {
-              user: { ...state.user, gems: state.user.gems - item.price, freezes: state.user.freezes + 1 },
-            }
+            return { user: { ...state.user, gems: state.user.gems - item.price, freezes: state.user.freezes + 1 } }
+          }
+          if (itemId === 'sh-turbo') {
+            const now = Date.now()
+            const start = Math.max(now, Number(state.user.turboActiveUntil || 0))
+            return { user: { ...state.user, gems: state.user.gems - item.price, turboActiveUntil: start + 30 * 60 * 1000 } }
           }
           const owned = { ...state.user.ownedBoosters }
           owned[itemId] = (owned[itemId] || 0) + 1

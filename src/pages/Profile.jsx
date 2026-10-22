@@ -249,6 +249,7 @@ function ShopTab({ user }) {
   const forcingCat = user.completedLessons.length >= 1 && !user.tourVisited.catAvatarPicked && user.avatarId !== 'av-cat'
 
   const handleBuy = (item) => {
+    if (item.id === 'sh-turbo' && !window.confirm('«Торопыга» активируется сразу после покупки и действует 30 минут. Купить и активировать сейчас?')) return
     const res = buyBooster(item.id)
     setToast(res.ok ? `Куплено: ${item.name}` : 'Недостаточно кристаллов')
     setTimeout(() => setToast(null), 1800)

@@ -108,6 +108,9 @@ function LessonRunner({ lesson, subjectId }) {
   const ownedBoosters = useAppStore((s) => s.user.ownedBoosters || {})
   const consumeBooster = useAppStore((s) => s.consumeBooster)
   const [showBearConfirm, setShowBearConfirm] = useState(false)
+  const [showSecondChanceConfirm, setShowSecondChanceConfirm] = useState(false)
+  const [secondChanceArmed, setSecondChanceArmed] = useState(false)
+  const [taskRetryKey, setTaskRetryKey] = useState(0)
   const [bearHintTaskId, setBearHintTaskId] = useState(null)
   const lastLessonResult = useAppStore((s) => s.lastLessonResult)
   // Результат принадлежит только тому уроку, который его создал. Не показываем
@@ -270,6 +273,7 @@ function LessonRunner({ lesson, subjectId }) {
   // сам решает, когда идти дальше, нажимая кнопку "Далее"
   const handleAnswer = (correct) => {
     if (pendingCorrect !== null) return
+    if (!correct && secondChanceArmed) { setSecondChanceArmed(false); setTaskRetryKey((n) => n + 1); return }
     setPendingCorrect(correct)
     if (correct) {
       if (attempts === 0) setCorrectFirstTry((c) => c + 1)
@@ -382,6 +386,15 @@ function LessonRunner({ lesson, subjectId }) {
   return (
     <div className="min-h-screen flex flex-col" style={{ background: 'var(--bg)' }}>
       <PraiseOverlay text={milestone} />
+      {showSecondChanceConfirm && (
+        <div className="fixed inset-0 z-[90] flex items-center justify-center p-5" style={{ background: 'rgba(10,12,20,.65)' }}>
+          <div className="w-full max-w-sm rounded-3xl p-5" style={{ background: 'var(--surface)', color: 'var(--ink)' }}>
+            <div className="flex items-center gap-2 mb-2"><Icon name="RotateCcw" size={22} style={{ color: 'var(--primary)' }} /><h2 className="font-display text-lg font-bold">Использовать «Второй шанс»?</h2></div>
+            <p className="text-sm mb-5" style={{ color: 'var(--ink-soft)' }}>Если ошибёшься в текущем задании, сможешь сразу попробовать ещё раз. Бустер будет потрачен.</p>
+            <div className="flex gap-2"><button onClick={() => setShowSecondChanceConfirm(false)} className="flex-1 py-3 rounded-xl font-bold" style={{ background: 'var(--surface-muted)' }}>Отмена</button><button onClick={() => { if (consumeBooster('sh-second-chance')) setSecondChanceArmed(true); setShowSecondChanceConfirm(false) }} className="flex-1 py-3 rounded-xl font-bold text-white" style={{ background: 'var(--primary)' }}>Использовать</button></div>
+          </div>
+        </div>
+      )}
       {showBearConfirm && (
         <div className="fixed inset-0 z-[90] flex items-center justify-center p-5" style={{ background: 'rgba(10,12,20,.65)' }}>
           <div className="w-full max-w-sm rounded-3xl p-5" style={{ background: 'var(--surface)', color: 'var(--ink)' }}>
@@ -420,7 +433,10 @@ function LessonRunner({ lesson, subjectId }) {
             <span className="text-[11px] truncate" style={{ color: 'var(--ink-soft)' }}>{lesson.topicTitle}</span>
           )}
           {phase === 'tasks' && activeTask && !revealTask && (
+            <>
+            <button type="button" onClick={() => setShowSecondChanceConfirm(true)} disabled={Number(ownedBoosters['sh-second-chance'] || 0) < 1 || secondChanceArmed} className="ml-auto shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold disabled:opacity-35" style={{ color: 'var(--primary)' }} title="Активировать второй шанс"><Icon name="RotateCcw" size={15} /> ×{ownedBoosters['sh-second-chance'] || 0}</button>
             <button type="button" onClick={() => setShowBearConfirm(true)} disabled={Number(ownedBoosters['sh-bear'] || 0) < 1 || hintLevel >= 1} className="ml-auto shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold disabled:opacity-35" style={{ color: 'var(--amber)' }} title="Показать подсказку за бустер"><Icon name="Lightbulb" size={15} /> ×{ownedBoosters['sh-bear'] || 0}</button>
+            </>
           )}
         </div>
       </div>
@@ -512,7 +528,7 @@ function LessonRunner({ lesson, subjectId }) {
 
           {phase === 'tasks' && !revealTask && activeTask && TaskComponent && (
             <motion.div
-              key={`task-${activeTask.id}-${attempts}`}
+              key={`task-${activeTask.id}-${attempts}-${taskRetryKey}`}
               initial={{ opacity: 0, x: 24 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -24 }}
