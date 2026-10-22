@@ -60,6 +60,11 @@ export default function Leaderboard() {
   }, [viewedLeagueIndex, user.telegramId, user.points])
 
   const currentLeagueIndex = myServerLeagueIndex ?? leaderboardData.currentLeagueIndex
+  // Не показываем локальную бронзовую лигу до ответа сервера: иначе пользователь
+  // сначала видит неверную лигу, а затем интерфейс переключается на свою.
+  if (user.telegramId && loadingServer && !hasSnappedToMyLeague) {
+    return <div className="px-4 pt-8 pb-6"><div className="rounded-2xl p-5 text-center" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}><p className="font-bold text-[14px]">Загружаем твою лигу…</p><p className="text-[12px] mt-1" style={{ color: 'var(--ink-soft)' }}>Определяем актуальное место в таблице</p></div></div>
+  }
   const isOwnLeague = viewedLeagueIndex === currentLeagueIndex
   const viewedLeague = leaderboardData.leagues[viewedLeagueIndex]
   const nextLeague = leaderboardData.leagues[viewedLeagueIndex + 1]

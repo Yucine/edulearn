@@ -14,6 +14,7 @@ import Mascot from '../components/Mascot'
 // выбирается снаружи (общий переключатель на всю страницу материалов)
 export default function TheorySection({ subjectId, onDepthChange }) {
   const [noteId, setNoteId] = useState(null)
+  const [expandedSections, setExpandedSections] = useState({})
   const [, forceRerender] = useState(0)
   const user = useAppStore((s) => s.user)
   const navigate = useNavigate()
@@ -61,10 +62,11 @@ export default function TheorySection({ subjectId, onDepthChange }) {
         <div className="flex flex-col gap-5">
           {data.sections.map((section) => (
             <div key={section.id}>
-              <p className="font-bold text-[14px] mb-2 flex items-center gap-1.5">
-                <Icon name={section.icon || 'BookOpen'} size={16} style={{ color: 'var(--primary)' }} /> {section.title}
-              </p>
-              <div className="flex flex-col gap-2">
+              <button type="button" onClick={() => setExpandedSections((prev) => ({ ...prev, [section.id]: !prev[section.id] }))} className="w-full font-bold text-[14px] mb-2 flex items-center justify-between gap-2 rounded-xl px-3 py-3 text-left" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }} aria-expanded={Boolean(expandedSections[section.id])}>
+                <span className="flex items-center gap-1.5"><Icon name={section.icon || 'BookOpen'} size={16} style={{ color: 'var(--primary)' }} /> {section.title}</span>
+                <Icon name={expandedSections[section.id] ? 'ChevronUp' : 'ChevronDown'} size={17} style={{ color: 'var(--ink-soft)' }} />
+              </button>
+              {expandedSections[section.id] && <div className="flex flex-col gap-2">
                 {section.notes.map((note) => {
                   const locked = !isFan
                   return (
@@ -87,7 +89,7 @@ export default function TheorySection({ subjectId, onDepthChange }) {
                     </button>
                   )
                 })}
-              </div>
+              </div>}
             </div>
           ))}
         </div>
@@ -106,9 +108,9 @@ export default function TheorySection({ subjectId, onDepthChange }) {
             <h2 className="font-display text-[22px] font-bold pb-1">{activeNote.title}</h2>
           </div>
 
-          {/* Видеоразбор: ссылка на YouTube задаётся в редакторе теории. */}
-          <div className="rounded-2xl mb-5 overflow-hidden relative" style={{ background: '#22263B', aspectRatio: '16/9' }}>
-            {isFan && videoEmbedUrl ? (
+          {/* Видео показывается только если менеджер добавил корректную ссылку. */}
+          {videoEmbedUrl && <div className="rounded-2xl mb-5 overflow-hidden relative" style={{ background: '#22263B', aspectRatio: '16/9' }}>
+            {isFan ? (
               <iframe
                 src={videoEmbedUrl}
                 title={`Видеоразбор: ${activeNote.title}`}
@@ -132,7 +134,7 @@ export default function TheorySection({ subjectId, onDepthChange }) {
                 )}
               </div>
             )}
-          </div>
+          </div>}
 
           <div className="flex flex-col gap-4 mb-6">
             {activeNote.content.map((block, i) => (
