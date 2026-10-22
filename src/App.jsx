@@ -25,6 +25,7 @@ import ConfirmExitModal from './components/ConfirmExitModal'
 import { getTabLockInfo } from './utils/featureUnlocks'
 import { isTelegramMiniApp } from './utils/telegram'
 import { api, getDevTelegramId } from './utils/api'
+import { primeCourseCache } from './utils/courseCache'
 
 function AppRoutes() {
   const onboardingDone = useAppStore((s) => s.onboardingDone)
@@ -213,6 +214,18 @@ export default function App() {
           // Сервер недоступен — продолжаем с тем, что есть локально
         }
       }
+
+      // Важно: состояние блокировки тестов зависит от структуры тем курса.
+      // Dashboard подгружает актуальный курс отдельно, но боковая/нижняя
+      // навигация не перерисовывается от локального forceRerender в Dashboard.
+      // Поэтому до первого отображения приложения загружаем курсы всех
+      // предметов, чтобы уже при первом расчёте getTabLockInfo увидеть темы
+      // из базы и открыть тесты, если completedLessons закрывает любую тему.
+      // Promise.allSettled оставляет приложение работоспособным и при
+      // недоступности API: тогда используются встроенные курсы.
+      await Promise.allSettled(
+        ['physics', 'math', 'russian', 'english'].map((subjectId) => primeCourseCache(subjectId))
+      )
 
       if (cancelled) return
       checkStreakOnLoad()
