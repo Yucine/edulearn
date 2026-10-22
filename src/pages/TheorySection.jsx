@@ -14,7 +14,8 @@ import Mascot from '../components/Mascot'
 // выбирается снаружи (общий переключатель на всю страницу материалов)
 export default function TheorySection({ subjectId, onDepthChange }) {
   const [noteId, setNoteId] = useState(null)
-  const [expandedSections, setExpandedSections] = useState({})
+  // Открыт только один раздел: при выборе другого предыдущий сворачивается.
+  const [expandedSectionId, setExpandedSectionId] = useState(null)
   const [, forceRerender] = useState(0)
   const user = useAppStore((s) => s.user)
   const navigate = useNavigate()
@@ -59,14 +60,14 @@ export default function TheorySection({ subjectId, onDepthChange }) {
   return (
     <div>
       {!activeNote && (
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-1">
           {data.sections.map((section) => (
             <div key={section.id}>
-              <button type="button" onClick={() => setExpandedSections((prev) => ({ ...prev, [section.id]: !prev[section.id] }))} className="w-full font-bold text-[14px] mb-2 flex items-center justify-between gap-2 rounded-xl px-3 py-3 text-left" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }} aria-expanded={Boolean(expandedSections[section.id])}>
+              <button type="button" onClick={() => setExpandedSectionId((current) => current === section.id ? null : section.id)} className="w-full font-bold text-[14px] flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }} aria-expanded={expandedSectionId === section.id}>
                 <span className="flex items-center gap-1.5"><Icon name={section.icon || 'BookOpen'} size={16} style={{ color: 'var(--primary)' }} /> {section.title}</span>
-                <Icon name={expandedSections[section.id] ? 'ChevronUp' : 'ChevronDown'} size={17} style={{ color: 'var(--ink-soft)' }} />
+                <Icon name={expandedSectionId === section.id ? 'ChevronUp' : 'ChevronDown'} size={17} style={{ color: 'var(--ink-soft)' }} />
               </button>
-              {expandedSections[section.id] && <div className="flex flex-col gap-2">
+              {expandedSectionId === section.id && <div className="flex flex-col gap-1 pt-1">
                 {section.notes.map((note) => {
                   const locked = !isFan
                   return (
