@@ -134,6 +134,18 @@ async function runInit() {
   }
 
   await client.execute(`
+    CREATE TABLE IF NOT EXISTS telegram_reminders (
+      telegram_id TEXT PRIMARY KEY,
+      chat_id TEXT NOT NULL,
+      enabled INTEGER NOT NULL DEFAULT 1,
+      last_sent_date TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    )
+  `)
+  await client.execute('CREATE INDEX IF NOT EXISTS idx_telegram_reminders_enabled ON telegram_reminders(enabled)')
+
+  await client.execute(`
     CREATE TABLE IF NOT EXISTS managers (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       email TEXT UNIQUE NOT NULL,
@@ -356,4 +368,61 @@ export async function getAllUsers() {
 export async function resetAllUsers() {
   await init()
   await client.execute('DELETE FROM users')
+}
+
+
+// Telegram daily reminders. Private-chat ID is captured from /start webhook;
+// enabled defaults to true, so users who skip reminder setup get 18:00 MSK.
+export async function registerReminderChat(telegramId, chatId) {
+  await init()
+  const now = new Date().toISOString()
+  await client.execute({
+    sql: `INSERT INTO telegram_reminders (telegram_id, chat_id, enabled, last_sent_date, created_at, updated_at)
+          VALUES (?, ?, 1, NULL, ?, ?)
+          ON CONFLICT(telegram_id) DO UPDATE SET chat_id = excluded.chat_id, updated_at = excluded.updated_at`,
+    args: [String(telegramId), String(chatId), now, now],
+  })
+}
+
+export async function setReminderEnabled(telegramId, enabled) {
+  await init()
+  const now = new Date().toISOString()
+  await client.execute({
+    sql: `UPDATE telegram_reminders SET enabled = ?, updated_at = ? WHERE telegram_id = ?`,
+    args: [enabled ? 1 : 0, now, String(telegramId)],
+  })
+}
+
+export async function getReminderSettings(telegramId) {
+  await init()
+  const result = await client.execute({
+    sql: 'SELECT enabled FROM telegram_reminders WHERE telegram_id = ?',
+    args: [String(telegramId)],
+  })
+  return result.rows[0] ? { enabled: Boolean(result.rows[0].enabled) } : { enabled: true }
+}
+
+export async function getDueReminderRecipients(dateKey) {
+  await init()
+  const result = await client.execute({
+    sql: `SELECT r.telegram_id, r.chat_id, u.name
+          FROM telegram_reminders r
+          INNER JOIN users u ON u.telegram_id = r.telegram_id
+          WHERE r.enabled = 1 AND (r.last_sent_date IS NULL OR r.last_sent_date <> ?)
+          ORDER BY r.created_at ASC`,
+    args: [dateKey],
+  })
+  return result.rows.map((row) => ({
+    telegramId: row.telegram_id,
+    chatId: row.chat_id,
+    name: row.name || 'Ученик',
+  }))
+}
+
+export async function markReminderSent(telegramId, dateKey) {
+  await init()
+  await client.execute({
+    sql: 'UPDATE telegram_reminders SET last_sent_date = ?, updated_at = ? WHERE telegram_id = ?',
+    args: [dateKey, new Date().toISOString(), String(telegramId)],
+  })
 }

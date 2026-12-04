@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAppStore } from '../store/useAppStore'
@@ -15,6 +15,7 @@ import { todayKey } from '../utils/dates'
 import { SUBSCRIPTION_LABELS } from '../utils/subscription'
 import { useSubscriptionTier } from '../utils/useSubscriptionTier'
 import subjects from '../data/subjects.json'
+import { api } from '../utils/api'
 
 const TABS = [
   { id: 'overview', label: 'Обзор' },
@@ -28,6 +29,17 @@ export default function Profile() {
   const location = useLocation()
   const [tab, setTab] = useState(location.state?.openSubscription ? 'subscription' : 'overview')
   const [activeInfo, setActiveInfo] = useState(null)
+  const [remindersEnabled, setRemindersEnabled] = useState(true)
+  const [savingReminder, setSavingReminder] = useState(false)
+  useEffect(() => { api.getReminderSettings().then((settings) => { if (settings) setRemindersEnabled(settings.enabled !== false) }) }, [])
+  const toggleReminders = async () => {
+    const next = !remindersEnabled
+    setRemindersEnabled(next)
+    setSavingReminder(true)
+    const result = await api.setReminderEnabled(next)
+    if (!result) setRemindersEnabled(!next)
+    setSavingReminder(false)
+  }
   const extendedToday = user.lastActiveDate === todayKey()
   const markTourVisited = useAppStore((s) => s.markTourVisited)
   const activeSubjectTier = useSubscriptionTier(user, user.subject)
@@ -165,7 +177,7 @@ export default function Profile() {
         <ThemeToggle />
       </div>
 
-      {tab === 'overview' && <OverviewTab user={user} />}
+      {tab === 'overview' && <OverviewTab user={user} remindersEnabled={remindersEnabled} savingReminder={savingReminder} onToggleReminders={toggleReminders} />}
       {tab === 'shop' && <ShopTab user={user} />}
       {tab === 'subscription' && <SubscriptionTab user={user} />}
 
@@ -183,7 +195,7 @@ function StatChip({ icon, label, value, color, onClick }) {
   )
 }
 
-function OverviewTab({ user }) {
+function OverviewTab({ user, remindersEnabled, savingReminder, onToggleReminders }) {
   const [showAll, setShowAll] = useState(false)
   const all = useMemo(() => getAllAchievements(), [])
   const lastFive = useMemo(
@@ -198,6 +210,25 @@ function OverviewTab({ user }) {
 
   return (
     <div className="px-4 flex flex-col gap-5">
+      <div className="rounded-2xl p-4 flex items-center gap-3" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}>
+        <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ background: 'var(--surface-muted)' }}>
+          <Icon name="Bell" size={20} style={{ color: 'var(--primary)' }} />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="font-bold text-[13.5px]">Напоминания об уроках</p>
+          <p className="text-[11.5px]" style={{ color: 'var(--ink-soft)' }}>
+            {remindersEnabled ? 'Каждый день в 18:00 по Москве' : 'Ежедневные напоминания отключены'}
+          </p>
+        </div>
+        <button
+          onClick={onToggleReminders}
+          disabled={savingReminder}
+          className="px-3 py-2 rounded-xl text-[12px] font-bold disabled:opacity-50"
+          style={{ background: remindersEnabled ? 'var(--primary)' : 'var(--surface-muted)', color: remindersEnabled ? '#fff' : 'var(--ink-soft)' }}
+        >
+          {savingReminder ? '...' : remindersEnabled ? 'Вкл.' : 'Выкл.'}
+        </button>
+      </div>
       <div>
         <div className="flex items-center justify-between mb-2.5">
           <p className="font-bold text-[14.5px]">Последние достижения</p>

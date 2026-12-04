@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { getUser, upsertUser, getLeagueRoster, getAllUsers } from './db.js'
+import { getUser, upsertUser, getLeagueRoster, getAllUsers, registerReminderChat, setReminderEnabled, getReminderSettings, getDueReminderRecipients, markReminderSent } from './db.js'
 import { requireTelegramAuth } from './telegramAuth.js'
 import { verifyManager } from './managers.js'
 import { getContent, saveContent } from './content.js'
@@ -23,6 +23,7 @@ router.post('/telegram/webhook', async (req, res) => {
   if (appUrl) buttons.push([{ text: 'Открыть EduQuest', web_app: { url: appUrl } }])
   buttons.push([{ text: 'Поддержать проект', url: donationUrl }])
   try {
+    await registerReminderChat(message.from?.id || message.chat.id, message.chat.id)
     const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ chat_id: message.chat.id, text: 'Привет! Добро пожаловать в EduQuest! Учись небольшими шагами, проходи уроки и отслеживай свой прогресс. Приложение работает бесплатно, а если хочешь помочь проекту развиваться — будем благодарны за поддержку.', reply_markup: { inline_keyboard: buttons } }),
@@ -170,9 +171,25 @@ router.post('/admin/content/save', requireManager, async (req, res, next) => {
 
 // Профиль текущего пользователя (если уже регистрировался раньше) — фронтенд
 // вызывает это при старте приложения, чтобы понять, нужен ли онбординг
+// Настройки ежедневных напоминаний (время фиксировано: 18:00 по Москве).
+router.post('/notifications/settings', requireTelegramAuth, async (req, res, next) => {
+  try {
+    if (typeof req.body.enabled !== 'boolean') {
+      return res.json(await getReminderSettings(String(req.telegramUser.id)))
+    }
+    const enabled = req.body.enabled
+    await setReminderEnabled(String(req.telegramUser.id), enabled)
+    res.json({ enabled })
+  } catch (err) {
+    next(err)
+  }
+})
+
 router.post('/auth/me', requireTelegramAuth, async (req, res, next) => {
   try {
-    const profile = await getUser(String(req.telegramUser.id))
+    const telegramId = String(req.telegramUser.id)
+    await registerReminderChat(telegramId, telegramId)
+    const profile = await getUser(telegramId)
     res.json({ exists: Boolean(profile), profile })
   } catch (err) {
     next(err)
@@ -191,6 +208,7 @@ router.post('/auth/me', requireTelegramAuth, async (req, res, next) => {
 router.post('/users/onboarding', requireTelegramAuth, async (req, res, next) => {
   try {
     const tgUser = req.telegramUser
+    await registerReminderChat(String(tgUser.id), String(tgUser.id))
     const { name, subjects, goal, minutesPerDay, lessonsPerWeek, lessonsPerDay } = req.body
 
     if (!Array.isArray(subjects) || subjects.length === 0) {
@@ -283,6 +301,60 @@ router.post('/leaderboard', requireTelegramAuth, async (req, res, next) => {
   } catch (err) {
     next(err)
   }
+})
+
+// Ежедневная рассылка. Vercel Hobby запускает daily cron в пределах часа;
+// расписание 15:00 UTC соответствует окну 18:00–18:59 МСК.
+router.get('/cron/daily-reminders', async (req, res) => {
+  const secret = process.env.CRON_SECRET
+  if (!secret || req.get('authorization') !== `Bearer ${secret}`) {
+    return res.status(401).json({ error: 'Unauthorized' })
+  }
+  if (!process.env.TELEGRAM_BOT_TOKEN) {
+    return res.status(503).json({ error: 'TELEGRAM_BOT_TOKEN is not configured' })
+  }
+
+  const dateParts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Moscow', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(new Date())
+  const dateValues = Object.fromEntries(dateParts.map((part) => [part.type, part.value]))
+  const dateKey = `${dateValues.year}-${dateValues.month}-${dateValues.day}`
+  const recipients = await getDueReminderRecipients(dateKey)
+  let sent = 0
+  let failed = 0
+  // Параллельные небольшие пачки сокращают время выполнения функции,
+  // не создавая чрезмерного всплеска запросов к Telegram.
+  for (let offset = 0; offset < recipients.length; offset += 15) {
+    const batch = recipients.slice(offset, offset + 15)
+    const results = await Promise.all(batch.map(async (recipient) => {
+      try {
+        const response = await fetch(`https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: recipient.chatId,
+            text: `Привет, ${recipient.name}! 📚 Самое время уделить несколько минут учёбе. Загляни в Гамму и пройди сегодняшний урок!`,
+            ...(process.env.WEB_APP_URL ? {
+              reply_markup: { inline_keyboard: [[{ text: 'Перейти к урокам', web_app: { url: process.env.WEB_APP_URL } }]] },
+            } : {}),
+          }),
+        })
+        const data = await response.json().catch(() => ({}))
+        if (response.ok && data.ok) {
+          await markReminderSent(recipient.telegramId, dateKey)
+          return true
+        }
+        console.error('Daily reminder failed for', recipient.telegramId, data.description || response.status)
+        return false
+      } catch (error) {
+        console.error('Daily reminder error for', recipient.telegramId, error)
+        return false
+      }
+    }))
+    sent += results.filter(Boolean).length
+    failed += results.length - results.filter(Boolean).length
+  }
+  return res.json({ ok: true, date: dateKey, total: recipients.length, sent, failed })
 })
 
 // Просто для проверки, что сервер жив (используется хостингом для healthcheck)

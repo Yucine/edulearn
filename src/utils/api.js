@@ -72,6 +72,8 @@ export { getDevTelegramId }
 export const api = {
   // Есть ли уже профиль этого telegram-пользователя в общей базе
   authMe: () => apiPost('/api/auth/me', {}),
+  getReminderSettings: () => apiPost('/api/notifications/settings', {}),
+  setReminderEnabled: (enabled) => apiPost('/api/notifications/settings', { enabled }),
 
   // Регистрация в общей базе сразу после прохождения онбординга
   registerOnboarding: (payload) => apiPost('/api/users/onboarding', payload),

@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAppStore } from '../store/useAppStore'
 import { calcWeeklyPlan, calcGradeGoalPlan, calcExamGoalPlan } from '../utils/dates'
 import { getTelegramUser } from '../utils/telegram'
-import { getDevTelegramId } from '../utils/api'
+import { getDevTelegramId, api } from '../utils/api'
 import subjects from '../data/subjects.json'
 import Icon from '../components/Icon'
 import Mascot from '../components/Mascot'
@@ -22,6 +22,7 @@ const STEP_GOAL = 3
 const STEP_DETAIL = 4
 const STEP_PLAN = 5
 const STEP_NAME = 6
+const STEP_REMINDER = 7
 
 // Маскот-гид сопровождает весь онбординг репликами — тот же кот, что ведёт
 // пользователя по приложению после регистрации (см. TourGuide)
@@ -99,7 +100,7 @@ export default function Onboarding() {
       {step > STEP_WELCOME && (
         <div className="flex gap-1.5 mb-6">
           {(telegramUser
-            ? [STEP_INTRO, STEP_SUBJECTS, STEP_GOAL, STEP_DETAIL, STEP_PLAN]
+            ? [STEP_INTRO, STEP_SUBJECTS, STEP_GOAL, STEP_DETAIL, STEP_PLAN, STEP_REMINDER]
             : [STEP_INTRO, STEP_SUBJECTS, STEP_GOAL, STEP_DETAIL, STEP_PLAN, STEP_NAME]
           ).map((s) => (
             <div key={s} className="flex-1 h-1.5 rounded-full" style={{ background: step >= s ? 'var(--primary)' : 'var(--border)' }} />
@@ -277,12 +278,43 @@ export default function Onboarding() {
               </p>
             </div>
             <button
-              onClick={() => (telegramUser ? finish() : next())}
+              onClick={() => (telegramUser ? next() : finish())}
               className="w-full py-4 rounded-2xl font-bold text-white text-[15px]"
               style={{ background: 'var(--primary)' }}
             >
-              {telegramUser ? 'Погнали учиться!' : 'Отлично, дальше'}
+              {telegramUser ? 'Дальше' : 'Погнали учиться!'}
             </button>
+          </motion.div>
+        )}
+
+        {step === STEP_REMINDER && telegramUser && (
+          <motion.div key="reminder" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} className="flex-1 flex flex-col">
+            <MascotBubble>Давай не будем забывать об учёбе! Я могу каждый день присылать тебе напоминание в 18:00 по московскому времени.</MascotBubble>
+            <div className="flex-1 flex flex-col items-center justify-center text-center">
+              <div className="w-24 h-24 rounded-3xl flex items-center justify-center mb-5" style={{ background: 'var(--surface)' }}>
+                <Icon name="Bell" size={42} style={{ color: 'var(--primary)' }} />
+              </div>
+              <p className="font-display font-bold text-[30px] mb-2">18:00</p>
+              <p className="text-[13px] max-w-[280px]" style={{ color: 'var(--ink-soft)' }}>
+                Если не хочешь выбирать отдельное время, напоминание всё равно будет приходить в 18:00. Позже его можно отключить в профиле.
+              </p>
+            </div>
+            <div className="flex flex-col gap-3">
+              <button
+                onClick={async () => { await api.setReminderEnabled(true); finish() }}
+                className="w-full py-4 rounded-2xl font-bold text-white text-[15px]"
+                style={{ background: 'var(--primary)', boxShadow: 'var(--shadow-pop)' }}
+              >
+                Да, напоминай каждый день
+              </button>
+              <button
+                onClick={() => finish()}
+                className="w-full py-3 rounded-2xl font-semibold text-[13px]"
+                style={{ background: 'var(--surface-muted)', color: 'var(--ink-soft)' }}
+              >
+                Не выбирать время — оставить 18:00
+              </button>
+            </div>
           </motion.div>
         )}
 

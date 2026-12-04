@@ -369,3 +369,12 @@ DELETE FROM users;
 
 ### Telegram приветствие и кнопки /start
 Задайте `TELEGRAM_BOT_TOKEN`, `WEB_APP_URL` (публичный HTTPS URL Mini App), `PATREON_URL` и `TELEGRAM_WEBHOOK_SECRET`. Затем установите webhook через Bot API, указав URL `https://ВАШ-ДОМЕН/api/telegram/webhook` и тот же секрет в параметре `secret_token`. После этого команда `/start` отправит приветствие с кнопками «Открыть EduQuest» и «Поддержать проект».
+
+## Ежедневные напоминания Telegram
+
+Для ежедневной рассылки добавьте в Vercel Environment Variables:
+
+- `CRON_SECRET` — длинная случайная строка; Vercel передаёт её в `Authorization: Bearer ...` при вызове Cron.
+- Уже используемые `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` и `WEB_APP_URL` должны быть заполнены.
+
+В `vercel.json` настроен ежедневный запуск `/api/cron/daily-reminders` в 15:00 UTC (18:00 по Москве). На бесплатном тарифе Vercel Hobby запуск может произойти в любой момент с 18:00 до 18:59 МСК, а не строго в 18:00:00. Рассылка отправляется только пользователям, которые начали диалог с ботом и завершили регистрацию в приложении. По умолчанию напоминания включены; отключить их можно в профиле.
