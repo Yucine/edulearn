@@ -64,7 +64,7 @@ const initialUser = {
   bestTestScoreByTest: {}, // { [testId]: { correct, total, date } }
 
   achievementsUnlocked: [], // [achievementId]
-  tourVisited: { profile: false, materials: false, leaderboard: false, tests: false, shopTabOpened: false }, // куда гид уже провёл пользователя
+  tourVisited: { profile: false, materials: false, leaderboard: false, tests: false, shopTabOpened: false, remindersPrompted: false, leaderboardInvitePrompted: false }, // одноразовые этапы обучения
   leagueDelta: null, // 'up' | 'down' | null — для отображения плашки в личном кабинете
 }
 

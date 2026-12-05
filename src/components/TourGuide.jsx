@@ -158,26 +158,23 @@ export default function TourGuide() {
   }, [step, onLessonRoute, dismissedKey, hiddenBecauseAlreadyVisited, location.pathname])
 
 
-  // Если настройки уже существуют на сервере (например, после перезагрузки
-  // страницы или входа с другого устройства), повторно не запускаем этот этап.
-  useEffect(() => {
-    let cancelled = false
-    api.getReminderSettings().then((result) => {
-      if (!cancelled && result?.settings) markTourVisited('remindersPrompted')
-    }).catch(() => {})
-    return () => { cancelled = true }
-  }, [markTourVisited])
+  // Не определяем факт выбора по GET /reminders/get: сервер возвращает
+  // объект настроек даже для новых пользователей (enabled:false). Этап
+  // завершается только явным нажатием «Выбрать время» или «Отказаться».
 
   const finishReminderPrompt = async (enabled) => {
     setSavingReminder(true)
     try {
-      await api.saveReminderSettings({ enabled, time: reminderTime, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Moscow' })
+      const result = await api.saveReminderSettings({ enabled, time: reminderTime, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Moscow' })
+      if (!result?.settings) {
+        throw new Error('Не удалось сохранить выбор. Проверь подключение к Telegram и попробуй ещё раз.')
+      }
+      // Переходим к следующему этапу только после успешного сохранения выбора.
+      markTourVisited('remindersPrompted')
     } catch (error) {
       console.warn('[Gamma] Не удалось сохранить настройки напоминаний:', error)
+      window.alert(error.message || 'Не удалось сохранить настройки напоминаний. Попробуй ещё раз.')
     } finally {
-      // Выбор пользователя — одноразовый этап обучения. Флаг хранится локально
-      // даже если сеть временно недоступна, чтобы окно не появлялось при каждом обновлении.
-      markTourVisited('remindersPrompted')
       setSavingReminder(false)
     }
   }

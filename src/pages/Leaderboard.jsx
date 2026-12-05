@@ -23,6 +23,10 @@ export default function Leaderboard() {
   const markTourVisited = useAppStore((s) => s.markTourVisited)
   const avatar = shopData.avatars.find((a) => a.id === user.avatarId)
   const [showQuantumIntro, setShowQuantumIntro] = useState(!user.tourVisited?.leaderboard)
+
+  useEffect(() => {
+    if (!user.tourVisited?.leaderboard) setShowQuantumIntro(true)
+  }, [user.tourVisited?.leaderboard])
   // Какую лигу сейчас смотрим — по умолчанию свою. Нажатие на любую другую
   // лигу в лестнице просто подменяет данные в этом же экране, без перехода
   // на отдельную страницу
@@ -98,10 +102,15 @@ export default function Leaderboard() {
 
   return (
     <div className="px-4 pt-4 pb-6">
-      <h1 className="font-display text-[22px] font-bold mb-1">Таблица лидеров</h1>
-      <p className="text-[13px] mb-4" style={{ color: 'var(--ink-soft)' }}>
-        Перерасчёт лиги каждый {leaderboardData.resetsOn.toLowerCase()} · нажми на лигу, чтобы посмотреть её состав
-      </p>
+      {showQuantumIntro && <div className="mb-4 rounded-3xl p-3.5 flex items-start gap-2.5" style={{ background: 'var(--surface)', border: '2px solid var(--secondary)', boxShadow: 'var(--shadow-pop)' }}>
+        <div className="w-14 h-14 flex items-center justify-center shrink-0"><Mascot pose="idea" size={64} /></div>
+        <div className="min-w-0 flex-1">
+          <p className="text-[10.5px] font-bold mb-0.5" style={{ color: 'var(--secondary)' }}>Квант</p>
+          <p className="text-[13px] leading-snug" style={{ color: 'var(--ink)' }}>Здесь ты соревнуешься с другими учениками своей лиги. За уроки, тесты и карточки ты получаешь очки — чем их больше, тем выше поднимаешься в таблице. В конце недели лучшие участники переходят в лигу выше и получают награды, а те, кто оказался внизу, могут опуститься. Нажимай на названия лиг, чтобы посмотреть их участников и награды.</p>
+          <button onClick={() => { setShowQuantumIntro(false); markTourVisited('leaderboard') }} className="mt-3 w-full rounded-xl py-2 font-bold text-white" style={{ background: 'var(--primary)' }}>Всё понятно</button>
+        </div>
+      </div>}
+      <h1 className="font-display text-[22px] font-bold mb-3">Таблица лидеров</h1>
 
       {/* Лестница лиг — весь путь от бронзы до алмаза, каждая лига кликабельна */}
       <div className="flex gap-2 overflow-x-auto pb-1 mb-3 no-scrollbar">
@@ -248,15 +257,6 @@ export default function Leaderboard() {
         </p>
         <RosterList ranked={ranked} total={total} isOwnLeague={isOwnLeague} />
       </motion.div>
-
-      {showQuantumIntro && <div className="mt-5 rounded-3xl p-4 flex items-start gap-3" style={{ background: 'var(--surface)', border: '2px solid var(--secondary)', boxShadow: 'var(--shadow-pop)' }}>
-        <div className="w-14 h-14 flex items-center justify-center shrink-0"><Mascot pose="idea" size={64} /></div>
-        <div className="min-w-0 flex-1">
-          <p className="text-[10.5px] font-bold mb-1" style={{ color: 'var(--secondary)' }}>Квант</p>
-          <p className="text-[13px] leading-snug" style={{ color: 'var(--ink)' }}>Здесь ты соревнуешься с другими учениками своей лиги. За уроки, тесты и карточки ты получаешь очки — чем их больше, тем выше поднимаешься в таблице. В конце недели лучшие участники переходят в лигу выше и получают награды, а те, кто оказался внизу, могут опуститься. Нажимай на названия лиг, чтобы посмотреть их участников и награды.</p>
-          <button onClick={() => { setShowQuantumIntro(false); markTourVisited('leaderboard') }} className="mt-3 w-full rounded-xl py-2 font-bold text-white" style={{ background: 'var(--primary)' }}>Всё понятно</button>
-        </div>
-      </div>}
     </div>
   )
 }
