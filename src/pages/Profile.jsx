@@ -5,44 +5,29 @@ import { useAppStore } from '../store/useAppStore'
 import shopData from '../data/shop.json'
 import leaderboardData from '../data/leaderboard.json'
 import { getAllAchievements } from '../utils/allAchievements'
-import { getTabLockInfo } from '../utils/featureUnlocks'
 import Icon from '../components/Icon'
 import Mascot from '../components/Mascot'
 import AvatarBadge from '../components/AvatarBadge'
 import AllAchievementsModal from '../components/AllAchievementsModal'
 import StatInfoModal from '../components/StatInfoModal'
 import { todayKey } from '../utils/dates'
-import { SUBSCRIPTION_LABELS } from '../utils/subscription'
-import { useSubscriptionTier } from '../utils/useSubscriptionTier'
 import subjects from '../data/subjects.json'
-import { api } from '../utils/api'
 
 const TABS = [
   { id: 'overview', label: 'Обзор' },
   { id: 'shop', label: 'Магазин' },
-  { id: 'subscription', label: 'Подписка' },
+  { id: 'support', label: 'Поддержать' },
+  { id: 'settings', label: 'Настройки' },
 ]
 
 
 export default function Profile() {
   const user = useAppStore((s) => s.user)
   const location = useLocation()
-  const [tab, setTab] = useState(location.state?.openSubscription ? 'subscription' : 'overview')
+  const [tab, setTab] = useState(location.state?.openSettings ? 'settings' : 'overview')
   const [activeInfo, setActiveInfo] = useState(null)
-  const [remindersEnabled, setRemindersEnabled] = useState(true)
-  const [savingReminder, setSavingReminder] = useState(false)
-  useEffect(() => { api.getReminderSettings().then((settings) => { if (settings) setRemindersEnabled(settings.enabled !== false) }) }, [])
-  const toggleReminders = async () => {
-    const next = !remindersEnabled
-    setRemindersEnabled(next)
-    setSavingReminder(true)
-    const result = await api.setReminderEnabled(next)
-    if (!result) setRemindersEnabled(!next)
-    setSavingReminder(false)
-  }
   const extendedToday = user.lastActiveDate === todayKey()
   const markTourVisited = useAppStore((s) => s.markTourVisited)
-  const activeSubjectTier = useSubscriptionTier(user, user.subject)
 
   const openInfo = (e, base) => setActiveInfo({ ...base, anchorRect: e.currentTarget.getBoundingClientRect() })
 
@@ -62,7 +47,7 @@ export default function Profile() {
             <p className="font-display font-bold text-[18px] text-white truncate">{user.name || 'Ученик'}</p>
             <p className="text-white/75 text-[12.5px]">Место в лиге: #{rank}</p>
             <span className="inline-block mt-1 text-[11px] font-bold px-2 py-0.5 rounded-full" style={{ background: 'rgba(255,255,255,0.2)', color: '#fff' }}>
-              {SUBSCRIPTION_LABELS[activeSubjectTier]} · {user.subject || 'предмет не выбран'}
+              Gamma.exe · обучение без ограничений
             </span>
           </div>
         </div>
@@ -147,12 +132,7 @@ export default function Profile() {
       {/* Tabs */}
       <div className="px-4 flex gap-2 mb-4 items-center">
         {TABS.map((t) => {
-          const showSubNudge =
-            t.id === 'subscription' &&
-            tab !== 'subscription' &&
-            !getTabLockInfo('leaderboard', user).locked &&
-            !getTabLockInfo('tests', user).locked &&
-            activeSubjectTier === 'free'
+          const showSubNudge = false
           return (
             <button
               key={t.id}
@@ -174,12 +154,13 @@ export default function Profile() {
             </button>
           )
         })}
-        <ThemeToggle />
+        <button onClick={() => setTab('settings')} aria-label="Настройки" title="Настройки" className="shrink-0 w-11 h-11 rounded-xl flex items-center justify-center" style={{ background: tab === 'settings' ? 'var(--primary)' : 'var(--surface-muted)', color: tab === 'settings' ? '#fff' : 'var(--ink)' }}><Icon name="Settings" size={19} /></button>
       </div>
 
-      {tab === 'overview' && <OverviewTab user={user} remindersEnabled={remindersEnabled} savingReminder={savingReminder} onToggleReminders={toggleReminders} />}
+      {tab === 'overview' && <OverviewTab user={user} />}
       {tab === 'shop' && <ShopTab user={user} />}
-      {tab === 'subscription' && <SubscriptionTab user={user} />}
+      {tab === 'support' && <SubscriptionTab user={user} />}
+      {tab === 'settings' && <SettingsTab />}
 
     </div>
   )
@@ -195,7 +176,7 @@ function StatChip({ icon, label, value, color, onClick }) {
   )
 }
 
-function OverviewTab({ user, remindersEnabled, savingReminder, onToggleReminders }) {
+function OverviewTab({ user }) {
   const [showAll, setShowAll] = useState(false)
   const all = useMemo(() => getAllAchievements(), [])
   const lastFive = useMemo(
@@ -210,25 +191,6 @@ function OverviewTab({ user, remindersEnabled, savingReminder, onToggleReminders
 
   return (
     <div className="px-4 flex flex-col gap-5">
-      <div className="rounded-2xl p-4 flex items-center gap-3" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}>
-        <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ background: 'var(--surface-muted)' }}>
-          <Icon name="Bell" size={20} style={{ color: 'var(--primary)' }} />
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="font-bold text-[13.5px]">Напоминания об уроках</p>
-          <p className="text-[11.5px]" style={{ color: 'var(--ink-soft)' }}>
-            {remindersEnabled ? 'Каждый день в 18:00 по Москве' : 'Ежедневные напоминания отключены'}
-          </p>
-        </div>
-        <button
-          onClick={onToggleReminders}
-          disabled={savingReminder}
-          className="px-3 py-2 rounded-xl text-[12px] font-bold disabled:opacity-50"
-          style={{ background: remindersEnabled ? 'var(--primary)' : 'var(--surface-muted)', color: remindersEnabled ? '#fff' : 'var(--ink-soft)' }}
-        >
-          {savingReminder ? '...' : remindersEnabled ? 'Вкл.' : 'Выкл.'}
-        </button>
-      </div>
       <div>
         <div className="flex items-center justify-between mb-2.5">
           <p className="font-bold text-[14.5px]">Последние достижения</p>
@@ -383,8 +345,6 @@ function ShopTab({ user }) {
 }
 
 function SubscriptionTab({ user }) {
-  const activeTier = useSubscriptionTier(user, user.subject)
-  const entry = user.subjectSubscriptions?.[user.subject]
   const donationUrl = import.meta.env.VITE_DONATION_URL || 'https://www.patreon.com/'
   const subjectName = subjects.find((s) => s.id === user.subject)?.name || user.subject || 'текущий предмет'
 
@@ -402,7 +362,7 @@ function SubscriptionTab({ user }) {
         </div>
         <p className="font-display text-[22px] font-bold mb-2">Гамма работает бесплатно</p>
         <p className="text-[13.5px] leading-relaxed max-w-[320px] mx-auto mb-5" style={{ color: 'var(--ink-soft)' }}>
-          Все основные возможности приложения доступны бесплатно. Если Гамма помогает тебе учиться,
+          Все уроки, предметы и учебные материалы доступны без ограничений. Если Гамма помогает тебе учиться,
           мы будем очень рады поддержке проекта — она помогает нам создавать новые уроки, задания и материалы.
         </p>
 
@@ -423,32 +383,48 @@ function SubscriptionTab({ user }) {
         </p>
       </div>
 
-      <div className="rounded-2xl p-4 mt-3" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}>
-        <div className="flex items-center gap-2 mb-1.5">
-          <Icon name="Sparkles" size={17} style={{ color: 'var(--primary)' }} />
-          <p className="font-bold text-[14px]">Режим «Фанат»</p>
-        </div>
-        <p className="text-[12.5px] leading-relaxed" style={{ color: 'var(--ink-soft)' }}>
-          Для поддержавших проект доступны бесконечная энергия и теория с конспектами по предмету.
-          {activeTier === 'fan' && entry?.expiresAt ? ` Доступ действует до ${entry.expiresAt.split('-').reverse().join('.')}.` : ''}
-        </p>
-      </div>
+
     </div>
   )
 }
 
-function ThemeToggle() {
+function SettingsTab() {
   const [dark, setDark] = useState(() => typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark')
-  const toggle = () => {
-    const next = !dark
-    setDark(next)
-    if (next) document.documentElement.dataset.theme = 'dark'
-    else delete document.documentElement.dataset.theme
+  const [enabled, setEnabled] = useState(false)
+  const [time, setTime] = useState('18:00')
+  const [saving, setSaving] = useState(false)
+  const [message, setMessage] = useState('')
+  useEffect(() => { import('../utils/api').then(({ api }) => api.getReminderSettings()).then((r) => { if (r?.settings) { setEnabled(r.settings.enabled); if (r.settings.time) setTime(r.settings.time) } }) }, [])
+  const toggleTheme = () => {
+    const next = !dark; setDark(next)
+    if (next) document.documentElement.dataset.theme = 'dark'; else delete document.documentElement.dataset.theme
     try { localStorage.setItem('eduquest-theme', next ? 'dark' : 'light') } catch {}
   }
+  const save = async () => {
+    setSaving(true); setMessage('')
+    try {
+      const { api } = await import('../utils/api')
+      const result = await api.saveReminderSettings({ enabled, time, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Moscow' })
+      setMessage(result?.settings ? 'Настройки напоминаний сохранены' : 'Не удалось сохранить. Открой приложение через Telegram и попробуй ещё раз.')
+    } catch { setMessage('Не удалось сохранить настройки') }
+    setSaving(false)
+  }
   return (
-    <button onClick={toggle} aria-label={dark ? 'Включить светлую тему' : 'Включить тёмную тему'} title={dark ? 'Светлая тема' : 'Тёмная тема'} className="shrink-0 w-11 h-11 rounded-xl flex items-center justify-center" style={{ background: 'var(--surface-muted)', color: 'var(--ink)' }}>
-      <Icon name={dark ? 'Sun' : 'Moon'} size={19} />
-    </button>
+    <div className="px-4 pb-6 flex flex-col gap-3">
+      <div className="rounded-2xl p-4" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}>
+        <div className="flex items-center justify-between gap-3">
+          <div><p className="font-bold text-[14px]">Тёмная тема</p><p className="text-[12px] mt-1" style={{ color: 'var(--ink-soft)' }}>Измени оформление приложения</p></div>
+          <button onClick={toggleTheme} className="w-11 h-11 rounded-xl flex items-center justify-center" style={{ background: 'var(--surface-muted)' }}><Icon name={dark ? 'Sun' : 'Moon'} size={19} /></button>
+        </div>
+      </div>
+      <div className="rounded-2xl p-4" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}>
+        <p className="font-bold text-[14px]">Ежедневные напоминания</p>
+        <p className="text-[12px] mt-1 mb-3" style={{ color: 'var(--ink-soft)' }}>Получай сообщение от бота в Telegram в выбранное время. Можно отключить в любой момент.</p>
+        <label className="flex items-center justify-between py-2"><span className="text-[13px] font-semibold">Получать напоминания</span><input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} /></label>
+        {enabled && <label className="flex items-center justify-between py-2"><span className="text-[13px] font-semibold">Время отправки</span><input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="rounded-xl p-2" style={{ background: 'var(--surface-muted)', color: 'var(--ink)' }} /></label>}
+        <button disabled={saving} onClick={save} className="w-full mt-2 py-3 rounded-xl font-bold text-white" style={{ background: 'var(--primary)', opacity: saving ? .6 : 1 }}>{saving ? 'Сохраняю…' : 'Сохранить настройки'}</button>
+        {message && <p className="text-[12px] mt-2" style={{ color: 'var(--ink-soft)' }}>{message}</p>}
+      </div>
+    </div>
   )
 }

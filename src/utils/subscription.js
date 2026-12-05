@@ -47,7 +47,7 @@ export function isFan(user, subjectId = user?.subject) {
   return getSubscriptionForSubject(user, subjectId) === 'fan'
 }
 
-export function isLessonAllowedBySubscription() {
-  // Оба тарифа видят весь курс; бесплатный тариф ограничен только энергией.
-  return true
-}
+export function isLessonAllowedBySubscription() { return true }
+
+// Все материалы и уроки Gamma.exe доступны каждому пользователю.
+export function hasFullAccess() { return true }

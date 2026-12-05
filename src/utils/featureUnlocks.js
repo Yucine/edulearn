@@ -3,9 +3,9 @@ import { getCourseStructure } from './course'
 // Правила постепенного открытия функционала:
 // - Уроки — доступны всегда
 // - Профиль и Знания — после первого пройденного урока
-// - Лидеры — после 5 пройденных уроков
+// - Лидеры — после 3 пройденных уроков
 // - Тесты — после полного прохождения хотя бы одной темы любого предмета; после этого доступны во всех предметах
-export const LEADERBOARD_UNLOCK_LESSONS = 5
+export const LEADERBOARD_UNLOCK_LESSONS = 3
 
 function pluralLessons(n) {
   const mod10 = n % 10

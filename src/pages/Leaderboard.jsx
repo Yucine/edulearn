@@ -5,6 +5,7 @@ import leaderboardData from '../data/leaderboard.json'
 import shopData from '../data/shop.json'
 import { api } from '../utils/api'
 import Icon from '../components/Icon'
+import Mascot from '../components/Mascot'
 
 const PROMOTE_COUNT = 5
 const DEMOTE_COUNT = 5
@@ -20,6 +21,7 @@ function avatarIcon(avatarId) {
 export default function Leaderboard() {
   const user = useAppStore((s) => s.user)
   const avatar = shopData.avatars.find((a) => a.id === user.avatarId)
+  const [showQuantumIntro, setShowQuantumIntro] = useState(!user.tourVisited?.leaderboard)
   // Какую лигу сейчас смотрим — по умолчанию свою. Нажатие на любую другую
   // лигу в лестнице просто подменяет данные в этом же экране, без перехода
   // на отдельную страницу
@@ -53,9 +55,7 @@ export default function Leaderboard() {
       console.warn('[EduQuest] Не удалось загрузить лидерборд:', error)
       if (!cancelled) setServerRoster(null)
     }).finally(() => { if (!cancelled) setLoadingServer(false) })
-    return () => {
-      cancelled = true
-    }
+    return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewedLeagueIndex, user.telegramId, user.points])
 
@@ -97,6 +97,11 @@ export default function Leaderboard() {
 
   return (
     <div className="px-4 pt-4 pb-6">
+      {showQuantumIntro && <div className="mx-4 mt-3 mb-4 rounded-2xl p-4 flex gap-3" style={{ background: 'var(--surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-card)' }}>
+        <Mascot pose="idea" size={58} />
+        <div className="flex-1"><p className="font-bold text-[13px] mb-1">Квант: как работает рейтинг</p><p className="text-[12px] leading-relaxed" style={{ color: 'var(--ink-soft)' }}>Ты соревнуешься с другими учениками своей лиги. Очки начисляются за учебную активность. По итогам недели лучшие участники поднимаются выше и получают награды, а таблица обновляется для нового этапа.</p><button onClick={() => setShowQuantumIntro(false)} className="mt-2 text-[12px] font-bold" style={{ color: 'var(--primary)' }}>Понятно</button></div>
+      </div>}
+
       <h1 className="font-display text-[22px] font-bold mb-1">Таблица лидеров</h1>
       <p className="text-[13px] mb-4" style={{ color: 'var(--ink-soft)' }}>
         Перерасчёт лиги каждый {leaderboardData.resetsOn.toLowerCase()} · нажми на лигу, чтобы посмотреть её состав

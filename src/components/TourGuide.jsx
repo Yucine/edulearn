@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import Mascot from './Mascot'
 import { useAppStore } from '../store/useAppStore'
-import { useSubscriptionTier } from '../utils/useSubscriptionTier'
+import { api } from '../utils/api'
 import { getTabLockInfo } from '../utils/featureUnlocks'
 
 // Гид-кот подсказывает СЛЕДУЮЩИЙ шаг, исходя из реального прогресса
@@ -24,6 +24,10 @@ function computeStep(user) {
       visitOnRoute: '/lesson',
       hideOnceVisited: true,
     }
+  }
+
+  if (user.completedLessons.length >= 3 && !user.tourVisited.remindersPrompted) {
+    return { key: 'reminders', text: 'Ты уже прошёл три урока! Хочешь, я буду напоминать тебе о занятиях в Telegram? Выбери удобное время или откажись от напоминаний.', targetSelector: null }
   }
 
   // Профиль → магазин → аватарка-котик — три отдельных, последовательных шага.
@@ -107,11 +111,12 @@ export default function TourGuide() {
   const navigate = useNavigate()
   const user = useAppStore((s) => s.user)
   const markTourVisited = useAppStore((s) => s.markTourVisited)
-  const activeSubjectTier = useSubscriptionTier(user, user.subject)
   const activeGameSession = useAppStore((s) => s.activeGameSession)
   const [rect, setRect] = useState(null)
   const rafRef = useRef(null)
   const [dismissedKey, setDismissedKey] = useState(null)
+  const [reminderTime, setReminderTime] = useState('18:00')
+  const [savingReminder, setSavingReminder] = useState(false)
 
   // Как только пользователь реально ЗАШЁЛ в режим соотнесения (а не просто
   // навёлся на кнопку), подсказку прячем сразу — не дожидаясь завершения
@@ -156,16 +161,13 @@ export default function TourGuide() {
     return () => cancelAnimationFrame(rafRef.current)
   }, [step, onLessonRoute, dismissedKey, hiddenBecauseAlreadyVisited, location.pathname])
 
-  // Когда весь тур пройден (step === null) — один раз переводим на профиль
-  // и предлагаем подписку, если она ещё не куплена
-  useEffect(() => {
-    if (step || user.tourVisited.subscriptionPrompted) return
-    markTourVisited('subscriptionPrompted')
-    if (activeSubjectTier === 'free') {
-      navigate('/profile', { state: { openSubscription: true } })
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step])
+
+  const finishReminderPrompt = async (enabled) => {
+    setSavingReminder(true)
+    const result = await api.saveReminderSettings({ enabled, time: reminderTime, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Moscow' })
+    if (result?.settings || !enabled) { markTourVisited('remindersPrompted') }
+    setSavingReminder(false)
+  }
 
   if (!step || onLessonRoute || dismissedKey === step.key || hiddenBecauseAlreadyVisited) return null
 
@@ -231,6 +233,11 @@ export default function TourGuide() {
             <div className="min-w-0 flex-1">
               <p className="text-[10.5px] font-bold mb-0.5" style={{ color: 'var(--secondary)' }}>Квант</p>
               <p className="text-[13px] leading-snug pr-4" style={{ color: 'var(--ink)' }}>{step.text}</p>
+              {step.key === 'reminders' && <div className="pointer-events-auto mt-3 flex flex-col gap-2">
+                <input aria-label="Время напоминания" type="time" value={reminderTime} onChange={(e) => setReminderTime(e.target.value)} className="rounded-xl p-2" style={{ background: 'var(--surface-muted)', color: 'var(--ink)' }} />
+                <button disabled={savingReminder} onClick={() => finishReminderPrompt(true)} className="rounded-xl py-2 font-bold text-white" style={{ background: 'var(--primary)' }}>Выбрать время</button>
+                <button disabled={savingReminder} onClick={() => finishReminderPrompt(false)} className="rounded-xl py-2 font-semibold" style={{ background: 'var(--surface-muted)', color: 'var(--ink)' }}>Отказаться</button>
+              </div>}
             </div>
             <button
               onClick={() => setDismissedKey(step.key)}

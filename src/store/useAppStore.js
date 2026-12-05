@@ -8,7 +8,7 @@ import { getCourseStructure } from '../utils/course'
 import { getTests } from '../data/tests'
 import { todayKey, daysBetween, mondayOfWeek, calcWeeklyPlan, calcGradeGoalPlan, calcExamGoalPlan } from '../utils/dates'
 import { api } from '../utils/api'
-import { ENERGY_MAX, ENERGY_REGEN_HOURS, DONATION_PROMPT_EVERY_N_LESSONS, SOCIAL_PROMPT_EVERY_N_LESSONS, getSubscriptionForSubject, normalizeSubscriptionTier } from '../utils/subscription'
+import { ENERGY_MAX, ENERGY_REGEN_HOURS, DONATION_PROMPT_EVERY_N_LESSONS, getSubscriptionForSubject, normalizeSubscriptionTier } from '../utils/subscription'
 
 // -----------------------------------------------------------------------
 // Это единственная "база данных" MVP: всё состояние пользователя хранится
@@ -549,7 +549,7 @@ export const useAppStore = create(
         get().syncToServer()
       },
 
-      // ---------------- ЭНЕРГИЯ (бесплатный тариф) ----------------
+      // ---------------- ЭНЕРГИЯ (совместимость со старыми профилями) ----------------
       // Восстанавливает энергию по времени, прошедшему с последнего
       // пополнения — вызывается при каждом запуске приложения и перед
       // попыткой потратить энергию
@@ -576,45 +576,27 @@ export const useAppStore = create(
           }
         }),
 
-      // Списывает 1 энергию перед началом урока на бесплатном тарифе.
-      // Возвращает false, если энергии не осталось — тогда урок не начинается
-      spendEnergy: () => {
-        get().regenEnergy()
-        const { user } = get()
-        if (getSubscriptionForSubject(user) === 'fan') return true
-        if (user.energy <= 0) return false
-        set((state) => ({
-          user: {
-            ...state.user,
-            energy: state.user.energy - 1,
-            lastEnergyRegenAt: state.user.energy === ENERGY_MAX ? new Date().toISOString() : state.user.lastEnergyRegenAt,
-          },
-        }))
-        return true
-      },
+      // Все уроки доступны без ограничений.
+      spendEnergy: () => true,
 
       // После нескольких уроков вместо рекламы показываем просьбу поддержать
-      // проект донатом. После подтверждённой поддержки донатный экран больше
-      // не появляется. Периодически можно показать отдельный экран соцсетей.
+      // проекту на Patreon. После подтверждённой поддержки предложение больше
+      // не показывается.
       registerLessonForAds: () => {
         const { user } = get()
-        if (getSubscriptionForSubject(user) === 'fan') return false
+        // Напоминания о поддержке остаются добровольными; премиальных тарифов нет.
 
         const donationNext = (user.lessonsSinceLastAd || 0) + 1
-        const socialNext = (user.lessonsSinceLastSocialPrompt || 0) + 1
         const shouldShowDonation = !user.donationSupported && donationNext >= DONATION_PROMPT_EVERY_N_LESSONS
-        const shouldShowSocial = user.donationSupported && socialNext >= SOCIAL_PROMPT_EVERY_N_LESSONS && Boolean(import.meta.env.VITE_SOCIAL_URL)
 
         set((state) => ({
           user: {
             ...state.user,
             lessonsSinceLastAd: shouldShowDonation ? 0 : donationNext,
-            lessonsSinceLastSocialPrompt: shouldShowSocial ? 0 : socialNext,
           },
         }))
 
         if (shouldShowDonation) return 'donation'
-        if (shouldShowSocial) return 'social'
         return false
       },
 

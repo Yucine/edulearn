@@ -90,6 +90,7 @@ async function runInit() {
     )
   `)
   await client.execute('CREATE INDEX IF NOT EXISTS idx_users_league_points ON users(league_index, points DESC)')
+  await client.execute(`CREATE TABLE IF NOT EXISTS user_reminders (telegram_id TEXT PRIMARY KEY, enabled INTEGER NOT NULL DEFAULT 0, reminder_time TEXT, timezone TEXT NOT NULL DEFAULT 'Europe/Moscow', last_sent_date TEXT, updated_at TEXT NOT NULL)`)
 
   // ВАЖНО ДЛЯ НАГРУЗКИ: раньше здесь безусловно, при КАЖДОМ холодном старте
   // serverless-функции, выполнялись 10 последовательных ALTER TABLE — а это
@@ -132,18 +133,6 @@ async function runInit() {
       await client.execute(sql).catch(() => {})
     }
   }
-
-  await client.execute(`
-    CREATE TABLE IF NOT EXISTS telegram_reminders (
-      telegram_id TEXT PRIMARY KEY,
-      chat_id TEXT NOT NULL,
-      enabled INTEGER NOT NULL DEFAULT 1,
-      last_sent_date TEXT,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    )
-  `)
-  await client.execute('CREATE INDEX IF NOT EXISTS idx_telegram_reminders_enabled ON telegram_reminders(enabled)')
 
   await client.execute(`
     CREATE TABLE IF NOT EXISTS managers (
@@ -371,58 +360,36 @@ export async function resetAllUsers() {
 }
 
 
-// Telegram daily reminders. Private-chat ID is captured from /start webhook;
-// enabled defaults to true, so users who skip reminder setup get 18:00 MSK.
-export async function registerReminderChat(telegramId, chatId) {
-  await init()
-  const now = new Date().toISOString()
-  await client.execute({
-    sql: `INSERT INTO telegram_reminders (telegram_id, chat_id, enabled, last_sent_date, created_at, updated_at)
-          VALUES (?, ?, 1, NULL, ?, ?)
-          ON CONFLICT(telegram_id) DO UPDATE SET chat_id = excluded.chat_id, updated_at = excluded.updated_at`,
-    args: [String(telegramId), String(chatId), now, now],
-  })
-}
-
-export async function setReminderEnabled(telegramId, enabled) {
-  await init()
-  const now = new Date().toISOString()
-  await client.execute({
-    sql: `UPDATE telegram_reminders SET enabled = ?, updated_at = ? WHERE telegram_id = ?`,
-    args: [enabled ? 1 : 0, now, String(telegramId)],
-  })
-}
-
 export async function getReminderSettings(telegramId) {
   await init()
-  const result = await client.execute({
-    sql: 'SELECT enabled FROM telegram_reminders WHERE telegram_id = ?',
-    args: [String(telegramId)],
-  })
-  return result.rows[0] ? { enabled: Boolean(result.rows[0].enabled) } : { enabled: true }
+  const r = await client.execute({ sql: 'SELECT * FROM user_reminders WHERE telegram_id = ?', args: [telegramId] })
+  const row = r.rows[0]
+  return row ? { enabled: Boolean(row.enabled), time: row.reminder_time || '', timezone: row.timezone || 'Europe/Moscow' } : { enabled: false, time: '', timezone: 'Europe/Moscow' }
 }
 
-export async function getDueReminderRecipients(dateKey) {
+export async function saveReminderSettings(telegramId, settings) {
   await init()
-  const result = await client.execute({
-    sql: `SELECT r.telegram_id, r.chat_id, u.name
-          FROM telegram_reminders r
-          INNER JOIN users u ON u.telegram_id = r.telegram_id
-          WHERE r.enabled = 1 AND (r.last_sent_date IS NULL OR r.last_sent_date <> ?)
-          ORDER BY r.created_at ASC`,
-    args: [dateKey],
-  })
-  return result.rows.map((row) => ({
-    telegramId: row.telegram_id,
-    chatId: row.chat_id,
-    name: row.name || 'Ученик',
-  }))
+  await client.execute({ sql: `INSERT INTO user_reminders (telegram_id, enabled, reminder_time, timezone, last_sent_date, updated_at) VALUES (?, ?, ?, ?, NULL, ?) ON CONFLICT(telegram_id) DO UPDATE SET enabled=excluded.enabled, reminder_time=excluded.reminder_time, timezone=excluded.timezone, updated_at=excluded.updated_at`, args: [telegramId, settings.enabled ? 1 : 0, settings.time, settings.timezone, new Date().toISOString()] })
+  return getReminderSettings(telegramId)
 }
 
-export async function markReminderSent(telegramId, dateKey) {
+export async function getDueReminders(now = new Date()) {
   await init()
-  await client.execute({
-    sql: 'UPDATE telegram_reminders SET last_sent_date = ?, updated_at = ? WHERE telegram_id = ?',
-    args: [dateKey, new Date().toISOString(), String(telegramId)],
-  })
+  const r = await client.execute(`SELECT telegram_id, reminder_time, timezone, last_sent_date FROM user_reminders WHERE enabled = 1 AND reminder_time IS NOT NULL`)
+  const due = []
+  for (const row of r.rows) {
+    try {
+      const parts = new Intl.DateTimeFormat('en-CA', { timeZone: row.timezone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now)
+      const v = Object.fromEntries(parts.map((p) => [p.type, p.value]))
+      const localDate = `${v.year}-${v.month}-${v.day}`
+      const localTime = `${v.hour}:${v.minute}`
+      if (localTime >= row.reminder_time && row.last_sent_date !== localDate) due.push({ telegramId: row.telegram_id, localDate })
+    } catch (e) { console.warn('Invalid reminder timezone:', row.timezone) }
+  }
+  return due
+}
+
+export async function markReminderSent(telegramId, localDate) {
+  await init()
+  await client.execute({ sql: 'UPDATE user_reminders SET last_sent_date = ?, updated_at = ? WHERE telegram_id = ?', args: [localDate, new Date().toISOString(), telegramId] })
 }

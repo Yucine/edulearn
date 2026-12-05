@@ -72,8 +72,6 @@ export { getDevTelegramId }
 export const api = {
   // Есть ли уже профиль этого telegram-пользователя в общей базе
   authMe: () => apiPost('/api/auth/me', {}),
-  getReminderSettings: () => apiPost('/api/notifications/settings', {}),
-  setReminderEnabled: (enabled) => apiPost('/api/notifications/settings', { enabled }),
 
   // Регистрация в общей базе сразу после прохождения онбординга
   registerOnboarding: (payload) => apiPost('/api/users/onboarding', payload),
@@ -83,6 +81,8 @@ export const api = {
 
   // Состав лиги (по умолчанию — лига самого пользователя)
   fetchLeaderboard: (leagueIndex) => apiPost('/api/leaderboard', { league: leagueIndex }),
+  getReminderSettings: () => apiPost('/api/reminders/get', {}),
+  saveReminderSettings: (settings) => apiPost('/api/reminders/settings', settings),
 
   // Контент курса из базы (публично читается приложением ученика).
   // Возвращает null, если контента ещё нет в базе (например, пока не

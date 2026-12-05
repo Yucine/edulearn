@@ -305,9 +305,6 @@ function UserEditSheet({ user, email, password, onClose, onSaved }) {
           style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
         />
 
-        <p className="text-[11px] font-bold mb-1.5" style={{ color: 'var(--ink-faint)' }}>Подписка</p>
-        <p className="text-[11.5px] mb-4" style={{ color: 'var(--ink-faint)' }}>Тариф назначается отдельно для каждого открытого предмета и может иметь срок окончания.</p>
-
         <p className="text-[11px] font-bold mb-1.5" style={{ color: 'var(--ink-faint)' }}>Доступ к предметам</p>
         <p className="text-[11.5px] mb-2" style={{ color: 'var(--ink-faint)' }}>
           Отмеченные предметы видны ученику на дороге уроков; прогресс по закрытому предмету не удаляется — его
@@ -316,7 +313,6 @@ function UserEditSheet({ user, email, password, onClose, onSaved }) {
         <div className="flex flex-col gap-1.5 mb-5">
           {subjects.map((s) => {
             const checked = openSubjectIds.includes(s.id)
-            const sub = subjectSubscriptions[s.id] || { tier: 'free' }
             return (
               <div key={s.id} className="rounded-xl border-2 p-3" style={{ borderColor: checked ? s.color : 'var(--border)', background: checked ? `${s.color}12` : 'var(--bg)' }}>
                 <button
@@ -330,26 +326,7 @@ function UserEditSheet({ user, email, password, onClose, onSaved }) {
                     {checked && <Icon name="Check" size={13} style={{ color: '#fff' }} />}
                   </div>
                 </button>
-                {checked && (
-                  <div className="mt-2.5 grid grid-cols-2 gap-2">
-                    <select
-                      value={sub.tier || 'free'}
-                      onChange={(e) => updateSubjectSubscription(s.id, { tier: e.target.value, ...(e.target.value === 'free' ? { expiresAt: undefined } : {}) })}
-                      className="px-2.5 py-2 rounded-lg border text-[12px] font-semibold"
-                      style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
-                    >
-                      {SUBSCRIPTION_TIERS.map((tier) => <option key={tier} value={tier}>{SUBSCRIPTION_LABELS[tier]}</option>)}
-                    </select>
-                    <input
-                      type="date"
-                      value={sub.expiresAt || ''}
-                      disabled={sub.tier !== 'fan'}
-                      onChange={(e) => updateSubjectSubscription(s.id, { expiresAt: e.target.value })}
-                      className="px-2.5 py-2 rounded-lg border text-[12px] font-semibold disabled:opacity-40"
-                      style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
-                    />
-                  </div>
-                )}
+
               </div>
             )
           })}

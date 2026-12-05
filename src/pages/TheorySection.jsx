@@ -1,13 +1,10 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { useNavigate } from 'react-router-dom'
-import { useAppStore } from '../store/useAppStore'
 import { getTheory } from '../data/theory'
 import { primeContent } from '../utils/courseCache'
 import Formula from '../components/Formula'
 import RichText from '../components/RichText'
 import Icon from '../components/Icon'
-import { useSubscriptionTier } from '../utils/useSubscriptionTier'
 import Mascot from '../components/Mascot'
 
 // Раздел "Теория" внутри объединённой страницы "Материалы" — предмет
@@ -17,9 +14,6 @@ export default function TheorySection({ subjectId, onDepthChange }) {
   // Открыт только один раздел: при выборе другого предыдущий сворачивается.
   const [expandedSectionId, setExpandedSectionId] = useState(null)
   const [, forceRerender] = useState(0)
-  const user = useAppStore((s) => s.user)
-  const navigate = useNavigate()
-  const isFan = useSubscriptionTier(user, subjectId) === 'fan'
 
   const data = getTheory(subjectId)
   const activeNote = noteId
@@ -69,21 +63,19 @@ export default function TheorySection({ subjectId, onDepthChange }) {
               </button>
               {expandedSectionId === section.id && <div className="flex flex-col gap-1 pt-1">
                 {section.notes.map((note) => {
-                  const locked = !isFan
                   return (
                     <button
                       key={note.id}
-                      onClick={() => (locked ? navigate('/profile', { state: { openSubscription: true } }) : setNoteId(note.id))}
+                      onClick={() => setNoteId(note.id)}
                       className="rounded-2xl p-4 flex items-center justify-between text-left"
-                      style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)', opacity: locked ? 0.7 : 1 }}
+                      style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}
                     >
                       <div className="min-w-0">
                         <p className="font-bold text-[14.5px] flex items-center gap-1.5">
                           {note.title}
-                          {locked && <Icon name="Lock" size={13} style={{ color: 'var(--ink-faint)' }} className="shrink-0" />}
                         </p>
                         <p className="text-[12px] mt-0.5 truncate" style={{ color: 'var(--ink-soft)' }}>
-                          {locked ? 'Доступно на тарифе «Фанат»' : note.summary}
+                          {note.summary}
                         </p>
                       </div>
                       <Icon name="ChevronRight" size={20} style={{ color: 'var(--ink-faint)' }} className="shrink-0 ml-2" />
@@ -111,30 +103,7 @@ export default function TheorySection({ subjectId, onDepthChange }) {
 
           {/* Видео показывается только если менеджер добавил корректную ссылку. */}
           {videoEmbedUrl && <div className="rounded-2xl mb-5 overflow-hidden relative" style={{ background: '#22263B', aspectRatio: '16/9' }}>
-            {isFan ? (
-              <iframe
-                src={videoEmbedUrl}
-                title={`Видеоразбор: ${activeNote.title}`}
-                className="absolute inset-0 w-full h-full"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                referrerPolicy="strict-origin-when-cross-origin"
-                allowFullScreen
-              />
-            ) : (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-4 text-center">
-                <div className="w-14 h-14 rounded-full flex items-center justify-center" style={{ background: 'rgba(255,255,255,0.14)' }}>
-                  <Icon name={!isFan ? 'Lock' : 'PlayCircle'} size={24} style={{ color: '#fff' }} />
-                </div>
-                <p className="text-white/90 text-[12.5px] font-semibold">
-                  {!isFan ? 'Видео доступно на тарифе «Фанат»' : activeNote.videoUrl ? 'Не удалось распознать ссылку YouTube' : 'Видеоразбор пока не добавлен'}
-                </p>
-                {!isFan && (
-                  <button onClick={() => navigate('/profile', { state: { openSubscription: true } })} className="mt-1 px-4 py-1.5 rounded-full text-[11.5px] font-bold" style={{ background: '#fff', color: '#22263B' }}>
-                    Поддержать проект
-                  </button>
-                )}
-              </div>
-            )}
+            <iframe src={videoEmbedUrl} title={`Видеоразбор: ${activeNote.title}`} className="absolute inset-0 w-full h-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
           </div>}
 
           <div className="flex flex-col gap-4 mb-6">

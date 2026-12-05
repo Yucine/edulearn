@@ -123,7 +123,6 @@ function LessonRunner({ lesson, subjectId }) {
   const clearActiveGameSession = useAppStore((s) => s.clearActiveGameSession)
   const spendEnergy = useAppStore((s) => s.spendEnergy)
   const [showExitConfirm, setShowExitConfirm] = useState(false)
-  const [energyBlocked, setEnergyBlocked] = useState(false)
   const energySpentRef = useRef(false)
   // Prevent the completion effect from firing twice before the store update renders.
   const completionStartedRef = useRef(false)
@@ -133,8 +132,7 @@ function LessonRunner({ lesson, subjectId }) {
   useEffect(() => {
     if (!lesson || energySpentRef.current) return
     energySpentRef.current = true
-    const ok = spendEnergy()
-    if (!ok) setEnergyBlocked(true)
+    spendEnergy()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lesson])
 
@@ -353,29 +351,7 @@ function LessonRunner({ lesson, subjectId }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, revealTask, pendingCorrect, theoryIdx])
 
-  if (energyBlocked) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center px-6 text-center" style={{ background: 'var(--bg)' }}>
-        <div className="w-20 h-20 rounded-full flex items-center justify-center mb-5" style={{ background: 'rgba(255,176,32,0.12)' }}>
-          <Icon name="Zap" size={36} style={{ color: 'var(--amber)' }} />
-        </div>
-        <h2 className="font-display text-[20px] font-bold mb-2">Энергия закончилась</h2>
-        <p className="text-[13.5px] mb-6 max-w-[280px]" style={{ color: 'var(--ink-soft)' }}>
-          На бесплатном тарифе на урок тратится 1 энергия. Она восстановится через несколько часов. На тарифе «Фанат» энергия бесконечная.
-        </p>
-        <button
-          onClick={() => navigate('/profile', { state: { openSubscription: true } })}
-          className="w-full max-w-[280px] py-3.5 rounded-2xl font-bold text-white mb-3"
-          style={{ background: 'linear-gradient(135deg, #FFB020, #FF7A45)' }}
-        >
-          Посмотреть тариф «Фанат»
-        </button>
-        <button onClick={() => navigate('/dashboard')} className="text-[13px] font-semibold" style={{ color: 'var(--ink-soft)' }}>
-          Вернуться к урокам
-        </button>
-      </div>
-    )
-  }
+
   const activeTask = lessonTasks.find((t) => t.id === activeTaskId)
   const attempts = attemptsMap[activeTaskId] || 0
   const hintLevel = (attempts >= 2 ? 2 : attempts >= 1 ? 1 : 0) || (bearHintTaskId === activeTaskId ? 1 : 0)
