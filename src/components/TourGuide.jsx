@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import Mascot from './Mascot'
 import { useAppStore } from '../store/useAppStore'
@@ -33,7 +33,7 @@ function computeStep(user) {
   // После настройки напоминаний отдельный этап обучения сообщает об открытии таблицы лидеров.
   const leaderboardUnlocked = !getTabLockInfo('leaderboard', user).locked
   if (user.tourVisited.remindersPrompted && leaderboardUnlocked && !user.tourVisited.leaderboardInvitePrompted) {
-    return { key: 'leaderboard-invite', text: 'Отлично! Для тебя открылась таблица лидеров. Здесь можно следить за своим местом в лиге и соревноваться с другими учениками.', targetSelector: null }
+    return { key: 'leaderboardInvitePrompted', text: 'Отлично, с напоминаниями разобрались! Для тебя открылся новый раздел — «Лидеры». Нажми на подсвеченную вкладку, и я расскажу, как устроены лиги, очки и награды!', targetSelector: '[data-tour-target="nav-leaderboard"]', visitOnRoute: '/leaderboard' }
   }
 
   // Профиль → магазин → аватарка-котик — три отдельных, последовательных шага.
@@ -105,7 +105,6 @@ function computeStep(user) {
 
 export default function TourGuide() {
   const location = useLocation()
-  const navigate = useNavigate()
   const user = useAppStore((s) => s.user)
   const markTourVisited = useAppStore((s) => s.markTourVisited)
   const activeGameSession = useAppStore((s) => s.activeGameSession)
@@ -159,11 +158,28 @@ export default function TourGuide() {
   }, [step, onLessonRoute, dismissedKey, hiddenBecauseAlreadyVisited, location.pathname])
 
 
+  // Если настройки уже существуют на сервере (например, после перезагрузки
+  // страницы или входа с другого устройства), повторно не запускаем этот этап.
+  useEffect(() => {
+    let cancelled = false
+    api.getReminderSettings().then((result) => {
+      if (!cancelled && result?.settings) markTourVisited('remindersPrompted')
+    }).catch(() => {})
+    return () => { cancelled = true }
+  }, [markTourVisited])
+
   const finishReminderPrompt = async (enabled) => {
     setSavingReminder(true)
-    const result = await api.saveReminderSettings({ enabled, time: reminderTime, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Moscow' })
-    if (result?.settings || !enabled) { markTourVisited('remindersPrompted') }
-    setSavingReminder(false)
+    try {
+      await api.saveReminderSettings({ enabled, time: reminderTime, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Moscow' })
+    } catch (error) {
+      console.warn('[Gamma] Не удалось сохранить настройки напоминаний:', error)
+    } finally {
+      // Выбор пользователя — одноразовый этап обучения. Флаг хранится локально
+      // даже если сеть временно недоступна, чтобы окно не появлялось при каждом обновлении.
+      markTourVisited('remindersPrompted')
+      setSavingReminder(false)
+    }
   }
 
   if (!step || onLessonRoute || dismissedKey === step.key || hiddenBecauseAlreadyVisited) return null
@@ -235,9 +251,7 @@ export default function TourGuide() {
                 <button disabled={savingReminder} onClick={() => finishReminderPrompt(true)} className="rounded-xl py-2 font-bold text-white" style={{ background: 'var(--primary)' }}>Выбрать время</button>
                 <button disabled={savingReminder} onClick={() => finishReminderPrompt(false)} className="rounded-xl py-2 font-semibold" style={{ background: 'var(--surface-muted)', color: 'var(--ink)' }}>Отказаться</button>
               </div>}
-              {step.key === 'leaderboard-invite' && <div className="pointer-events-auto mt-3">
-                <button onClick={() => { markTourVisited('leaderboardInvitePrompted'); navigate('/leaderboard') }} className="w-full rounded-xl py-2 font-bold text-white" style={{ background: 'var(--primary)' }}>Перейти к лидерам</button>
-              </div>}
+
             </div>
             <button
               onClick={() => setDismissedKey(step.key)}

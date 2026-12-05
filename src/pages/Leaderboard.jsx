@@ -20,6 +20,7 @@ function avatarIcon(avatarId) {
 
 export default function Leaderboard() {
   const user = useAppStore((s) => s.user)
+  const markTourVisited = useAppStore((s) => s.markTourVisited)
   const avatar = shopData.avatars.find((a) => a.id === user.avatarId)
   const [showQuantumIntro, setShowQuantumIntro] = useState(!user.tourVisited?.leaderboard)
   // Какую лигу сейчас смотрим — по умолчанию свою. Нажатие на любую другую
@@ -248,9 +249,13 @@ export default function Leaderboard() {
         <RosterList ranked={ranked} total={total} isOwnLeague={isOwnLeague} />
       </motion.div>
 
-      {showQuantumIntro && <div className="mt-5 rounded-2xl p-4 flex gap-3" style={{ background: 'var(--surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-card)' }}>
-        <Mascot pose="idea" size={58} />
-        <div className="flex-1"><p className="font-bold text-[13px] mb-1">Квант: как устроены лидеры</p><p className="text-[12px] leading-relaxed" style={{ color: 'var(--ink-soft)' }}>Ты соревнуешься с другими учениками своей лиги. Очки начисляются за учебную активность. По итогам недели лучшие участники поднимаются выше и получают награды, а таблица обновляется для нового этапа.</p><button onClick={() => setShowQuantumIntro(false)} className="mt-2 text-[12px] font-bold" style={{ color: 'var(--primary)' }}>Понятно</button></div>
+      {showQuantumIntro && <div className="mt-5 rounded-3xl p-4 flex items-start gap-3" style={{ background: 'var(--surface)', border: '2px solid var(--secondary)', boxShadow: 'var(--shadow-pop)' }}>
+        <div className="w-14 h-14 flex items-center justify-center shrink-0"><Mascot pose="idea" size={64} /></div>
+        <div className="min-w-0 flex-1">
+          <p className="text-[10.5px] font-bold mb-1" style={{ color: 'var(--secondary)' }}>Квант</p>
+          <p className="text-[13px] leading-snug" style={{ color: 'var(--ink)' }}>Здесь ты соревнуешься с другими учениками своей лиги. За уроки, тесты и карточки ты получаешь очки — чем их больше, тем выше поднимаешься в таблице. В конце недели лучшие участники переходят в лигу выше и получают награды, а те, кто оказался внизу, могут опуститься. Нажимай на названия лиг, чтобы посмотреть их участников и награды.</p>
+          <button onClick={() => { setShowQuantumIntro(false); markTourVisited('leaderboard') }} className="mt-3 w-full rounded-xl py-2 font-bold text-white" style={{ background: 'var(--primary)' }}>Всё понятно</button>
+        </div>
       </div>}
     </div>
   )

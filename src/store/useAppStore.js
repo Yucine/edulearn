@@ -703,6 +703,13 @@ export const useAppStore = create(
           user: {
             ...currentState.user,
             ...(persisted.user || {}),
+            // Сохраняем новые и старые флаги обучения вместе с дефолтами.
+            // Иначе старое сохранение без remindersPrompted сбрасывало флаг,
+            // и Квант повторно спрашивал время после каждого обновления.
+            tourVisited: {
+              ...currentState.user.tourVisited,
+              ...((persisted.user && persisted.user.tourVisited) || {}),
+            },
           },
         }
       },
