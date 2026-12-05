@@ -30,6 +30,12 @@ function computeStep(user) {
     return { key: 'reminders', text: 'Ты уже прошёл три урока! Хочешь, я буду напоминать тебе о занятиях в Telegram? Выбери удобное время или откажись от напоминаний.', targetSelector: null }
   }
 
+  // После настройки напоминаний отдельный этап обучения сообщает об открытии таблицы лидеров.
+  const leaderboardUnlocked = !getTabLockInfo('leaderboard', user).locked
+  if (user.tourVisited.remindersPrompted && leaderboardUnlocked && !user.tourVisited.leaderboardInvitePrompted) {
+    return { key: 'leaderboard-invite', text: 'Отлично! Для тебя открылась таблица лидеров. Здесь можно следить за своим местом в лиге и соревноваться с другими учениками.', targetSelector: null }
+  }
+
   // Профиль → магазин → аватарка-котик — три отдельных, последовательных шага.
   // ВАЖНО: это одноразовый шаг обучения, поэтому проверяем флаг
   // tourVisited.catAvatarPicked (выставляется один раз, когда аватарка
@@ -85,15 +91,6 @@ function computeStep(user) {
     }
   }
 
-  const lbUnlocked = !getTabLockInfo('leaderboard', user).locked
-  if (lbUnlocked && !user.tourVisited.leaderboard) {
-    return {
-      key: 'leaderboard',
-      text: 'Открылась «Таблица лидеров»! Загляни — там видно твою лигу и награды за места.',
-      targetSelector: '[data-tour-target="nav-leaderboard"]',
-      visitOnRoute: '/leaderboard',
-    }
-  }
   const testsUnlocked = !getTabLockInfo('tests', user).locked
   if (testsUnlocked && !user.tourVisited.tests) {
     return {
@@ -237,6 +234,9 @@ export default function TourGuide() {
                 <input aria-label="Время напоминания" type="time" value={reminderTime} onChange={(e) => setReminderTime(e.target.value)} className="rounded-xl p-2" style={{ background: 'var(--surface-muted)', color: 'var(--ink)' }} />
                 <button disabled={savingReminder} onClick={() => finishReminderPrompt(true)} className="rounded-xl py-2 font-bold text-white" style={{ background: 'var(--primary)' }}>Выбрать время</button>
                 <button disabled={savingReminder} onClick={() => finishReminderPrompt(false)} className="rounded-xl py-2 font-semibold" style={{ background: 'var(--surface-muted)', color: 'var(--ink)' }}>Отказаться</button>
+              </div>}
+              {step.key === 'leaderboard-invite' && <div className="pointer-events-auto mt-3">
+                <button onClick={() => { markTourVisited('leaderboardInvitePrompted'); navigate('/leaderboard') }} className="w-full rounded-xl py-2 font-bold text-white" style={{ background: 'var(--primary)' }}>Перейти к лидерам</button>
               </div>}
             </div>
             <button

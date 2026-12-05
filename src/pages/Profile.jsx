@@ -17,7 +17,6 @@ const TABS = [
   { id: 'overview', label: 'Обзор' },
   { id: 'shop', label: 'Магазин' },
   { id: 'support', label: 'Поддержать' },
-  { id: 'settings', label: 'Настройки' },
 ]
 
 

@@ -97,11 +97,6 @@ export default function Leaderboard() {
 
   return (
     <div className="px-4 pt-4 pb-6">
-      {showQuantumIntro && <div className="mx-4 mt-3 mb-4 rounded-2xl p-4 flex gap-3" style={{ background: 'var(--surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-card)' }}>
-        <Mascot pose="idea" size={58} />
-        <div className="flex-1"><p className="font-bold text-[13px] mb-1">Квант: как работает рейтинг</p><p className="text-[12px] leading-relaxed" style={{ color: 'var(--ink-soft)' }}>Ты соревнуешься с другими учениками своей лиги. Очки начисляются за учебную активность. По итогам недели лучшие участники поднимаются выше и получают награды, а таблица обновляется для нового этапа.</p><button onClick={() => setShowQuantumIntro(false)} className="mt-2 text-[12px] font-bold" style={{ color: 'var(--primary)' }}>Понятно</button></div>
-      </div>}
-
       <h1 className="font-display text-[22px] font-bold mb-1">Таблица лидеров</h1>
       <p className="text-[13px] mb-4" style={{ color: 'var(--ink-soft)' }}>
         Перерасчёт лиги каждый {leaderboardData.resetsOn.toLowerCase()} · нажми на лигу, чтобы посмотреть её состав
@@ -252,6 +247,11 @@ export default function Leaderboard() {
         </p>
         <RosterList ranked={ranked} total={total} isOwnLeague={isOwnLeague} />
       </motion.div>
+
+      {showQuantumIntro && <div className="mt-5 rounded-2xl p-4 flex gap-3" style={{ background: 'var(--surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-card)' }}>
+        <Mascot pose="idea" size={58} />
+        <div className="flex-1"><p className="font-bold text-[13px] mb-1">Квант: как устроены лидеры</p><p className="text-[12px] leading-relaxed" style={{ color: 'var(--ink-soft)' }}>Ты соревнуешься с другими учениками своей лиги. Очки начисляются за учебную активность. По итогам недели лучшие участники поднимаются выше и получают награды, а таблица обновляется для нового этапа.</p><button onClick={() => setShowQuantumIntro(false)} className="mt-2 text-[12px] font-bold" style={{ color: 'var(--primary)' }}>Понятно</button></div>
+      </div>}
     </div>
   )
 }
