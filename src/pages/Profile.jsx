@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAppStore } from '../store/useAppStore'
@@ -10,7 +10,9 @@ import Mascot from '../components/Mascot'
 import AvatarBadge from '../components/AvatarBadge'
 import AllAchievementsModal from '../components/AllAchievementsModal'
 import StatInfoModal from '../components/StatInfoModal'
+import ReportButton from '../components/ReportButton'
 import { todayKey } from '../utils/dates'
+import { loadReminderPreferences, saveReminderPreferences } from '../utils/reminderPreferences'
 import subjects from '../data/subjects.json'
 
 const TABS = [
@@ -27,6 +29,11 @@ export default function Profile() {
   const [activeInfo, setActiveInfo] = useState(null)
   const extendedToday = user.lastActiveDate === todayKey()
   const markTourVisited = useAppStore((s) => s.markTourVisited)
+  const latestAchievement = useMemo(() => {
+    const achievements = new Map(getAllAchievements().map((achievement) => [achievement.id, achievement.name]))
+    const latestId = [...user.achievementsUnlocked].reverse().find((id) => achievements.has(id))
+    return achievements.get(latestId)
+  }, [user.achievementsUnlocked])
 
   const openInfo = (e, base) => setActiveInfo({ ...base, anchorRect: e.currentTarget.getBoundingClientRect() })
 
@@ -45,9 +52,9 @@ export default function Profile() {
           <div className="flex-1 min-w-0">
             <p className="font-display font-bold text-[18px] text-white truncate">{user.name || 'Ученик'}</p>
             <p className="text-white/75 text-[12.5px]">Место в лиге: #{rank}</p>
-            <span className="inline-block mt-1 text-[11px] font-bold px-2 py-0.5 rounded-full" style={{ background: 'rgba(255,255,255,0.2)', color: '#fff' }}>
-              Gamma.exe · обучение без ограничений
-            </span>
+            {latestAchievement && <span title={latestAchievement} className="mt-1 inline-block max-w-full truncate rounded-full px-2 py-0.5 align-top text-[11px] font-bold" style={{ background: 'rgba(255,255,255,0.2)', color: '#fff' }}>
+              {latestAchievement}
+            </span>}
           </div>
         </div>
 
@@ -231,6 +238,7 @@ function ShopTab({ user }) {
   const buyAvatar = useAppStore((s) => s.buyAvatar)
   const selectAvatar = useAppStore((s) => s.selectAvatar)
   const [toast, setToast] = useState(null)
+  const [buying, setBuying] = useState(false)
 
   // Пока в обучении не выбрана аватарка-котик (ОДИН РАЗ), остальные
   // аватарки временно недоступны — так гид гарантированно доводит именно
@@ -240,10 +248,15 @@ function ShopTab({ user }) {
   // выбор чего угодно ещё (это и был баг)
   const forcingCat = user.completedLessons.length >= 1 && !user.tourVisited.catAvatarPicked && user.avatarId !== 'av-cat'
 
-  const handleBuy = (item) => {
+  const handleBuy = async (item) => {
     if (item.id === 'sh-turbo' && !window.confirm('«Торопыга» активируется сразу после покупки и действует 30 минут. Купить и активировать сейчас?')) return
-    const res = buyBooster(item.id)
-    setToast(res.ok ? `Куплено: ${item.name}` : 'Недостаточно кристаллов')
+    setBuying(true)
+    try {
+      const res = await buyBooster(item.id)
+      setToast(res.ok ? `Куплено: ${item.name}` : res.reason === 'unavailable' ? 'Не удалось купить заморозку' : 'Недостаточно кристаллов')
+    } finally {
+      setBuying(false)
+    }
     setTimeout(() => setToast(null), 1800)
   }
 
@@ -277,6 +290,7 @@ function ShopTab({ user }) {
                 key={a.id}
                 data-tour-target={a.id === 'av-cat' ? 'avatar-cat' : undefined}
                 onClick={() => handleAvatarClick(a)}
+                disabled={buying}
                 className="rounded-2xl aspect-square flex flex-col items-center justify-center gap-0.5 border-2 relative"
                 style={{
                   borderColor: active ? 'var(--primary)' : 'var(--border)',
@@ -318,6 +332,7 @@ function ShopTab({ user }) {
                 </div>
                 <button
                   onClick={() => handleBuy(item)}
+                  disabled={buying}
                   className="shrink-0 px-3 py-2 rounded-xl font-bold text-[12.5px] flex items-center gap-1"
                   style={{ background: 'var(--surface-muted)', color: 'var(--cyan)' }}
                 >
@@ -391,22 +406,33 @@ function SettingsTab() {
   const [dark, setDark] = useState(() => typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark')
   const [enabled, setEnabled] = useState(false)
   const [time, setTime] = useState('18:00')
-  const [saving, setSaving] = useState(false)
+  const [ready, setReady] = useState(false)
   const [message, setMessage] = useState('')
-  useEffect(() => { import('../utils/api').then(({ api }) => api.getReminderSettings()).then((r) => { if (r?.settings) { setEnabled(r.settings.enabled); if (r.settings.time) setTime(r.settings.time) } }) }, [])
+  const lastChange = useRef(0)
+  useEffect(() => {
+    let active = true
+    loadReminderPreferences().then((settings) => {
+      if (!active) return
+      if (settings) {
+        setEnabled(settings.enabled)
+        if (settings.time) setTime(settings.time)
+      }
+      setReady(true)
+    })
+    return () => { active = false }
+  }, [])
   const toggleTheme = () => {
     const next = !dark; setDark(next)
     if (next) document.documentElement.dataset.theme = 'dark'; else delete document.documentElement.dataset.theme
     try { localStorage.setItem('eduquest-theme', next ? 'dark' : 'light') } catch {}
   }
-  const save = async () => {
-    setSaving(true); setMessage('')
-    try {
-      const { api } = await import('../utils/api')
-      const result = await api.saveReminderSettings({ enabled, time, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Moscow' })
-      setMessage(result?.settings ? 'Настройки напоминаний сохранены' : 'Не удалось сохранить. Открой приложение через Telegram и попробуй ещё раз.')
-    } catch { setMessage('Не удалось сохранить настройки') }
-    setSaving(false)
+  const updateReminder = async (nextEnabled, nextTime) => {
+    const change = ++lastChange.current
+    setEnabled(nextEnabled)
+    setTime(nextTime)
+    setMessage('Сохраняю…')
+    const settings = await saveReminderPreferences({ enabled: nextEnabled, time: nextTime })
+    if (change === lastChange.current) setMessage(settings ? 'Сохранено' : 'Сохраним, когда восстановится связь')
   }
   return (
     <div className="px-4 pb-6 flex flex-col gap-3">
@@ -419,10 +445,12 @@ function SettingsTab() {
       <div className="rounded-2xl p-4" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}>
         <p className="font-bold text-[14px]">Ежедневные напоминания</p>
         <p className="text-[12px] mt-1 mb-3" style={{ color: 'var(--ink-soft)' }}>Получай сообщение от бота в Telegram в выбранное время. Можно отключить в любой момент.</p>
-        <label className="flex items-center justify-between py-2"><span className="text-[13px] font-semibold">Получать напоминания</span><input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} /></label>
-        {enabled && <label className="flex items-center justify-between py-2"><span className="text-[13px] font-semibold">Время отправки</span><input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="rounded-xl p-2" style={{ background: 'var(--surface-muted)', color: 'var(--ink)' }} /></label>}
-        <button disabled={saving} onClick={save} className="w-full mt-2 py-3 rounded-xl font-bold text-white" style={{ background: 'var(--primary)', opacity: saving ? .6 : 1 }}>{saving ? 'Сохраняю…' : 'Сохранить настройки'}</button>
-        {message && <p className="text-[12px] mt-2" style={{ color: 'var(--ink-soft)' }}>{message}</p>}
+        <label className="flex items-center justify-between py-2"><span className="text-[13px] font-semibold">Получать напоминания</span><input type="checkbox" checked={enabled} disabled={!ready} onChange={(e) => updateReminder(e.target.checked, time)} /></label>
+        {enabled && <label className="flex items-center justify-between py-2"><span className="text-[13px] font-semibold">Время отправки</span><input type="time" required value={time} onChange={(e) => { if (e.target.value) updateReminder(enabled, e.target.value) }} className="rounded-xl p-2" style={{ background: 'var(--surface-muted)', color: 'var(--ink)' }} /></label>}
+        {message && <p role="status" className="text-[12px] mt-2" style={{ color: 'var(--ink-soft)' }}>{message}</p>}
+      </div>
+      <div className="rounded-2xl p-4" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}>
+        <ReportButton />
       </div>
     </div>
   )

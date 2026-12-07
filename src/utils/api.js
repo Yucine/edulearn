@@ -29,10 +29,11 @@ function getDevTelegramId() {
   return new URLSearchParams(window.location.search).get('devTelegramId')
 }
 
-async function apiPost(path, body) {
+async function apiPost(path, body, options) {
   try {
     const devTelegramId = getDevTelegramId()
     const res = await fetch(`${API_URL}${path}`, {
+      ...options,
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ initData: getInitData(), ...(devTelegramId ? { devTelegramId } : {}), ...body }),
@@ -135,7 +136,10 @@ export const api = {
   // Состав лиги (по умолчанию — лига самого пользователя)
   fetchLeaderboard: (leagueIndex) => apiPost('/api/leaderboard', { league: leagueIndex }),
   getReminderSettings: () => apiPost('/api/reminders/get', {}),
-  saveReminderSettings: (settings) => apiPost('/api/reminders/settings', settings),
+  saveReminderSettings: (settings) => apiPost('/api/reminders/settings', settings, { keepalive: true }),
+  acknowledgeStreakEvent: (eventId) => apiPost('/api/streak/acknowledge', { eventId }, { keepalive: true }),
+  purchaseFreeze: (purchaseId) => apiPost('/api/streak/purchase-freeze', { purchaseId }),
+  sendReport: (report) => apiPost('/api/reports', report),
 
   // Контент курса из базы (публично читается приложением ученика).
   // Возвращает null, если контента ещё нет в базе (например, пока не
@@ -154,6 +158,7 @@ export const api = {
   // ADMIN_EMAIL/ADMIN_PASSWORD создают первый аккаунт при запуске сервера)
   adminLogin: (email, password) => apiPostRaw('/api/admin/login', { email, password }),
   adminUsers: (email, password) => apiPostRaw('/api/admin/users', { email, password }),
+  adminReports: (email, password, before) => apiPostRaw('/api/admin/reports', { email, password, before }),
   adminUpdateUser: (email, password, telegramId, fields) =>
     apiPostRaw('/api/admin/users/update', { email, password, telegramId, ...fields }),
   adminGetContent: async (email, password, subject, kind) => {

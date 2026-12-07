@@ -3,7 +3,6 @@ import { useAppStore } from '../store/useAppStore'
 import CardsSection from './CardsSection'
 import TheorySection from './TheorySection'
 import Mascot from '../components/Mascot'
-import RichText from '../components/RichText'
 
 const MODES = [
   { id: 'cards', label: 'Карточки' },

@@ -1,10 +1,16 @@
 import { Router } from 'express'
-import { getUser, upsertUser, getLeagueRoster, getAllUsers, getReminderSettings, saveReminderSettings, getDueReminders, markReminderSent } from './db.js'
+import { createRequire } from 'node:module'
+import { getUser, upsertUser, getLeagueRoster, getAllUsers, getReminderSettings, saveReminderSettings } from './db.js'
 import { requireTelegramAuth } from './telegramAuth.js'
 import { verifyManager } from './managers.js'
 import { beginContentUpload, getContent, getContentPage, publishContentUpload, saveContent, writeContentPart } from './content.js'
+import { acknowledgeStreakEvent, purchaseFreeze, updateStreak } from './streaks.js'
+import { dispatchNotifications } from './notifications.js'
+import { listReports, saveReport } from './reports.js'
 
 export const router = Router()
+const shop = createRequire(import.meta.url)('../../src/data/shop.json')
+const freezeCost = shop.boosters.find((item) => item.type === 'freeze').price
 
 // Telegram webhook: приветствие при /start с кнопками запуска Mini App и поддержки.
 // Установите webhook на https://<домен>/api/telegram/webhook через setWebhook.
@@ -46,11 +52,15 @@ router.post('/reminders/get', requireTelegramAuth, async (req, res, next) => {
 router.post('/reminders/settings', requireTelegramAuth, async (req, res, next) => {
   try {
     const telegramId = String(req.telegramUser.id)
-    const { enabled, time, timezone } = req.body
+    const { enabled, time, timezone, version = Date.now() } = req.body
     if (typeof enabled !== 'boolean') return res.status(400).json({ error: 'Нужно указать enabled' })
-    if (enabled && !/^([01]\d|2[0-3]):[0-5]\d$/.test(time || '')) return res.status(400).json({ error: 'Некорректное время' })
-    const safeTimezone = typeof timezone === 'string' && timezone.length < 80 ? timezone : 'Europe/Moscow'
-    const settings = await saveReminderSettings(telegramId, { enabled, time: enabled ? time : null, timezone: safeTimezone })
+    const validTime = typeof time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(time)
+    if (enabled && !validTime) return res.status(400).json({ error: 'Некорректное время' })
+    if (!Number.isSafeInteger(version) || version < 1) return res.status(400).json({ error: 'Некорректная версия настроек' })
+    let safeTimezone
+    try { safeTimezone = new Intl.DateTimeFormat('en', { timeZone: timezone || 'Europe/Moscow' }).resolvedOptions().timeZone }
+    catch { return res.status(400).json({ error: 'Некорректный часовой пояс' }) }
+    const settings = await saveReminderSettings(telegramId, { enabled, time: validTime ? time : null, timezone: safeTimezone, version })
     res.json({ settings })
   } catch (err) { next(err) }
 })
@@ -61,18 +71,8 @@ router.post('/reminders/dispatch', async (req, res, next) => {
     if (!process.env.CRON_SECRET || req.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`) return res.status(401).json({ error: 'Unauthorized' })
     const token = process.env.TELEGRAM_BOT_TOKEN
     if (!token) return res.status(503).json({ error: 'TELEGRAM_BOT_TOKEN is not configured' })
-    const due = await getDueReminders(new Date())
-    const appUrl = process.env.WEB_APP_URL
-    let sent = 0
-    for (const reminder of due) {
-      const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-        method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ chat_id: reminder.telegramId, text: 'Пора уделить немного времени учёбе! Даже короткий урок поможет сохранить прогресс. 📚', reply_markup: { inline_keyboard: [[{ text: 'Открыть Gamma.exe', web_app: { url: appUrl } }]] } }),
-      })
-      if (response.ok) { await markReminderSent(reminder.telegramId, reminder.localDate); sent++ }
-      else console.error('Reminder send failed:', await response.text())
-    }
-    res.json({ ok: true, sent, checked: due.length })
+    const appUrl = process.env.WEB_APP_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL && `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`)
+    res.json(await dispatchNotifications(token, appUrl))
   } catch (err) { next(err) }
 })
 
@@ -87,6 +87,33 @@ async function requireManager(req, res, next) {
 // Вход менеджера — просто подтверждает, что почта/пароль верны
 router.post('/admin/login', requireManager, (_req, res) => {
   res.json({ ok: true })
+})
+
+router.post('/admin/reports', requireManager, async (req, res) => {
+  const { before = null } = req.body
+  if (before !== null && (!Number.isSafeInteger(before) || before < 1)) return res.status(400).json({ error: 'Некорректная страница обращений' })
+  res.json(await listReports(before))
+})
+
+router.post('/reports', requireTelegramAuth, async (req, res) => {
+  const { kind, message, context } = req.body
+  if (!['bug', 'question'].includes(kind) || typeof message !== 'string' || message.length > 1500 ||
+      (kind === 'bug' && !message.trim())) {
+    return res.status(400).json({ error: 'Проверь описание проблемы' })
+  }
+  let details = null
+  if (kind === 'question') {
+    const { source, subjectId, itemId, itemTitle, questionId, question } = context ?? {}
+    if (!['lesson', 'test', 'flashcard'].includes(source) || typeof itemId !== 'string' || typeof questionId !== 'string') {
+      return res.status(400).json({ error: 'Не удалось определить вопрос' })
+    }
+    details = { source, itemId: itemId.slice(0, 200), questionId: questionId.slice(0, 200) }
+    if (typeof subjectId === 'string') details.subjectId = subjectId.slice(0, 100)
+    if (typeof itemTitle === 'string') details.itemTitle = itemTitle.slice(0, 200)
+    if (typeof question === 'string') details.question = question.slice(0, 600)
+  }
+  await saveReport(String(req.telegramUser.id), { kind, message: message.trim(), context: details })
+  res.status(201).json({ ok: true })
 })
 
 // Список всех пользователей со статусами — для панели менеджера
@@ -240,11 +267,34 @@ router.post('/admin/content/upload/finish', requireManager, async (req, res) => 
 // вызывает это при старте приложения, чтобы понять, нужен ли онбординг
 router.post('/auth/me', requireTelegramAuth, async (req, res, next) => {
   try {
-    const profile = await getUser(String(req.telegramUser.id))
+    const id = String(req.telegramUser.id)
+    await updateStreak(id)
+    const profile = await getUser(id)
     res.json({ exists: Boolean(profile), profile })
   } catch (err) {
     next(err)
   }
+})
+
+router.post('/streak/acknowledge', requireTelegramAuth, async (req, res) => {
+  const { eventId } = req.body
+  if (typeof eventId !== 'string' || !/^(?:lost|frozen):\d{4}-\d{2}-\d{2}$/.test(eventId)) {
+    return res.status(400).json({ error: 'Некорректное событие стрика' })
+  }
+  await acknowledgeStreakEvent(String(req.telegramUser.id), eventId)
+  res.json({ ok: true })
+})
+
+router.post('/streak/purchase-freeze', requireTelegramAuth, async (req, res) => {
+  const { purchaseId } = req.body
+  if (typeof purchaseId !== 'string' || !/^[a-f0-9-]{36}$/i.test(purchaseId)) {
+    return res.status(400).json({ error: 'Некорректный номер покупки' })
+  }
+  const id = String(req.telegramUser.id)
+  await updateStreak(id)
+  const profile = await purchaseFreeze(id, purchaseId, freezeCost)
+  if (!profile) return res.status(409).json({ error: 'Недостаточно кристаллов' })
+  res.json({ profile })
 })
 
 // Регистрация пользователя в общей базе — вызывается один раз сразу после
@@ -309,17 +359,20 @@ router.post('/users/sync', requireTelegramAuth, async (req, res, next) => {
 
     const {
       name, avatarId, subject, selectedSubjects, onboardedSubjects, goal,
-      minutesPerDay, lessonsPerWeek, lessonsPerDay, points, gems, streak, freezes,
+      minutesPerDay, lessonsPerWeek, lessonsPerDay, points, gems,
       lastActiveDate, completedLessons, achievementsUnlocked, donationSupported,
       unlockedAvatars, ownedBoosters, lessonAccuracy,
       bestFlashcardFlipByTopic, bestFlashcardMatchByTopic, bestTestScoreByTest,
     } = req.body
 
+    const activityDate = typeof lastActiveDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(lastActiveDate)
+      && new Date(lastActiveDate).toJSON()?.slice(0, 10) === lastActiveDate ? lastActiveDate : null
+    await updateStreak(String(tgUser.id), activityDate)
     const profile = await upsertUser(String(tgUser.id), {
       telegramUsername: tgUser.username || null,
       name, avatarId, subject, selectedSubjects, onboardedSubjects, goal,
-      minutesPerDay, lessonsPerWeek, lessonsPerDay, points, gems, streak, freezes,
-      lastActiveDate, completedLessons, achievementsUnlocked, donationSupported,
+      minutesPerDay, lessonsPerWeek, lessonsPerDay, points, gems,
+      completedLessons, achievementsUnlocked, donationSupported,
       unlockedAvatars, ownedBoosters, lessonAccuracy,
       bestFlashcardFlipByTopic, bestFlashcardMatchByTopic, bestTestScoreByTest,
     }, existing)

@@ -2,7 +2,7 @@ import {
   Calculator, BookOpen, Atom, Languages, Flame, Snowflake, Gem, Trophy,
   Zap, RotateCcw, Lightbulb, Footprints, Sparkles, TrendingUp, TrendingDown,
   Star, Lock, Check, X, ChevronRight, ChevronLeft, ChevronUp, ChevronDown, Home, LayoutGrid, User,
-  Award, Crown, ShoppingBag, ArrowRight, Timer, Target, Rocket, Minus, FileCheck, Info, Globe, Mail, Phone, Plus,
+  Award, Crown, ShoppingBag, ArrowRight, Timer, Target, Rocket, Minus, FileCheck, Info, Globe, Mail, Phone, Plus, Flag, Bug,
   Copy, Trash2, Heart, HeartHandshake, ExternalLink, PlusCircle, CircleAlert, Users, PenLine, Type, Scale, Ruler, Clock, Car, Gauge, Apple, Cog, CircleDot, Battery, Cat, Bird, Bot, Wand2, Smile, Medal, Eye, Layers, Search, Sun, Moon, Maximize, Minimize,
 } from 'lucide-react'
 
@@ -10,7 +10,7 @@ const ICONS = {
   Calculator, BookOpen, Atom, Languages, Flame, Snowflake, Gem, Trophy,
   Zap, RotateCcw, Lightbulb, Footprints, Sparkles, TrendingUp, TrendingDown,
   Star, Lock, Check, X, ChevronRight, ChevronLeft, ChevronUp, ChevronDown, Home, LayoutGrid, User,
-  Award, Crown, ShoppingBag, ArrowRight, Timer, Target, Rocket, Minus, FileCheck, Info, Globe, Mail, Phone, Plus,
+  Award, Crown, ShoppingBag, ArrowRight, Timer, Target, Rocket, Minus, FileCheck, Info, Globe, Mail, Phone, Plus, Flag, Bug,
   Copy, Trash2, Heart, HeartHandshake, ExternalLink, PlusCircle, CircleAlert, Users, PenLine, Type, Scale, Ruler, Clock, Car, Gauge, Apple, Cog, CircleDot, Battery, Cat, Bird, Bot, Wand2, Smile, Medal, Eye, Layers, Search, Sun, Moon, Maximize, Minimize,
 }
 

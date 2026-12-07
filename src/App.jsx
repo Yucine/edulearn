@@ -20,15 +20,20 @@ const Leaderboard = lazy(() => import('./pages/Leaderboard'))
 const Profile = lazy(() => import('./pages/Profile'))
 const Admin = lazy(() => import('./pages/Admin'))
 import AchievementOverlay from './components/AchievementOverlay'
+import StreakEventOverlay from './components/StreakEventOverlay'
 import TourGuide from './components/TourGuide'
 import ConfirmExitModal from './components/ConfirmExitModal'
 import { getTabLockInfo } from './utils/featureUnlocks'
 import { isTelegramMiniApp } from './utils/telegram'
 import { api, getDevTelegramId } from './utils/api'
+import { flushReminderPreferences } from './utils/reminderPreferences'
+import { todayKey } from './utils/dates'
 
 function AppRoutes() {
   const onboardingDone = useAppStore((s) => s.onboardingDone)
   const user = useAppStore((s) => s.user)
+  const markStreakEventSeen = useAppStore((s) => s.markStreakEventSeen)
+  const [streakNotice, setStreakNotice] = useState(null)
   const newAchievement = useAppStore((s) => s.newAchievement)
   const clearNewAchievement = useAppStore((s) => s.clearNewAchievement)
   const lastLessonResult = useAppStore((s) => s.lastLessonResult)
@@ -44,6 +49,13 @@ function AppRoutes() {
   // на мобильном / боковую на десктопе) прячем целиком — чтобы не отвлекать
   // и не давать случайно уйти со страницы мимо предупреждения о прогрессе
   const hideNav = location.pathname === '/onboarding' || location.pathname === '/admin' || location.pathname.startsWith('/lesson') || Boolean(activeGameSession)
+
+  useEffect(() => {
+    const event = user.streakEvent
+    if (!onboardingDone || location.pathname === '/admin' || !event) return
+    if (event.id !== user.seenStreakEventId) setStreakNotice(event)
+    markStreakEventSeen(event.id)
+  }, [onboardingDone, location.pathname, user.streakEvent, user.seenStreakEventId, markStreakEventSeen])
 
   const confirmLeave = () => {
     clearActiveGameSession()
@@ -115,6 +127,7 @@ function AppRoutes() {
       {onboardingDone && newAchievement && !lastLessonResult && (
         <AchievementOverlay achievement={newAchievement} onDone={clearNewAchievement} />
       )}
+      {streakNotice && <StreakEventOverlay key={streakNotice.id} event={streakNotice} onDone={() => setStreakNotice(null)} />}
       <ConfirmExitModal open={Boolean(pendingNavTarget)} onConfirm={confirmLeave} onCancel={cancelNavigation} />
     </AppShell>
   )
@@ -192,6 +205,7 @@ export default function App() {
       }
 
       if (inTelegram || devId) {
+        void flushReminderPreferences()
         try {
           const res = await api.authMe()
           if (cancelled) return
@@ -215,7 +229,7 @@ export default function App() {
       }
 
       if (cancelled) return
-      checkStreakOnLoad()
+      if (!isAdminRoute) checkStreakOnLoad()
       ensureWeekIsFresh()
       ensureDayIsFresh()
       regenEnergy()
@@ -228,6 +242,29 @@ export default function App() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  useEffect(() => {
+    if (booting || blocked || isAdminRoute) return
+    let activeDay = todayKey()
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && activeDay !== todayKey()) {
+        activeDay = todayKey()
+        checkStreakOnLoad()
+        ensureWeekIsFresh()
+        ensureDayIsFresh()
+      }
+      void flushReminderPreferences()
+    }
+    const flush = () => { void flushReminderPreferences() }
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    window.addEventListener('pagehide', flush)
+    window.addEventListener('online', flush)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      window.removeEventListener('pagehide', flush)
+      window.removeEventListener('online', flush)
+    }
+  }, [booting, blocked, isAdminRoute, checkStreakOnLoad, ensureWeekIsFresh, ensureDayIsFresh])
 
   if (booting) return <BootSplash />
   if (blocked) return <OpenInTelegramGate />

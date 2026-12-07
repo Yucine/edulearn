@@ -9,6 +9,7 @@ import Icon from '../components/Icon'
 import Mascot from '../components/Mascot'
 import ConfirmExitModal from '../components/ConfirmExitModal'
 import PreviewSheet from '../components/PreviewSheet'
+import ReportButton from '../components/ReportButton'
 import ChoiceTask from '../components/tasks/ChoiceTask'
 import InputTask from '../components/tasks/InputTask'
 import TrueFalseTask from '../components/tasks/TrueFalseTask'
@@ -29,8 +30,13 @@ export default function Tests() {
   useEffect(() => {
     const wantedId = location.state?.openTestId
     if (!wantedId) return
-    const test = ['physics', 'math', 'russian', 'english'].map((subject) => getTests(subject)).flatMap((data) => data.tests).find((t) => t.id === wantedId)
-    if (test) setPreviewTest(test)
+    for (const subjectId of Object.keys(TESTS_BY_SUBJECT)) {
+      const test = getTests(subjectId).tests.find((item) => item.id === wantedId)
+      if (test) {
+        setPreviewTest({ ...test, subjectId })
+        break
+      }
+    }
     // Сбрасываем state в истории, чтобы повторный заход на /tests (например,
     // кнопкой "назад") не переоткрывал превью снова
     navigate(location.pathname, { replace: true, state: {} })
@@ -52,7 +58,7 @@ export default function Tests() {
   const allTests = getTests(activeSubject).tests
 
   if (activeTest) {
-    return <TestRunner test={activeTest} onExit={() => setActiveTest(null)} />
+    return <TestRunner test={activeTest} subjectId={activeTest.subjectId} onExit={() => setActiveTest(null)} />
   }
 
   return (
@@ -71,7 +77,7 @@ export default function Tests() {
           return (
             <button
               key={test.id}
-              onClick={() => (locked ? navigate('/profile', { state: { openSubscription: true } }) : setPreviewTest(test))}
+              onClick={() => (locked ? navigate('/profile', { state: { openSubscription: true } }) : setPreviewTest({ ...test, subjectId: activeSubject }))}
               className="rounded-2xl p-4 text-left relative"
               style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)', opacity: locked ? 0.7 : 1 }}
             >
@@ -126,7 +132,7 @@ export default function Tests() {
   )
 }
 
-function TestRunner({ test, onExit }) {
+function TestRunner({ test, subjectId, onExit }) {
   const submitTestResult = useAppStore((s) => s.submitTestResult)
   const setActiveGameSession = useAppStore((s) => s.setActiveGameSession)
   const clearActiveGameSession = useAppStore((s) => s.clearActiveGameSession)
@@ -242,19 +248,22 @@ function TestRunner({ test, onExit }) {
               const isExpanded = expandedIdx === i
               return (
                 <div key={a.task.id + i} className="rounded-2xl overflow-hidden" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}>
-                  <button
-                    onClick={() => setExpandedIdx(isExpanded ? null : i)}
-                    className="w-full flex items-center gap-3 p-3.5 text-left"
-                  >
-                    <div
-                      className="w-7 h-7 rounded-full flex items-center justify-center shrink-0"
-                      style={{ background: a.correct ? 'rgba(31,190,114,0.12)' : 'rgba(255,90,110,0.12)' }}
+                  <div className="flex items-center pr-2">
+                    <button
+                      onClick={() => setExpandedIdx(isExpanded ? null : i)}
+                      className="flex min-w-0 flex-1 items-center gap-3 p-3.5 text-left"
                     >
-                      <Icon name={a.correct ? 'Check' : 'X'} size={15} style={{ color: a.correct ? 'var(--mint)' : 'var(--coral)' }} />
-                    </div>
-                    <p className="flex-1 min-w-0 text-[13px] font-semibold truncate">Задание {i + 1}: {a.task.question}</p>
-                    <Icon name={isExpanded ? 'ChevronLeft' : 'ChevronRight'} size={16} style={{ color: 'var(--ink-faint)', transform: isExpanded ? 'rotate(-90deg)' : 'rotate(90deg)' }} />
-                  </button>
+                      <div
+                        className="w-7 h-7 rounded-full flex items-center justify-center shrink-0"
+                        style={{ background: a.correct ? 'rgba(31,190,114,0.12)' : 'rgba(255,90,110,0.12)' }}
+                      >
+                        <Icon name={a.correct ? 'Check' : 'X'} size={15} style={{ color: a.correct ? 'var(--mint)' : 'var(--coral)' }} />
+                      </div>
+                      <p className="flex-1 min-w-0 text-[13px] font-semibold truncate">Задание {i + 1}: {a.task.question}</p>
+                      <Icon name={isExpanded ? 'ChevronLeft' : 'ChevronRight'} size={16} style={{ color: 'var(--ink-faint)', transform: isExpanded ? 'rotate(-90deg)' : 'rotate(90deg)' }} />
+                    </button>
+                    <ReportButton source="test" subjectId={subjectId} item={test} task={a.task} />
+                  </div>
                   {isExpanded && (
                     <div className="px-3.5 pb-3.5">
                       {a.task.solution && a.task.solution.length > 0 && (
@@ -323,6 +332,9 @@ function TestRunner({ test, onExit }) {
               exit={{ opacity: 0, x: -24 }}
               transition={{ duration: 0.25 }}
             >
+              <div className="flex justify-end">
+                <ReportButton source="test" subjectId={subjectId} item={test} task={task} />
+              </div>
               <TaskComponent task={task} hintLevel={0} onAnswer={handleAnswer} hideFeedback />
 
               {pendingCorrect !== null && (

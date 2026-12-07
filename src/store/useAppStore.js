@@ -6,7 +6,8 @@ import { getFlashcardAchievements } from '../utils/flashcardAchievements'
 import { getTestAchievements } from '../utils/testAchievements'
 import { getCourseStructure } from '../utils/course'
 import { getTests } from '../data/tests'
-import { todayKey, daysBetween, mondayOfWeek, calcWeeklyPlan, calcGradeGoalPlan, calcExamGoalPlan } from '../utils/dates'
+import { todayKey, mondayOfWeek, calcWeeklyPlan, calcGradeGoalPlan, calcExamGoalPlan } from '../utils/dates'
+import { recordStreakActivity, settleStreak } from '../utils/streak'
 import { api } from '../utils/api'
 import { ENERGY_MAX, ENERGY_REGEN_HOURS, DONATION_PROMPT_EVERY_N_LESSONS, getSubscriptionForSubject, normalizeSubscriptionTier } from '../utils/subscription'
 
@@ -19,6 +20,13 @@ import { ENERGY_MAX, ENERGY_REGEN_HOURS, DONATION_PROMPT_EVERY_N_LESSONS, getSub
 // -----------------------------------------------------------------------
 
 const DEFAULT_AVATAR = 'av-fox'
+let progressQueue = Promise.resolve()
+
+function queueProgress(action) {
+  const pending = progressQueue.then(action)
+  progressQueue = pending.catch(() => {})
+  return pending
+}
 
 const initialUser = {
   name: '',
@@ -41,6 +49,9 @@ const initialUser = {
   streak: 0,
   freezes: 2,
   lastActiveDate: null, // YYYY-MM-DD
+  streakCheckedThrough: null,
+  streakEvent: null,
+  seenStreakEventId: null,
   weekStart: mondayOfWeek(), // для сброса недельной цели
   lessonsDoneThisWeek: 0,
 
@@ -163,32 +174,34 @@ export const useAppStore = create(
       // Вызывается после уроков, тестов, карточек и открытия достижений —
       // не блокирует UI, ошибки сети просто логируются и игнорируются
       syncToServer: () => {
-        const { user } = get()
-        if (!user.telegramId) return // не в Telegram — синхронизировать некуда
-        api.syncProgress({
-          name: user.name,
-          avatarId: user.avatarId,
-          subject: user.subject,
-          selectedSubjects: user.selectedSubjects,
-          onboardedSubjects: user.onboardedSubjects,
-          goal: user.goal,
-          minutesPerDay: user.minutesPerDay,
-          lessonsPerWeek: user.lessonsPerWeek,
-          lessonsPerDay: user.lessonsPerDay,
-          points: user.points,
-          gems: user.gems,
-          streak: user.streak,
-          freezes: user.freezes,
-          lastActiveDate: user.lastActiveDate,
-          completedLessons: user.completedLessons,
-          achievementsUnlocked: user.achievementsUnlocked,
-          donationSupported: user.donationSupported,
-          unlockedAvatars: user.unlockedAvatars,
-          ownedBoosters: user.ownedBoosters,
-          lessonAccuracy: user.lessonAccuracy,
-          bestFlashcardFlipByTopic: user.bestFlashcardFlipByTopic,
-          bestFlashcardMatchByTopic: user.bestFlashcardMatchByTopic,
-          bestTestScoreByTest: user.bestTestScoreByTest,
+        const telegramId = get().user.telegramId
+        if (!telegramId) return
+        return queueProgress(() => {
+          const { user } = get()
+          if (user.telegramId !== telegramId) return
+          return api.syncProgress({
+            name: user.name,
+            avatarId: user.avatarId,
+            subject: user.subject,
+            selectedSubjects: user.selectedSubjects,
+            onboardedSubjects: user.onboardedSubjects,
+            goal: user.goal,
+            minutesPerDay: user.minutesPerDay,
+            lessonsPerWeek: user.lessonsPerWeek,
+            lessonsPerDay: user.lessonsPerDay,
+            points: user.points,
+            gems: user.gems,
+            lastActiveDate: user.lastActiveDate,
+            completedLessons: user.completedLessons,
+            achievementsUnlocked: user.achievementsUnlocked,
+            donationSupported: user.donationSupported,
+            unlockedAvatars: user.unlockedAvatars,
+            ownedBoosters: user.ownedBoosters,
+            lessonAccuracy: user.lessonAccuracy,
+            bestFlashcardFlipByTopic: user.bestFlashcardFlipByTopic,
+            bestFlashcardMatchByTopic: user.bestFlashcardMatchByTopic,
+            bestTestScoreByTest: user.bestTestScoreByTest,
+          })
         })
       },
 
@@ -219,7 +232,10 @@ export const useAppStore = create(
             gems: profile.gems ?? state.user.gems,
             streak: profile.streak ?? state.user.streak,
             freezes: profile.freezes ?? state.user.freezes,
-            lastActiveDate: profile.lastActiveDate ?? state.user.lastActiveDate,
+            lastActiveDate: profile.lastActiveDate,
+            streakCheckedThrough: profile.streakCheckedThrough ?? null,
+            streakEvent: profile.streakEvent ?? null,
+            seenStreakEventId: String(profile.telegramId) === String(state.user.telegramId) ? state.user.seenStreakEventId : null,
             completedLessons: profile.completedLessons ?? state.user.completedLessons,
             achievementsUnlocked: profile.achievementsUnlocked ?? state.user.achievementsUnlocked,
             subscription: normalizeSubscriptionTier(profile.subscription ?? state.user.subscription),
@@ -236,46 +252,22 @@ export const useAppStore = create(
       },
 
       // ---------------- СТРИК ----------------
-      // Вызывается при заходе в приложение: если пользователь пропустил ровно
-      // один день и у него есть заморозка — она списывается автоматически.
-      // Если пропущено 2+ дня без заморозок — стрик обнуляется.
       checkStreakOnLoad: () => {
-        const { user } = get()
-        if (!user.lastActiveDate) return
-        const today = todayKey()
-        const gap = daysBetween(user.lastActiveDate, today)
-        if (gap <= 1) return // всё ок, стрик не пострадал
-        const missedDays = gap - 1 // сколько дней подряд пропущено
-        if (missedDays <= user.freezes) {
-          // Автоматически используем заморозки, стрик сохраняется
-          set((state) => ({
-            user: { ...state.user, freezes: state.user.freezes - missedDays },
-          }))
-        } else {
-          set((state) => ({ user: { ...state.user, streak: 0 } }))
-        }
+        set(({ user }) => ({ user: settleStreak(user) }))
+      },
+
+      markStreakEventSeen: (id) => {
+        set(({ user }) => ({ user: {
+          ...user,
+          seenStreakEventId: id,
+          streakEvent: user.streakEvent?.id === id ? null : user.streakEvent,
+        } }))
+        void api.acknowledgeStreakEvent(id)
       },
 
       // Регистрирует любую засчитываемую активность (урок/карточки) — двигает стрик
       registerActivity: () => {
-        set((state) => {
-          const today = todayKey()
-          if (state.user.lastActiveDate === today) {
-            return state // уже засчитано сегодня
-          }
-          const isFirstEver = !state.user.lastActiveDate
-          const gap = isFirstEver ? 1 : daysBetween(state.user.lastActiveDate, today)
-          let newStreak = state.user.streak
-          if (isFirstEver || gap === 1) {
-            newStreak = state.user.streak + 1
-          } else {
-            // checkStreakOnLoad уже должен был обработать разрыв, но подстрахуемся
-            newStreak = 1
-          }
-          return {
-            user: { ...state.user, streak: newStreak, lastActiveDate: today },
-          }
-        })
+        set(({ user }) => ({ user: recordStreakActivity(user) }))
       },
 
       // ---------------- ДНЕВНАЯ ЦЕЛЬ ----------------
@@ -312,7 +304,8 @@ export const useAppStore = create(
         const accuracy = totalTasks > 0 ? Math.round((correctFirstTry / totalTasks) * 100) : 100
 
         const wasFirstToday = get().user.lastActiveDate !== todayKey()
-        const streakBefore = get().user.streak
+        registerActivity()
+        const newStreak = get().user.streak
         const completedBefore = get().user.completedLessons
 
         // Если этим уроком закрывается ВЕСЬ раздел целиком (все уроки во
@@ -367,12 +360,11 @@ export const useAppStore = create(
             mistakes,
             accuracy,
             wasFirstToday,
-            newStreak: wasFirstToday ? streakBefore + 1 : streakBefore,
+            newStreak,
           },
           sectionCompleteNotice,
         }))
 
-        registerActivity()
         get().checkAchievements()
         get().syncToServer()
       },
@@ -461,11 +453,33 @@ export const useAppStore = create(
       },
 
       // ---------------- МАГАЗИН ----------------
-      buyBooster: (itemId) => {
+      buyBooster: async (itemId) => {
         const item = shopData.boosters.find((b) => b.id === itemId)
         if (!item) return { ok: false, reason: 'not_found' }
         const { gems } = get().user
         if (gems < item.price) return { ok: false, reason: 'not_enough_gems' }
+        if (item.type === 'freeze' && get().user.telegramId) {
+          const purchaseId = globalThis.crypto?.randomUUID?.()
+          if (!purchaseId) return { ok: false, reason: 'unavailable' }
+          get().syncToServer()
+          return queueProgress(async () => {
+            const result = await api.purchaseFreeze(purchaseId) ?? await api.purchaseFreeze(purchaseId)
+            if (!result?.profile) return { ok: false, reason: 'unavailable' }
+            const { profile } = result
+            set(({ user }) => ({
+              user: {
+                ...user,
+                gems: Math.max(0, user.gems - item.price),
+                streak: profile.streak,
+                freezes: profile.freezes,
+                lastActiveDate: profile.lastActiveDate,
+                streakCheckedThrough: profile.streakCheckedThrough,
+                streakEvent: profile.streakEvent,
+              },
+            }))
+            return { ok: true }
+          })
+        }
         set((state) => {
           if (item.type === 'freeze') {
             return { user: { ...state.user, gems: state.user.gems - item.price, freezes: state.user.freezes + 1 } }

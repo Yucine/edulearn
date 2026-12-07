@@ -8,6 +8,7 @@ import Formula from '../components/Formula'
 import Icon from '../components/Icon'
 import ConfirmExitModal from '../components/ConfirmExitModal'
 import PreviewSheet from '../components/PreviewSheet'
+import ReportButton from '../components/ReportButton'
 
 function shuffle(arr) {
   return [...arr].sort(() => Math.random() - 0.5)
@@ -87,8 +88,8 @@ export default function CardsSection({ subjectId, onDepthChange }) {
     <div>
       {!topic && <TopicSelect subjectData={subjectData} onSelect={setTopicId} />}
       {topic && !mode && <ModeSelect topic={topic} onSelect={setMode} onBack={() => setTopicId(null)} />}
-      {topic && mode === 'flip' && <FlipMode topic={topic} onExit={() => setMode(null)} />}
-      {topic && mode === 'match' && <MatchMode topic={topic} onExit={() => setMode(null)} />}
+      {topic && mode === 'flip' && <FlipMode topic={topic} subjectId={subjectId} onExit={() => setMode(null)} />}
+      {topic && mode === 'match' && <MatchMode topic={topic} subjectId={subjectId} onExit={() => setMode(null)} />}
     </div>
   )
 }
@@ -198,7 +199,7 @@ function ModeSelect({ topic, onSelect, onBack }) {
 }
 
 // ------------------------- FLIP MODE -------------------------
-function FlipMode({ topic, onExit }) {
+function FlipMode({ topic, subjectId, onExit }) {
   const submitResult = useAppStore((s) => s.submitFlashcardFlipResult)
   const session = useMemo(() => shuffle(topic.cards).slice(0, Math.min(SESSION_SIZE, topic.cards.length)), [topic])
   const [idx, setIdx] = useState(0)
@@ -250,6 +251,7 @@ function FlipMode({ topic, onExit }) {
       <div className="flex items-center justify-between mb-4">
         <button onClick={requestExit}><Icon name="ChevronLeft" /></button>
         <span className="text-[12px] font-bold" style={{ color: 'var(--ink-soft)' }}>{idx + 1} / {session.length}</span>
+        <ReportButton key={card.id} source="flashcard" subjectId={subjectId} item={topic} task={card} />
       </div>
 
       <div className="[perspective:1200px] mb-6" style={{ height: 220 }}>
@@ -317,7 +319,7 @@ function FlipMode({ topic, onExit }) {
 // ------------------------- MATCH MODE -------------------------
 // Строго: слева карточки-формулы, справа — карточки-определения, никакого
 // перемешивания в одну колонку. Размер партии = min(4, карточек в теме)
-function MatchMode({ topic, onExit }) {
+function MatchMode({ topic, subjectId, onExit }) {
   const submitResult = useAppStore((s) => s.submitFlashcardMatchResult)
   const markTourVisited = useAppStore((s) => s.markTourVisited)
   const batchSize = Math.min(4, topic.cards.length)
@@ -462,22 +464,29 @@ function MatchMode({ topic, onExit }) {
               const isSelected = selectedLeft?.id === card.id
               const isWrong = wrongFlash.includes(card.id) && wrongFlash[0] === card.id
               return (
-                <motion.button
+                <motion.div
                   key={card.id}
                   layout
                   initial={{ opacity: 0, scale: 0.85 }}
                   animate={{ opacity: isDone ? 0.35 : 1, scale: 1, x: isWrong ? [0, -6, 6, -4, 4, 0] : 0 }}
                   exit={{ opacity: 0, scale: 0.7 }}
-                  onClick={() => pickLeft(card)}
-                  disabled={isDone}
-                  className="rounded-2xl p-3.5 min-h-[76px] flex items-center justify-center text-center border-2"
-                  style={{
-                    borderColor: isDone ? 'var(--mint)' : isSelected ? 'var(--primary)' : 'var(--border)',
-                    background: isDone ? 'rgba(31,190,114,0.08)' : isSelected ? 'rgba(79,93,255,0.08)' : 'var(--surface)',
-                  }}
+                  className="relative"
                 >
-                  <Formula latex={card.expr || card.latex} fallback={card.formula} size="sm" color="var(--secondary-dark)" />
-                </motion.button>
+                  <button
+                    onClick={() => pickLeft(card)}
+                    disabled={isDone}
+                    className="flex min-h-[76px] w-full items-center justify-center rounded-2xl border-2 px-3 pb-3.5 pt-6 text-center"
+                    style={{
+                      borderColor: isDone ? 'var(--mint)' : isSelected ? 'var(--primary)' : 'var(--border)',
+                      background: isDone ? 'rgba(31,190,114,0.08)' : isSelected ? 'rgba(79,93,255,0.08)' : 'var(--surface)',
+                    }}
+                  >
+                    <Formula latex={card.expr || card.latex} fallback={card.formula} size="sm" color="var(--secondary-dark)" />
+                  </button>
+                  <div className="absolute right-0 top-0">
+                    <ReportButton source="flashcard" subjectId={subjectId} item={topic} task={card} />
+                  </div>
+                </motion.div>
               )
             })}
           </AnimatePresence>

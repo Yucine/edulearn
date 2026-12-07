@@ -24,7 +24,7 @@ const CONTENT_EDITORS = {
 }
 
 // Панель менеджера — вход по почте и паролю (аккаунт создаётся на сервере
-// из ADMIN_EMAIL/ADMIN_PASSWORD, см. server/.env.example). Два раздела:
+// из ADMIN_EMAIL/ADMIN_PASSWORD, см. server/.env.example).
 // статусы пользователей и редактор контента (уроки/карточки/теория/тесты) —
 // контент хранится в базе (см. server/src/content.js), при первом запуске
 // сервера заполняется из встроенных JSON-файлов проекта, дальше правки
@@ -36,7 +36,7 @@ export default function Admin() {
   const [authed, setAuthed] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const [tab, setTab] = useState('users') // users | content
+  const [tab, setTab] = useState('users')
 
   const login = async () => {
     setError('')
@@ -122,10 +122,79 @@ export default function Admin() {
         >
           Контент
         </button>
+        <button onClick={() => setTab('reports')} className="flex-1 rounded-xl py-2.5 text-[13px] font-bold"
+          style={{ background: tab === 'reports' ? 'var(--primary)' : 'var(--surface-muted)', color: tab === 'reports' ? '#fff' : 'var(--ink-soft)' }}>
+          Обращения
+        </button>
       </div>
 
       {tab === 'users' && <UsersTab email={email} password={password} />}
       {tab === 'content' && <ContentTab email={email} password={password} />}
+      {tab === 'reports' && <ReportsTab email={email} password={password} />}
+    </div>
+  )
+}
+
+function ReportsTab({ email, password }) {
+  const [reports, setReports] = useState([])
+  const [hasMore, setHasMore] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let active = true
+    api.adminReports(email, password).then((result) => {
+      if (!active) return
+      setReports(result.reports)
+      setHasMore(result.hasMore)
+    }).catch((failure) => {
+      if (active) setError(failure.message)
+    }).finally(() => {
+      if (active) setLoading(false)
+    })
+    return () => { active = false }
+  }, [email, password])
+
+  const loadMore = async () => {
+    setLoading(true)
+    setError('')
+    try {
+      const result = await api.adminReports(email, password, reports[reports.length - 1].id)
+      setReports((current) => [...current, ...result.reports])
+      setHasMore(result.hasMore)
+    } catch (failure) {
+      setError(failure.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const sources = { lesson: 'Урок', test: 'Тест', flashcard: 'Карточки' }
+  return (
+    <div className="flex flex-col gap-3">
+      {loading && reports.length === 0 && <p>Загружаю обращения…</p>}
+      {error && <p role="alert" style={{ color: 'var(--coral)' }}>{error}</p>}
+      {!loading && !error && reports.length === 0 && <p>Обращений пока нет</p>}
+      {reports.map((report) => (
+        <article key={report.id} className="rounded-2xl p-4" style={{ background: 'var(--surface)' }}>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-sm font-bold">{report.kind === 'bug' ? 'Ошибка приложения' : 'Жалоба на вопрос'}</h2>
+            <time className="text-xs" dateTime={report.created_at}>{new Date(report.created_at).toLocaleString('ru-RU')}</time>
+          </div>
+          {report.context && (
+            <div className="mt-2 break-words text-xs" style={{ color: 'var(--ink-soft)' }}>
+              <p>{sources[report.context.source]} · {report.context.itemTitle || report.context.itemId}</p>
+              <p>{[report.context.subjectId, report.context.itemId, report.context.questionId].filter(Boolean).join(' / ')}</p>
+              {report.context.question && <p className="mt-1 whitespace-pre-wrap">{report.context.question}</p>}
+            </div>
+          )}
+          {report.message && <p className="mt-2 whitespace-pre-wrap break-words text-sm">{report.message}</p>}
+          <p className="mt-2 text-xs" style={{ color: 'var(--ink-faint)' }}>Telegram ID {report.telegram_id}</p>
+        </article>
+      ))}
+      {hasMore && <button type="button" disabled={loading} onClick={loadMore} className="rounded-xl py-2.5 text-sm font-bold" style={{ background: 'var(--surface-muted)' }}>
+        {loading ? 'Загружаю…' : 'Показать ещё'}
+      </button>}
     </div>
   )
 }

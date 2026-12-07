@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import Mascot from './Mascot'
 import { useAppStore } from '../store/useAppStore'
-import { api } from '../utils/api'
+import { saveReminderPreferences } from '../utils/reminderPreferences'
 import { getTabLockInfo } from '../utils/featureUnlocks'
 
 // Гид-кот подсказывает СЛЕДУЮЩИЙ шаг, исходя из реального прогресса
@@ -165,8 +165,8 @@ export default function TourGuide() {
   const finishReminderPrompt = async (enabled) => {
     setSavingReminder(true)
     try {
-      const result = await api.saveReminderSettings({ enabled, time: reminderTime, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Moscow' })
-      if (!result?.settings) {
+      const settings = await saveReminderPreferences({ enabled, time: reminderTime })
+      if (!settings) {
         throw new Error('Не удалось сохранить выбор. Проверь подключение к Telegram и попробуй ещё раз.')
       }
       // Переходим к следующему этапу только после успешного сохранения выбора.

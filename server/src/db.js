@@ -53,6 +53,21 @@ export function init() {
   return ready
 }
 
+async function ensureColumns(table, definitions) {
+  const { rows } = await client.execute(`PRAGMA table_info(${table})`)
+  const existing = new Set(rows.map((row) => row.name))
+  for (const [column, definition] of Object.entries(definitions)) {
+    if (existing.has(column)) continue
+    try {
+      await client.execute(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`)
+    } catch (error) {
+      // Another cold start may have applied the same migration.
+      const { rows: refreshed } = await client.execute(`PRAGMA table_info(${table})`)
+      if (!refreshed.some((row) => row.name === column)) throw error
+    }
+  }
+}
+
 async function runInit() {
   await client.execute(`
     CREATE TABLE IF NOT EXISTS users (
@@ -68,6 +83,10 @@ async function runInit() {
       gems INTEGER NOT NULL DEFAULT 0,
       streak INTEGER NOT NULL DEFAULT 0,
       freezes INTEGER NOT NULL DEFAULT 0,
+      streak_checked_through TEXT,
+      streak_event TEXT,
+      streak_loss_notice TEXT,
+      streak_notice_lease INTEGER NOT NULL DEFAULT 0,
       league_index INTEGER NOT NULL DEFAULT 0,
       last_active_date TEXT,
       completed_lessons TEXT NOT NULL DEFAULT '[]',
@@ -90,49 +109,44 @@ async function runInit() {
     )
   `)
   await client.execute('CREATE INDEX IF NOT EXISTS idx_users_league_points ON users(league_index, points DESC)')
-  await client.execute(`CREATE TABLE IF NOT EXISTS user_reminders (telegram_id TEXT PRIMARY KEY, enabled INTEGER NOT NULL DEFAULT 0, reminder_time TEXT, timezone TEXT NOT NULL DEFAULT 'Europe/Moscow', last_sent_date TEXT, updated_at TEXT NOT NULL)`)
+  await client.execute(`
+    CREATE TABLE IF NOT EXISTS user_reminders (
+      telegram_id TEXT PRIMARY KEY,
+      enabled INTEGER NOT NULL DEFAULT 0,
+      reminder_time TEXT,
+      timezone TEXT NOT NULL DEFAULT 'Europe/Moscow',
+      last_sent_date TEXT,
+      last_variant INTEGER,
+      delivery_lease INTEGER NOT NULL DEFAULT 0,
+      settings_version INTEGER NOT NULL DEFAULT 0,
+      updated_at TEXT NOT NULL
+    )
+  `)
 
-  // ВАЖНО ДЛЯ НАГРУЗКИ: раньше здесь безусловно, при КАЖДОМ холодном старте
-  // serverless-функции, выполнялись 10 последовательных ALTER TABLE — а это
-  // НЕ разовая операция: на serverless-хостинге (Vercel) холодные старты
-  // происходят постоянно, особенно под всплеском одновременных запросов
-  // (под каждый одновременный всплеск может подниматься новый инстанс
-  // функции). После первого успешного деплоя все эти колонки уже
-  // существуют, поэтому 10 ALTER TABLE гарантированно проваливались и
-  // проглатывались через .catch(() => {}) — но сервер всё равно ждал все
-  // 10 последовательных сетевых round-trip'ов до Turso ПЕРЕД тем, как
-  // ответить хоть на один реальный запрос. При множестве одновременных
-  // холодных стартов (как раз наш случай — 1000+ пользователей) это и
-  // лишняя нагрузка на саму базу, и заметная задержка первого ответа
-  // каждого инстанса.
-  //
-  // Теперь делаем ОДНУ дешёвую проверку схемы (PRAGMA, 1 round-trip) и
-  // пропускаем миграции целиком, если последняя из добавленных колонок уже
-  // на месте — то есть в подавляющем большинстве случаев (после первого
-  // деплоя — всегда) миграционный блок не делает ни одного лишнего запроса
-  const columns = await client.execute("PRAGMA table_info('users')")
-  const existingCols = new Set(columns.rows.map((r) => r.name))
-  if (!existingCols.has('subject_subscriptions') || !existingCols.has('donation_supported') || !existingCols.has('best_test_score')) {
-    const migrations = [
-      ['subscription', "ALTER TABLE users ADD COLUMN subscription TEXT NOT NULL DEFAULT 'free'"],
-      ['subject_subscriptions', "ALTER TABLE users ADD COLUMN subject_subscriptions TEXT NOT NULL DEFAULT '{}'"],
-      ['donation_supported', "ALTER TABLE users ADD COLUMN donation_supported INTEGER NOT NULL DEFAULT 0"],
-      ['onboarded_subjects', "ALTER TABLE users ADD COLUMN onboarded_subjects TEXT NOT NULL DEFAULT '[]'"],
-      ['minutes_per_day', 'ALTER TABLE users ADD COLUMN minutes_per_day INTEGER NOT NULL DEFAULT 15'],
-      ['lessons_per_week', 'ALTER TABLE users ADD COLUMN lessons_per_week INTEGER NOT NULL DEFAULT 7'],
-      ['lessons_per_day', 'ALTER TABLE users ADD COLUMN lessons_per_day INTEGER NOT NULL DEFAULT 1'],
-      ['unlocked_avatars', "ALTER TABLE users ADD COLUMN unlocked_avatars TEXT NOT NULL DEFAULT '[\"av-fox\",\"av-cat\"]'"],
-      ['owned_boosters', "ALTER TABLE users ADD COLUMN owned_boosters TEXT NOT NULL DEFAULT '{}'"],
-      ['lesson_accuracy', "ALTER TABLE users ADD COLUMN lesson_accuracy TEXT NOT NULL DEFAULT '{}'"],
-      ['best_flashcard_flip', "ALTER TABLE users ADD COLUMN best_flashcard_flip TEXT NOT NULL DEFAULT '{}'"],
-      ['best_flashcard_match', "ALTER TABLE users ADD COLUMN best_flashcard_match TEXT NOT NULL DEFAULT '{}'"],
-      ['best_test_score', "ALTER TABLE users ADD COLUMN best_test_score TEXT NOT NULL DEFAULT '{}'"],
-    ]
-    for (const [col, sql] of migrations) {
-      if (existingCols.has(col)) continue
-      await client.execute(sql).catch(() => {})
-    }
-  }
+  await ensureColumns('user_reminders', {
+    last_variant: 'INTEGER',
+    delivery_lease: 'INTEGER NOT NULL DEFAULT 0',
+    settings_version: 'INTEGER NOT NULL DEFAULT 0',
+  })
+  await ensureColumns('users', {
+    subscription: "TEXT NOT NULL DEFAULT 'free'",
+    subject_subscriptions: "TEXT NOT NULL DEFAULT '{}'",
+    donation_supported: 'INTEGER NOT NULL DEFAULT 0',
+    onboarded_subjects: "TEXT NOT NULL DEFAULT '[]'",
+    minutes_per_day: 'INTEGER NOT NULL DEFAULT 15',
+    lessons_per_week: 'INTEGER NOT NULL DEFAULT 7',
+    lessons_per_day: 'INTEGER NOT NULL DEFAULT 1',
+    unlocked_avatars: "TEXT NOT NULL DEFAULT '[\"av-fox\",\"av-cat\"]'",
+    owned_boosters: "TEXT NOT NULL DEFAULT '{}'",
+    lesson_accuracy: "TEXT NOT NULL DEFAULT '{}'",
+    best_flashcard_flip: "TEXT NOT NULL DEFAULT '{}'",
+    best_flashcard_match: "TEXT NOT NULL DEFAULT '{}'",
+    best_test_score: "TEXT NOT NULL DEFAULT '{}'",
+    streak_checked_through: 'TEXT',
+    streak_event: 'TEXT',
+    streak_loss_notice: 'TEXT',
+    streak_notice_lease: 'INTEGER NOT NULL DEFAULT 0',
+  })
 
   await client.execute(`
     CREATE TABLE IF NOT EXISTS managers (
@@ -142,6 +156,28 @@ async function runInit() {
       created_at TEXT NOT NULL
     )
   `)
+
+  await client.batch([
+    'CREATE INDEX IF NOT EXISTS idx_users_streak_due ON users(last_active_date, streak_checked_through) WHERE streak > 0',
+    'CREATE INDEX IF NOT EXISTS idx_users_streak_notice ON users(streak_notice_lease) WHERE streak_loss_notice IS NOT NULL',
+    `CREATE TABLE IF NOT EXISTS freeze_purchases (
+      id TEXT PRIMARY KEY,
+      telegram_id TEXT NOT NULL,
+      cost INTEGER NOT NULL
+    )`,
+    `CREATE TRIGGER IF NOT EXISTS apply_freeze_purchase AFTER INSERT ON freeze_purchases
+      BEGIN
+        UPDATE users SET gems = gems - NEW.cost, freezes = freezes + 1 WHERE telegram_id = NEW.telegram_id;
+      END`,
+    `CREATE TABLE IF NOT EXISTS reports (
+      id INTEGER PRIMARY KEY,
+      telegram_id TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      message TEXT NOT NULL,
+      context TEXT,
+      created_at TEXT NOT NULL
+    )`,
+  ], 'write')
 
   // Контент курсов — уроки, карточки, теория, тесты. Каждая запись — один
   // JSON-документ (структура как в исходных src/data/*.json), ключ
@@ -202,6 +238,8 @@ function rowToProfile(row) {
     gems: Number(row.gems),
     streak: Number(row.streak),
     freezes: Number(row.freezes),
+    streakCheckedThrough: row.streak_checked_through,
+    streakEvent: row.streak_event ? JSON.parse(row.streak_event) : null,
     leagueIndex: Number(row.league_index),
     lastActiveDate: row.last_active_date,
     completedLessons: JSON.parse(row.completed_lessons || '[]'),
@@ -282,8 +320,8 @@ export async function upsertUser(telegramId, fields, existingHint) {
         UPDATE users SET
           telegram_username = ?, name = ?, avatar_id = ?, subject = ?, primary_subject = ?,
           selected_subjects = ?, onboarded_subjects = ?, goal = ?, minutes_per_day = ?,
-          lessons_per_week = ?, lessons_per_day = ?, points = ?, gems = ?, streak = ?, freezes = ?,
-          league_index = ?, last_active_date = ?, completed_lessons = ?, achievements_unlocked = ?,
+          lessons_per_week = ?, lessons_per_day = ?, points = ?, gems = ?,
+          league_index = ?, completed_lessons = ?, achievements_unlocked = ?,
           subscription = ?, subject_subscriptions = ?, donation_supported = ?, unlocked_avatars = ?, owned_boosters = ?, lesson_accuracy = ?,
           best_flashcard_flip = ?, best_flashcard_match = ?, best_test_score = ?, updated_at = ?
         WHERE telegram_id = ?
@@ -291,8 +329,8 @@ export async function upsertUser(telegramId, fields, existingHint) {
       args: [
         merged.telegram_username, merged.name, merged.avatar_id, merged.subject, merged.primary_subject,
         merged.selected_subjects, merged.onboarded_subjects, merged.goal, merged.minutes_per_day,
-        merged.lessons_per_week, merged.lessons_per_day, merged.points, merged.gems, merged.streak, merged.freezes,
-        merged.league_index, merged.last_active_date, merged.completed_lessons, merged.achievements_unlocked,
+        merged.lessons_per_week, merged.lessons_per_day, merged.points, merged.gems,
+        merged.league_index, merged.completed_lessons, merged.achievements_unlocked,
         merged.subscription, merged.subject_subscriptions, merged.donation_supported ? 1 : 0, merged.unlocked_avatars, merged.owned_boosters, merged.lesson_accuracy,
         merged.best_flashcard_flip, merged.best_flashcard_match, merged.best_test_score, now, telegramId,
       ],
@@ -388,32 +426,65 @@ export async function getReminderSettings(telegramId) {
   await init()
   const r = await client.execute({ sql: 'SELECT * FROM user_reminders WHERE telegram_id = ?', args: [telegramId] })
   const row = r.rows[0]
-  return row ? { enabled: Boolean(row.enabled), time: row.reminder_time || '', timezone: row.timezone || 'Europe/Moscow' } : { enabled: false, time: '', timezone: 'Europe/Moscow' }
+  return row
+    ? { enabled: Boolean(row.enabled), time: row.reminder_time || '', timezone: row.timezone, version: Number(row.settings_version) }
+    : { enabled: false, time: '', timezone: 'Europe/Moscow', version: 0 }
 }
 
 export async function saveReminderSettings(telegramId, settings) {
   await init()
-  await client.execute({ sql: `INSERT INTO user_reminders (telegram_id, enabled, reminder_time, timezone, last_sent_date, updated_at) VALUES (?, ?, ?, ?, NULL, ?) ON CONFLICT(telegram_id) DO UPDATE SET enabled=excluded.enabled, reminder_time=excluded.reminder_time, timezone=excluded.timezone, updated_at=excluded.updated_at`, args: [telegramId, settings.enabled ? 1 : 0, settings.time, settings.timezone, new Date().toISOString()] })
+  await client.execute({
+    sql: `INSERT INTO user_reminders (telegram_id, enabled, reminder_time, timezone, settings_version, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?)
+          ON CONFLICT(telegram_id) DO UPDATE SET enabled=excluded.enabled, reminder_time=excluded.reminder_time,
+            timezone=excluded.timezone, settings_version=excluded.settings_version, updated_at=excluded.updated_at
+          WHERE excluded.settings_version > user_reminders.settings_version`,
+    args: [telegramId, settings.enabled ? 1 : 0, settings.time, settings.timezone, settings.version, new Date().toISOString()],
+  })
   return getReminderSettings(telegramId)
 }
 
 export async function getDueReminders(now = new Date()) {
   await init()
-  const r = await client.execute(`SELECT telegram_id, reminder_time, timezone, last_sent_date FROM user_reminders WHERE enabled = 1 AND reminder_time IS NOT NULL`)
+  const r = await client.execute({
+    sql: `SELECT telegram_id, reminder_time, timezone, last_sent_date, last_variant, settings_version
+          FROM user_reminders WHERE enabled = 1 AND reminder_time IS NOT NULL AND delivery_lease <= ?
+          ORDER BY last_sent_date`,
+    args: [now.getTime()],
+  })
   const due = []
+  const clocks = new Map()
   for (const row of r.rows) {
     try {
-      const parts = new Intl.DateTimeFormat('en-CA', { timeZone: row.timezone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now)
-      const v = Object.fromEntries(parts.map((p) => [p.type, p.value]))
+      if (!clocks.has(row.timezone)) {
+        const parts = new Intl.DateTimeFormat('en-CA', { timeZone: row.timezone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now)
+        clocks.set(row.timezone, Object.fromEntries(parts.map((p) => [p.type, p.value])))
+      }
+      const v = clocks.get(row.timezone)
       const localDate = `${v.year}-${v.month}-${v.day}`
       const localTime = `${v.hour}:${v.minute}`
-      if (localTime >= row.reminder_time && row.last_sent_date !== localDate) due.push({ telegramId: row.telegram_id, localDate })
-    } catch (e) { console.warn('Invalid reminder timezone:', row.timezone) }
+      if (localTime >= row.reminder_time && (!row.last_sent_date || row.last_sent_date < localDate)) {
+        due.push({ telegramId: row.telegram_id, localDate, lastVariant: row.last_variant, version: Number(row.settings_version) })
+        if (due.length === 100) break
+      }
+    } catch { console.warn('Invalid reminder timezone:', row.timezone) }
   }
   return due
 }
 
-export async function markReminderSent(telegramId, localDate) {
-  await init()
-  await client.execute({ sql: 'UPDATE user_reminders SET last_sent_date = ?, updated_at = ? WHERE telegram_id = ?', args: [localDate, new Date().toISOString(), telegramId] })
+export async function claimReminder({ telegramId, localDate, version }, now) {
+  const lease = now + 120_000
+  const result = await client.execute({
+    sql: `UPDATE user_reminders SET delivery_lease = ? WHERE telegram_id = ? AND enabled = 1
+          AND settings_version = ? AND delivery_lease <= ? AND (last_sent_date IS NULL OR last_sent_date < ?)`,
+    args: [lease, telegramId, version, now, localDate],
+  })
+  return result.rowsAffected ? lease : null
+}
+
+export async function markReminderSent({ telegramId, localDate }, variant, lease) {
+  await client.execute({
+    sql: 'UPDATE user_reminders SET last_sent_date = ?, last_variant = ?, delivery_lease = 0 WHERE telegram_id = ? AND delivery_lease = ?',
+    args: [localDate, variant, telegramId, lease],
+  })
 }

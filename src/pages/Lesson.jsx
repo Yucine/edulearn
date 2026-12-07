@@ -15,6 +15,7 @@ import SectionCompleteModal from '../components/SectionCompleteModal'
 import PraiseOverlay from '../components/PraiseOverlay'
 import ConfirmExitModal from '../components/ConfirmExitModal'
 import AdModal from '../components/AdModal'
+import ReportButton from '../components/ReportButton'
 import ChoiceTask from '../components/tasks/ChoiceTask'
 import InputTask from '../components/tasks/InputTask'
 import TrueFalseTask from '../components/tasks/TrueFalseTask'
@@ -475,7 +476,8 @@ function LessonRunner({ lesson, subjectId }) {
             >
               <div className="flex items-center gap-2 mb-4">
                 <Icon name="X" size={18} style={{ color: 'var(--coral)' }} />
-                <span className="font-bold text-[14px]" style={{ color: 'var(--coral)' }}>Правильный ответ</span>
+                <span className="flex-1 font-bold text-[14px]" style={{ color: 'var(--coral)' }}>Правильный ответ</span>
+                <ReportButton source="lesson" subjectId={subjectId} item={lesson} task={revealTask} />
               </div>
               <p className="font-display text-[18px] font-bold mb-4">{revealTask.question}</p>
               <TaskImage task={revealTask} />
@@ -510,6 +512,9 @@ function LessonRunner({ lesson, subjectId }) {
               exit={{ opacity: 0, x: -24 }}
               transition={{ duration: 0.25 }}
             >
+              <div className="flex justify-end">
+                <ReportButton source="lesson" subjectId={subjectId} item={lesson} task={activeTask} />
+              </div>
               <TaskComponent task={activeTask} hintLevel={hintLevel} deferFormula onAnswer={handleAnswer} />
 
               {pendingCorrect !== null && (

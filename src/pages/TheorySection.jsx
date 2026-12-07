@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { getTheory } from '../data/theory'
 import { primeContent } from '../utils/courseCache'
+import { getTelegramWebApp, syncTelegramBackButton } from '../utils/telegram'
 import Formula from '../components/Formula'
 import RichText from '../components/RichText'
 import Icon from '../components/Icon'
@@ -11,14 +12,12 @@ import Mascot from '../components/Mascot'
 // выбирается снаружи (общий переключатель на всю страницу материалов)
 export default function TheorySection({ subjectId, onDepthChange }) {
   const [noteId, setNoteId] = useState(null)
-  // Открыт только один раздел: при выборе другого предыдущий сворачивается.
-  const [expandedSectionId, setExpandedSectionId] = useState(null)
+  const [sectionId, setSectionId] = useState(null)
   const [, forceRerender] = useState(0)
 
   const data = getTheory(subjectId)
-  const activeNote = noteId
-    ? data.sections.flatMap((s) => s.notes).find((n) => n.id === noteId)
-    : null
+  const activeSection = data.sections.find((section) => section.id === sectionId)
+  const activeNote = activeSection?.notes.find((note) => note.id === noteId)
   const youtubeEmbedUrl = (url) => {
     if (!url) return null
     try {
@@ -44,54 +43,68 @@ export default function TheorySection({ subjectId, onDepthChange }) {
   }, [subjectId])
 
   useEffect(() => {
+    setSectionId(null)
     setNoteId(null)
   }, [subjectId])
 
   useEffect(() => {
-    onDepthChange?.(Boolean(activeNote))
-  }, [activeNote, onDepthChange])
+    onDepthChange?.(Boolean(activeSection))
+  }, [activeSection, onDepthChange])
+
+  useEffect(() => {
+    if (!activeSection) return
+    const cleanup = syncTelegramBackButton(true, () => {
+      if (activeNote) setNoteId(null)
+      else setSectionId(null)
+    })
+    return () => {
+      cleanup?.()
+      getTelegramWebApp()?.BackButton?.hide()
+    }
+  }, [activeSection, activeNote])
+
+  useEffect(() => { window.scrollTo(0, 0) }, [sectionId, noteId])
 
   return (
     <div>
-      {!activeNote && (
+      {!activeSection && (
         <div className="flex flex-col gap-1">
           {data.sections.map((section) => (
-            <div key={section.id}>
-              <button type="button" onClick={() => setExpandedSectionId((current) => current === section.id ? null : section.id)} className="w-full font-bold text-[14px] flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }} aria-expanded={expandedSectionId === section.id}>
-                <span className="flex items-center gap-1.5"><Icon name={section.icon || 'BookOpen'} size={16} style={{ color: 'var(--primary)' }} /> {section.title}</span>
-                <Icon name={expandedSectionId === section.id ? 'ChevronUp' : 'ChevronDown'} size={17} style={{ color: 'var(--ink-soft)' }} />
-              </button>
-              {expandedSectionId === section.id && <div className="flex flex-col gap-1 pt-1">
-                {section.notes.map((note) => {
-                  return (
-                    <button
-                      key={note.id}
-                      onClick={() => setNoteId(note.id)}
-                      className="rounded-2xl p-4 flex items-center justify-between text-left"
-                      style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}
-                    >
-                      <div className="min-w-0">
-                        <p className="font-bold text-[14.5px] flex items-center gap-1.5">
-                          {note.title}
-                        </p>
-                        <p className="text-[12px] mt-0.5 truncate" style={{ color: 'var(--ink-soft)' }}>
-                          {note.summary}
-                        </p>
-                      </div>
-                      <Icon name="ChevronRight" size={20} style={{ color: 'var(--ink-faint)' }} className="shrink-0 ml-2" />
-                    </button>
-                  )
-                })}
-              </div>}
-            </div>
+            <button type="button" key={section.id} onClick={() => setSectionId(section.id)} className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-[14px] font-bold" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}>
+              <span className="flex items-center gap-1.5"><Icon name={section.icon || 'BookOpen'} size={16} style={{ color: 'var(--primary)' }} /> {section.title}</span>
+              <Icon name="ChevronRight" size={17} style={{ color: 'var(--ink-soft)' }} />
+            </button>
           ))}
         </div>
+      )}
+
+      {activeSection && !activeNote && (
+        <motion.section key={activeSection.id} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
+          <button type="button" onClick={() => setSectionId(null)} className="mb-4 flex items-center gap-1 text-[13px] font-semibold" style={{ color: 'var(--ink-soft)' }}>
+            <Icon name="ChevronLeft" size={16} /> К разделам
+          </button>
+          <h2 className="mb-4 flex items-center gap-2 font-display text-[22px] font-bold">
+            <Icon name={activeSection.icon || 'BookOpen'} size={21} style={{ color: 'var(--primary)' }} /> {activeSection.title}
+          </h2>
+          <div className="flex flex-col gap-2">
+            {activeSection.notes.map((note) => (
+              <button type="button" key={note.id} onClick={() => setNoteId(note.id)} className="flex items-center justify-between rounded-2xl p-4 text-left" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}>
+                <div className="min-w-0">
+                  <p className="text-[14.5px] font-bold">{note.title}</p>
+                  {note.summary && <p className="mt-0.5 truncate text-[12px]" style={{ color: 'var(--ink-soft)' }}>{note.summary}</p>}
+                </div>
+                <Icon name="ChevronRight" size={20} style={{ color: 'var(--ink-faint)' }} className="ml-2 shrink-0" />
+              </button>
+            ))}
+            {!activeSection.notes.length && <p className="text-sm" style={{ color: 'var(--ink-soft)' }}>В этом разделе пока нет тем.</p>}
+          </div>
+        </motion.section>
       )}
 
       {activeNote && (
         <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
           <button onClick={() => setNoteId(null)} className="flex items-center gap-1 text-[13px] font-semibold mb-4" style={{ color: 'var(--ink-soft)' }}>
-            <Icon name="ChevronLeft" size={16} /> Назад к списку
+            <Icon name="ChevronLeft" size={16} /> К темам
           </button>
 
           <div className="flex items-end gap-2.5 mb-4">
