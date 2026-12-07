@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { getUser, upsertUser, getLeagueRoster, getAllUsers, getReminderSettings, saveReminderSettings, getDueReminders, markReminderSent } from './db.js'
+import { client, getUser, upsertUser, getLeagueRoster, getAllUsers, getReminderSettings, saveReminderSettings, getDueReminders, markReminderSent } from './db.js'
 import { requireTelegramAuth } from './telegramAuth.js'
 import { verifyManager } from './managers.js'
 import { getContent, saveContent } from './content.js'
@@ -206,6 +206,78 @@ router.post('/admin/content/save', requireManager, async (req, res, next) => {
   } catch (err) {
     next(err)
   }
+})
+
+// Большие JSON-файлы передаются небольшими частями: тело каждого запроса
+// остаётся значительно ниже лимита Vercel Functions (~4,5 МБ). Части
+// временно хранятся в Turso, поэтому загрузка не зависит от диска инстанса.
+const MAX_UPLOAD_BYTES = 20 * 1024 * 1024
+const MAX_UPLOAD_CHUNKS = 100
+const MAX_CHUNK_BASE64_CHARS = 500_000
+
+router.post('/admin/content/upload/start', requireManager, async (req, res, next) => {
+  try {
+    const { uploadId, subject, kind, totalChunks, totalBytes } = req.body
+    if (typeof uploadId !== 'string' || !/^[a-f0-9-]{36}$/i.test(uploadId) ||
+        typeof subject !== 'string' || !subject || typeof kind !== 'string' || !kind ||
+        !Number.isInteger(totalChunks) || totalChunks < 1 || totalChunks > MAX_UPLOAD_CHUNKS ||
+        !Number.isInteger(totalBytes) || totalBytes < 1 || totalBytes > MAX_UPLOAD_BYTES) {
+      return res.status(400).json({ error: 'Некорректные параметры загрузки' })
+    }
+    const createdAt = new Date().toISOString()
+    // Удаляем незавершённые загрузки старше суток, чтобы временная таблица не росла бесконечно.
+    const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
+    await client.execute({ sql: 'DELETE FROM content_upload_chunks WHERE upload_id IN (SELECT upload_id FROM content_uploads WHERE created_at < ?)', args: [cutoff] })
+    await client.execute({ sql: 'DELETE FROM content_uploads WHERE created_at < ?', args: [cutoff] })
+    await client.execute({ sql: 'DELETE FROM content_upload_chunks WHERE upload_id = ?', args: [uploadId] })
+    await client.execute({ sql: 'DELETE FROM content_uploads WHERE upload_id = ?', args: [uploadId] })
+    await client.execute({ sql: 'INSERT INTO content_uploads (upload_id, subject, kind, total_chunks, total_bytes, created_at) VALUES (?, ?, ?, ?, ?, ?)', args: [uploadId, subject, kind, totalChunks, totalBytes, createdAt] })
+    res.json({ ok: true })
+  } catch (err) { next(err) }
+})
+
+router.post('/admin/content/upload/chunk', requireManager, async (req, res, next) => {
+  try {
+    const { uploadId, index, chunk } = req.body
+    if (typeof uploadId !== 'string' || !Number.isInteger(index) || index < 0 ||
+        typeof chunk !== 'string' || !chunk.length || chunk.length > MAX_CHUNK_BASE64_CHARS ||
+        !/^[A-Za-z0-9+/]+={0,2}$/.test(chunk)) {
+      return res.status(400).json({ error: 'Некорректная часть файла' })
+    }
+    const upload = await client.execute({ sql: 'SELECT total_chunks FROM content_uploads WHERE upload_id = ?', args: [uploadId] })
+    if (!upload.rows.length) return res.status(404).json({ error: 'Загрузка не найдена или истекла' })
+    if (index >= Number(upload.rows[0].total_chunks)) return res.status(400).json({ error: 'Неверный номер части' })
+    await client.execute({ sql: 'INSERT INTO content_upload_chunks (upload_id, chunk_index, chunk_data) VALUES (?, ?, ?) ON CONFLICT (upload_id, chunk_index) DO UPDATE SET chunk_data = excluded.chunk_data', args: [uploadId, index, chunk] })
+    res.json({ ok: true, index })
+  } catch (err) { next(err) }
+})
+
+router.post('/admin/content/upload/finish', requireManager, async (req, res, next) => {
+  try {
+    const { uploadId } = req.body
+    if (typeof uploadId !== 'string') return res.status(400).json({ error: 'Не указан uploadId' })
+    const uploadResult = await client.execute({ sql: 'SELECT subject, kind, total_chunks, total_bytes FROM content_uploads WHERE upload_id = ?', args: [uploadId] })
+    if (!uploadResult.rows.length) return res.status(404).json({ error: 'Загрузка не найдена или истекла' })
+    const upload = uploadResult.rows[0]
+    const partsResult = await client.execute({ sql: 'SELECT chunk_index, chunk_data FROM content_upload_chunks WHERE upload_id = ? ORDER BY chunk_index ASC', args: [uploadId] })
+    if (partsResult.rows.length !== Number(upload.total_chunks)) return res.status(400).json({ error: 'Не все части файла загружены' })
+    const parts = partsResult.rows
+    for (let i = 0; i < parts.length; i++) {
+      if (Number(parts[i].chunk_index) !== i) return res.status(400).json({ error: 'В загрузке отсутствует часть файла' })
+    }
+    const buffers = parts.map((part) => Buffer.from(part.chunk_data, 'base64'))
+    const totalBytes = buffers.reduce((sum, part) => sum + part.length, 0)
+    if (totalBytes !== Number(upload.total_bytes) || totalBytes > MAX_UPLOAD_BYTES) return res.status(400).json({ error: 'Размер загруженного файла не совпадает с исходным' })
+    let data
+    try { data = JSON.parse(Buffer.concat(buffers).toString('utf8')) }
+    catch { return res.status(400).json({ error: 'Загруженные данные не являются корректным JSON' }) }
+    // Существующий курс заменяется только после получения и проверки всех частей.
+    const saved = await saveContent(upload.subject, upload.kind, data)
+    await client.execute({ sql: 'DELETE FROM content_upload_chunks WHERE upload_id = ?', args: [uploadId] })
+    await client.execute({ sql: 'DELETE FROM content_uploads WHERE upload_id = ?', args: [uploadId] })
+    // Не возвращаем многомегабайтный документ обратно в Vercel response.
+    res.json({ ok: true, updatedAt: saved.updatedAt })
+  } catch (err) { next(err) }
 })
 
 // Профиль текущего пользователя (если уже регистрировался раньше) — фронтенд

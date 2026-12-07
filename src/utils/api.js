@@ -106,5 +106,31 @@ export const api = {
   adminGetContent: (email, password, subject, kind) => apiPostRaw('/api/admin/content', { email, password, subject, kind }),
   adminSaveContent: (email, password, subject, kind, data) =>
     apiPostRaw('/api/admin/content/save', { email, password, subject, kind, data }),
+  adminSaveContentChunked: async (email, password, subject, kind, data) => {
+    const json = JSON.stringify(data)
+    const bytes = new TextEncoder().encode(json)
+    const chunkSize = 256 * 1024
+    const totalChunks = Math.ceil(bytes.length / chunkSize)
+    if (bytes.length > 20 * 1024 * 1024 || totalChunks > 100) {
+      throw new Error('Файл слишком большой. Максимальный размер — 20 МБ.')
+    }
+    const uploadId = globalThis.crypto?.randomUUID?.()
+    if (!uploadId) throw new Error('Браузер не поддерживает безопасную загрузку файла. Обновите Telegram или браузер.')
+    const credentials = { email, password }
+    await apiPostRaw('/api/admin/content/upload/start', {
+      ...credentials, uploadId, subject, kind, totalChunks, totalBytes: bytes.length,
+    })
+    for (let index = 0; index < totalChunks; index++) {
+      const part = bytes.subarray(index * chunkSize, Math.min((index + 1) * chunkSize, bytes.length))
+      let binary = ''
+      for (let offset = 0; offset < part.length; offset += 0x8000) {
+        binary += String.fromCharCode(...part.subarray(offset, Math.min(offset + 0x8000, part.length)))
+      }
+      await apiPostRaw('/api/admin/content/upload/chunk', {
+        ...credentials, uploadId, index, chunk: btoa(binary),
+      })
+    }
+    return apiPostRaw('/api/admin/content/upload/finish', { ...credentials, uploadId })
+  },
 }
 

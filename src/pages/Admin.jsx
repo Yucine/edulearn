@@ -447,7 +447,7 @@ function ContentTab({ email, password }) {
     }
     setLoading(true)
     try {
-      await api.adminSaveContent(email, password, subject, kind, payload)
+      await api.adminSaveContentChunked(email, password, subject, kind, payload)
       setData(payload)
       setDirty(false)
       setStatus('saved')

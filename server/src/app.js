@@ -47,7 +47,7 @@ export function createApp() {
 
   app.use((err, _req, res, _next) => {
     if (err?.type === 'entity.too.large' || err?.status === 413) {
-      return res.status(413).json({ error: 'Данные слишком большие. Максимальный размер JSON-запроса — 4 МБ.' })
+      return res.status(413).json({ error: 'Данные слишком большие. Для крупных файлов используйте загрузку через панель менеджера.' })
     }
     console.error(err)
     res.status(500).json({ error: 'Внутренняя ошибка сервера' })
