@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { createRequire } from 'node:module'
-import { getUser, upsertUser, getLeagueRoster, getAllUsers, getReminderSettings, saveReminderSettings } from './db.js'
+import { dismissTourSteps, getUser, upsertUser, getLeagueRoster, getAllUsers, getReminderSettings, saveReminderSettings } from './db.js'
 import { requireTelegramAuth } from './telegramAuth.js'
 import { verifyManager } from './managers.js'
 import { beginContentUpload, getContent, getContentPage, publishContentUpload, saveContent, writeContentPart } from './content.js'
@@ -9,7 +9,10 @@ import { dispatchNotifications } from './notifications.js'
 import { listReports, saveReport } from './reports.js'
 
 export const router = Router()
-const shop = createRequire(import.meta.url)('../../src/data/shop.json')
+const tourSteps = new Set(['lesson', 'reminders', 'leaderboardInvitePrompted', 'profile', 'go-shop', 'pick-cat', 'go-materials', 'pick-match', 'tests'])
+// Vercel traces the JSON dependency through the named require function.
+const require = createRequire(import.meta.url)
+const shop = require('../../src/data/shop.json')
 const freezeCost = shop.boosters.find((item) => item.type === 'freeze').price
 
 // Telegram webhook: приветствие при /start с кнопками запуска Mini App и поддержки.
@@ -274,6 +277,15 @@ router.post('/auth/me', requireTelegramAuth, async (req, res, next) => {
   } catch (err) {
     next(err)
   }
+})
+
+router.post('/tour/dismiss', requireTelegramAuth, async (req, res) => {
+  const { steps } = req.body
+  if (!Array.isArray(steps) || steps.length === 0 || steps.length > tourSteps.size || !steps.every((step) => tourSteps.has(step))) {
+    return res.status(400).json({ error: 'Некорректный этап обучения' })
+  }
+  await dismissTourSteps(String(req.telegramUser.id), [...new Set(steps)])
+  res.json({ ok: true })
 })
 
 router.post('/streak/acknowledge', requireTelegramAuth, async (req, res) => {

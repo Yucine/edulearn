@@ -75,6 +75,7 @@ const initialUser = {
   bestTestScoreByTest: {}, // { [testId]: { correct, total, date } }
 
   achievementsUnlocked: [], // [achievementId]
+  tourDismissed: [],
   tourVisited: { profile: false, materials: false, leaderboard: false, tests: false, shopTabOpened: false, remindersPrompted: false, leaderboardInvitePrompted: false }, // одноразовые этапы обучения
   leagueDelta: null, // 'up' | 'down' | null — для отображения плашки в личном кабинете
 }
@@ -95,6 +96,13 @@ export const useAppStore = create(
 
       markTourVisited: (key) =>
         set((state) => ({ user: { ...state.user, tourVisited: { ...state.user.tourVisited, [key]: true } } })),
+
+      dismissTourStep: (key) => {
+        const { user } = get()
+        if (user.tourDismissed.includes(key)) return
+        set({ user: { ...user, tourDismissed: [...user.tourDismissed, key] } })
+        if (user.telegramId) void api.dismissTourSteps([key])
+      },
 
       clearActiveGameSession: () => set({ activeGameSession: null }),
 
@@ -212,6 +220,11 @@ export const useAppStore = create(
       // а локальное состояние подтягивается из базы (тот же аккаунт,
       // открытый с любого устройства, продолжает с того же места)
       hydrateFromServer: (profile) => {
+        const { user } = get()
+        const sameUser = String(profile.telegramId) === String(user.telegramId)
+        const dismissedOnServer = profile.tourDismissed ?? []
+        const pending = sameUser ? user.tourDismissed.filter((key) => !dismissedOnServer.includes(key)) : []
+        if (pending.length) void api.dismissTourSteps(pending)
         set((state) => ({
           onboardingDone: true,
           user: {
@@ -238,6 +251,7 @@ export const useAppStore = create(
             seenStreakEventId: String(profile.telegramId) === String(state.user.telegramId) ? state.user.seenStreakEventId : null,
             completedLessons: profile.completedLessons ?? state.user.completedLessons,
             achievementsUnlocked: profile.achievementsUnlocked ?? state.user.achievementsUnlocked,
+            tourDismissed: [...dismissedOnServer, ...pending],
             subscription: normalizeSubscriptionTier(profile.subscription ?? state.user.subscription),
             subjectSubscriptions: profile.subjectSubscriptions ?? state.user.subjectSubscriptions,
             donationSupported: Boolean(profile.donationSupported ?? state.user.donationSupported),

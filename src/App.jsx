@@ -123,7 +123,7 @@ function AppRoutes() {
       </Routes>
       </Suspense>
       {!hideNav && onboardingDone && <BottomNav />}
-      {onboardingDone && <TourGuide />}
+      {onboardingDone && location.pathname !== '/admin' && <TourGuide />}
       {onboardingDone && newAchievement && !lastLessonResult && (
         <AchievementOverlay achievement={newAchievement} onDone={clearNewAchievement} />
       )}

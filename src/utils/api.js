@@ -140,6 +140,7 @@ export const api = {
   acknowledgeStreakEvent: (eventId) => apiPost('/api/streak/acknowledge', { eventId }, { keepalive: true }),
   purchaseFreeze: (purchaseId) => apiPost('/api/streak/purchase-freeze', { purchaseId }),
   sendReport: (report) => apiPost('/api/reports', report),
+  dismissTourSteps: (steps) => apiPost('/api/tour/dismiss', { steps }, { keepalive: true }),
 
   // Контент курса из базы (публично читается приложением ученика).
   // Возвращает null, если контента ещё нет в базе (например, пока не

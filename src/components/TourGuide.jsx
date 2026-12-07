@@ -11,7 +11,9 @@ import { getTabLockInfo } from '../utils/featureUnlocks'
 // расходятся с системой постепенного открытия вкладок (см. featureUnlocks.js)
 // и сами "ждут", пока откроется нужный раздел
 function computeStep(user) {
+  const isDismissed = (key) => user.tourDismissed.includes(key)
   if (user.completedLessons.length === 0) {
+    if (isDismissed('lesson')) return null
     return {
       key: 'lesson',
       text: 'Привет! Я Квант, буду подсказывать. Это твоя дорога уроков — нажми на подсвеченный урок, чтобы начать!',
@@ -26,14 +28,15 @@ function computeStep(user) {
     }
   }
 
-  if (user.completedLessons.length >= 3 && !user.tourVisited.remindersPrompted) {
+  const remindersHandled = user.tourVisited.remindersPrompted || isDismissed('reminders')
+  if (user.completedLessons.length >= 3 && !remindersHandled) {
     return { key: 'reminders', text: 'Ты уже прошёл три урока! Хочешь, я буду напоминать тебе о занятиях в Telegram? Выбери удобное время или откажись от напоминаний.', targetSelector: null }
   }
 
   // После настройки напоминаний отдельный этап обучения сообщает об открытии таблицы лидеров.
   const leaderboardUnlocked = !getTabLockInfo('leaderboard', user).locked
-  if (user.tourVisited.remindersPrompted && leaderboardUnlocked && !user.tourVisited.leaderboardInvitePrompted) {
-    return { key: 'leaderboardInvitePrompted', text: 'Отлично, с напоминаниями разобрались! Для тебя открылся новый раздел — «Лидеры». Нажми на подсвеченную вкладку, и я расскажу, как устроены лиги, очки и награды!', targetSelector: '[data-tour-target="nav-leaderboard"]', visitOnRoute: '/leaderboard' }
+  if (remindersHandled && leaderboardUnlocked && !user.tourVisited.leaderboardInvitePrompted && !isDismissed('leaderboardInvitePrompted')) {
+    return { key: 'leaderboardInvitePrompted', text: 'Для тебя открылся новый раздел — «Лидеры». Нажми на подсвеченную вкладку, и я расскажу, как устроены лиги, очки и награды!', targetSelector: '[data-tour-target="nav-leaderboard"]', visitOnRoute: '/leaderboard' }
   }
 
   // Профиль → магазин → аватарка-котик — три отдельных, последовательных шага.
@@ -43,7 +46,7 @@ function computeStep(user) {
   // позже выберет другую аватарку, подсказка появится снова и заблокирует
   // выбор чего-либо, кроме котика (это и был баг)
   if (!user.tourVisited.catAvatarPicked && user.avatarId !== 'av-cat') {
-    if (!user.tourVisited.profile) {
+    if (!user.tourVisited.profile && !isDismissed('profile')) {
       return {
         key: 'profile',
         text: 'За прохождение уроков тебе будут начисляться кристаллы. Время совершить свою первую покупку — загляни в профиль!',
@@ -51,7 +54,7 @@ function computeStep(user) {
         visitOnRoute: '/profile',
       }
     }
-    if (!user.tourVisited.shopTabOpened) {
+    if (user.tourVisited.profile && !user.tourVisited.shopTabOpened && !isDismissed('go-shop')) {
       return {
         key: 'go-shop',
         text: 'Открой вкладку «Магазин».',
@@ -59,17 +62,19 @@ function computeStep(user) {
         visitOnRoute: null, // засчитывается по клику на саму вкладку (см. Profile.jsx)
       }
     }
-    return {
-      key: 'pick-cat',
-      text: 'Выбери котика и купи его за 0 кристаллов — это твоя первая покупка в магазине!',
-      targetSelector: '[data-tour-target="avatar-cat"]',
-      visitOnRoute: null, // засчитывается, когда выбрана именно аватарка-котик
+    if (user.tourVisited.shopTabOpened && !isDismissed('pick-cat')) {
+      return {
+        key: 'pick-cat',
+        text: 'Выбери котика и купи его за 0 кристаллов — это твоя первая покупка в магазине!',
+        targetSelector: '[data-tour-target="avatar-cat"]',
+        visitOnRoute: null, // засчитывается, когда выбрана именно аватарка-котик
+      }
     }
   }
 
   // Знания → тема карточек → режим соотнесения
   if (!user.tourVisited.materials) {
-    if (!user.tourVisited['go-materials']) {
+    if (!user.tourVisited['go-materials'] && !isDismissed('go-materials')) {
       return {
         key: 'go-materials',
         text: 'Отличный выбор! Теперь загляни во вкладку «Знания».',
@@ -77,22 +82,20 @@ function computeStep(user) {
         visitOnRoute: '/materials',
       }
     }
-    return {
-      key: 'pick-match',
-      text: 'Выбери любую тему карточек и попробуй режим «Соотнесение на время».',
-      targetSelector: '[data-tour-target="match-mode-button"]',
-      // Полное прохождение раунда отмечается флагом tourVisited.materials
-      // (см. CardsSection.jsx, MatchMode.finish) — а сам факт, что ученик
-      // уже ОТКРЫЛ режим соотнесения (даже если вышел, не доиграв),
-      // отмечается отдельным флагом ниже и просто прячет подсказку, не
-      // продвигая тур дальше по-настоящему
-      visitOnRoute: null,
-      hideOnceVisited: true,
+    if (user.tourVisited['go-materials'] && !isDismissed('pick-match')) {
+      return {
+        key: 'pick-match',
+        text: 'Выбери любую тему карточек и попробуй режим «Соотнесение на время».',
+        targetSelector: '[data-tour-target="match-mode-button"]',
+        // Открытие режима прячет подсказку, а прохождение раунда завершает этап.
+        visitOnRoute: null,
+        hideOnceVisited: true,
+      }
     }
   }
 
   const testsUnlocked = !getTabLockInfo('tests', user).locked
-  if (testsUnlocked && !user.tourVisited.tests) {
+  if (testsUnlocked && !user.tourVisited.tests && !isDismissed('tests')) {
     return {
       key: 'tests',
       text: 'Ты закрыл первый раздел — открылись «Тесты ЦТ»! Попробуй пробный тест по этому разделу.',
@@ -107,10 +110,10 @@ export default function TourGuide() {
   const location = useLocation()
   const user = useAppStore((s) => s.user)
   const markTourVisited = useAppStore((s) => s.markTourVisited)
+  const dismissTourStep = useAppStore((s) => s.dismissTourStep)
   const activeGameSession = useAppStore((s) => s.activeGameSession)
   const [rect, setRect] = useState(null)
   const rafRef = useRef(null)
-  const [dismissedKey, setDismissedKey] = useState(null)
   const [reminderTime, setReminderTime] = useState('18:00')
   const [savingReminder, setSavingReminder] = useState(false)
 
@@ -136,7 +139,7 @@ export default function TourGuide() {
   // Непрерывно отслеживаем положение реального элемента-цели и рисуем
   // "прожектор" точно поверх него
   useEffect(() => {
-    if (!step?.targetSelector || onLessonRoute || dismissedKey === step?.key || hiddenBecauseAlreadyVisited) {
+    if (!step?.targetSelector || onLessonRoute || hiddenBecauseAlreadyVisited) {
       setRect(null)
       return
     }
@@ -155,7 +158,7 @@ export default function TourGuide() {
     }
     rafRef.current = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(rafRef.current)
-  }, [step, onLessonRoute, dismissedKey, hiddenBecauseAlreadyVisited, location.pathname])
+  }, [step, onLessonRoute, hiddenBecauseAlreadyVisited, location.pathname])
 
 
   // Не определяем факт выбора по GET /reminders/get: сервер возвращает
@@ -179,7 +182,7 @@ export default function TourGuide() {
     }
   }
 
-  if (!step || onLessonRoute || dismissedKey === step.key || hiddenBecauseAlreadyVisited) return null
+  if (!step || onLessonRoute || hiddenBecauseAlreadyVisited) return null
 
   const pad = 8
   const overlayColor = 'rgba(20,20,50,0.6)'
@@ -251,7 +254,7 @@ export default function TourGuide() {
 
             </div>
             <button
-              onClick={() => setDismissedKey(step.key)}
+              onClick={() => dismissTourStep(step.key)}
               className="pointer-events-auto absolute top-2 right-2.5 text-[10px] font-semibold"
               style={{ color: 'var(--ink-faint)', opacity: 0.7 }}
             >

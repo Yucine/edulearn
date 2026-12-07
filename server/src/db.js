@@ -91,6 +91,7 @@ async function runInit() {
       last_active_date TEXT,
       completed_lessons TEXT NOT NULL DEFAULT '[]',
       achievements_unlocked TEXT NOT NULL DEFAULT '[]',
+      tour_dismissed TEXT NOT NULL DEFAULT '[]',
       subscription TEXT NOT NULL DEFAULT 'free',
       subject_subscriptions TEXT NOT NULL DEFAULT '{}',
       donation_supported INTEGER NOT NULL DEFAULT 0,
@@ -142,6 +143,7 @@ async function runInit() {
     best_flashcard_flip: "TEXT NOT NULL DEFAULT '{}'",
     best_flashcard_match: "TEXT NOT NULL DEFAULT '{}'",
     best_test_score: "TEXT NOT NULL DEFAULT '{}'",
+    tour_dismissed: "TEXT NOT NULL DEFAULT '[]'",
     streak_checked_through: 'TEXT',
     streak_event: 'TEXT',
     streak_loss_notice: 'TEXT',
@@ -244,6 +246,7 @@ function rowToProfile(row) {
     lastActiveDate: row.last_active_date,
     completedLessons: JSON.parse(row.completed_lessons || '[]'),
     achievementsUnlocked: JSON.parse(row.achievements_unlocked || '[]'),
+    tourDismissed: JSON.parse(row.tour_dismissed || '[]'),
     subscription: row.subscription === 'premium' ? 'fan' : (row.subscription || 'free'),
     subjectSubscriptions: JSON.parse(row.subject_subscriptions || '{}'),
     donationSupported: Boolean(row.donation_supported),
@@ -262,6 +265,15 @@ export async function getUser(telegramId) {
   await init()
   const res = await client.execute({ sql: 'SELECT * FROM users WHERE telegram_id = ?', args: [telegramId] })
   return rowToProfile(res.rows[0])
+}
+
+export async function dismissTourSteps(telegramId, steps) {
+  await init()
+  await client.batch(steps.map((step) => ({
+    sql: `UPDATE users SET tour_dismissed = json_insert(tour_dismissed, '$[#]', ?)
+          WHERE telegram_id = ? AND NOT EXISTS (SELECT 1 FROM json_each(tour_dismissed) WHERE value = ?)`,
+    args: [step, telegramId, step],
+  })), 'write')
 }
 
 // Создаёт или обновляет профиль пользователя. Вызывается и сразу после
