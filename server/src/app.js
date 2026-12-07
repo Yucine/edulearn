@@ -4,6 +4,7 @@ import compression from 'compression'
 import { router } from './routes.js'
 import { ensureManager } from './managers.js'
 import { rateLimit } from './rateLimit.js'
+import { ContentError } from './content.js'
 
 // Собственно Express-приложение — вынесено отдельно от запуска локального
 // сервера (index.js), чтобы им же могла пользоваться serverless-функция
@@ -46,6 +47,9 @@ export function createApp() {
   app.use('/api', router)
 
   app.use((err, _req, res, _next) => {
+    if (err instanceof ContentError) {
+      return res.status(err.status).json({ error: err.message })
+    }
     if (err?.type === 'entity.too.large' || err?.status === 413) {
       return res.status(413).json({ error: 'Данные слишком большие. Для крупных файлов используйте загрузку через панель менеджера.' })
     }

@@ -158,24 +158,27 @@ async function runInit() {
     )
   `)
 
-  // Временное хранилище частей больших JSON-загрузок из панели менеджера.
-  // Хранится в Turso, а не в файловой системе serverless-инстанса Vercel.
   await client.execute(`
-    CREATE TABLE IF NOT EXISTS content_uploads (
-      upload_id TEXT PRIMARY KEY,
+    CREATE TABLE IF NOT EXISTS content_files (
+      id TEXT PRIMARY KEY,
       subject TEXT NOT NULL,
       kind TEXT NOT NULL,
-      total_chunks INTEGER NOT NULL,
+      owner TEXT NOT NULL,
       total_bytes INTEGER NOT NULL,
-      created_at TEXT NOT NULL
+      published_at TEXT,
+      expires_at INTEGER
     )
   `)
   await client.execute(`
-    CREATE TABLE IF NOT EXISTS content_upload_chunks (
-      upload_id TEXT NOT NULL,
-      chunk_index INTEGER NOT NULL,
-      chunk_data TEXT NOT NULL,
-      PRIMARY KEY (upload_id, chunk_index)
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_content_files_current ON content_files(subject, kind)
+    WHERE expires_at IS NULL
+  `)
+  await client.execute(`
+    CREATE TABLE IF NOT EXISTS content_file_parts (
+      file_id TEXT NOT NULL,
+      part_index INTEGER NOT NULL,
+      data BLOB NOT NULL,
+      PRIMARY KEY (file_id, part_index)
     )
   `)
 }

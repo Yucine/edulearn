@@ -364,6 +364,7 @@ function ContentTab({ email, password }) {
   const [extraSubjects, setExtraSubjects] = useState(() => { try { return JSON.parse(localStorage.getItem('eduquest-extra-subjects') || '[]') } catch { return [] } })
   const [kind, setKind] = useState('course')
   const [data, setData] = useState(null) // распарсенный документ — редактируется формой
+  const [pendingFile, setPendingFile] = useState(null)
   const [rawMode, setRawMode] = useState(false)
   const [rawText, setRawText] = useState('')
   const [loading, setLoading] = useState(false)
@@ -375,10 +376,11 @@ function ContentTab({ email, password }) {
   const load = async (s, k) => {
     setLoading(true)
     setStatus(null)
+    setPendingFile(null)
     try {
       const res = await api.adminGetContent(email, password, s, k)
       setData(res.data)
-      setRawText(JSON.stringify(res.data, null, 2))
+      setRawText(rawMode ? JSON.stringify(res.data, null, 2) : '')
       setStatus('loaded')
       setDirty(false)
     } catch (e) {
@@ -410,33 +412,42 @@ function ContentTab({ email, password }) {
     }
   }
 
-  // Загрузка готового JSON-файла с компьютера — заменяет текущее
-  // содержимое (в обоих режимах — и в форме, и в сыром JSON), проверка на
-  // корректность синтаксиса та же, что и при сохранении
+  const openFileInEditor = async (file, alreadySaved = false) => {
+    setLoading(true)
+    try {
+      const source = await file.text()
+      const parsed = JSON.parse(source)
+      setPendingFile(null)
+      setData(parsed)
+      setRawText(rawMode ? source : '')
+      setStatus(null)
+      setDirty(!alreadySaved)
+    } catch (error) {
+      setStatus('error')
+      setMessage(error instanceof SyntaxError ? 'Файл не является корректным JSON' : 'Не удалось прочитать файл')
+    } finally {
+      setLoading(false)
+    }
+  }
+
   const handleFileUpload = (e) => {
     const file = e.target.files?.[0]
     if (!file) return
-    const reader = new FileReader()
-    reader.onload = () => {
-      try {
-        const parsed = JSON.parse(reader.result)
-        setData(parsed)
-        setRawText(JSON.stringify(parsed, null, 2))
-        setStatus('loaded')
-        setDirty(false)
-        setMessage('')
-      } catch {
-        setStatus('error')
-        setMessage('Файл не похож на корректный JSON')
-      }
+    e.target.value = ''
+    if (file.size > 1024 * 1024) {
+      setPendingFile(file)
+      setData(null)
+      setRawText('')
+      setDirty(true)
+      setStatus(null)
+      return
     }
-    reader.readAsText(file)
-    e.target.value = '' // чтобы можно было загрузить тот же файл повторно
+    openFileInEditor(file)
   }
 
   const save = async () => {
     let payload = data
-    if (rawMode) {
+    if (!pendingFile && rawMode) {
       try {
         payload = JSON.parse(rawText)
       } catch {
@@ -446,9 +457,11 @@ function ContentTab({ email, password }) {
       }
     }
     setLoading(true)
+    setStatus(null)
     try {
-      await api.adminSaveContentChunked(email, password, subject, kind, payload)
-      setData(payload)
+      const file = pendingFile ?? new Blob([rawMode ? rawText : JSON.stringify(payload)], { type: 'application/json' })
+      await api.adminSaveContentChunked(email, password, subject, kind, file)
+      if (!pendingFile) setData(payload)
       setDirty(false)
       setStatus('saved')
       setMessage('Сохранено — приложение ученика подхватит изменения при следующем открытии раздела')
@@ -483,6 +496,7 @@ function ContentTab({ email, password }) {
         <p className="text-[12px] font-bold" style={{ color: 'var(--ink-soft)' }}>Предметы</p>
         <button
           type="button"
+          disabled={loading}
           onClick={() => {
             const name = window.prompt('Название нового предмета')
             if (!name?.trim()) return
@@ -490,6 +504,7 @@ function ContentTab({ email, password }) {
             if ([...subjects, ...extraSubjects].some((item) => item.id === id)) { window.alert('Предмет с таким идентификатором уже существует'); return }
             const next = [...extraSubjects, { id, name: name.trim(), icon: 'BookOpen', color: '#4F5DFF' }]
             setExtraSubjects(next)
+            setPendingFile(null)
             try { localStorage.setItem('eduquest-extra-subjects', JSON.stringify(next)) } catch {}
             setSubject(id)
             const blank = kind === 'course' ? { subject: id, sections: [] } : kind === 'flashcards' ? { subject: id, topics: [] } : kind === 'theory' ? { subject: id, sections: [] } : { subject: id, tests: [] }
@@ -507,7 +522,8 @@ function ContentTab({ email, password }) {
       <div className="flex gap-2 mb-3">
         <select
           value={subject}
-          onChange={(e) => { setSubject(e.target.value); setData(null); setRawMode(false); setStatus(null); setDirty(false) }}
+          disabled={loading}
+          onChange={(e) => { setSubject(e.target.value); setPendingFile(null); setData(null); setRawMode(false); setStatus(null); setDirty(false) }}
           className="flex-1 px-3 py-2.5 rounded-xl border-2 font-semibold text-[13px]"
           style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
         >
@@ -515,7 +531,8 @@ function ContentTab({ email, password }) {
         </select>
         <select
           value={kind}
-          onChange={(e) => { setKind(e.target.value); setData(null); setRawMode(false); setStatus(null); setDirty(false) }}
+          disabled={loading}
+          onChange={(e) => { setKind(e.target.value); setPendingFile(null); setData(null); setRawMode(false); setStatus(null); setDirty(false) }}
           className="flex-1 px-3 py-2.5 rounded-xl border-2 font-semibold text-[13px]"
           style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
         >
@@ -530,10 +547,11 @@ function ContentTab({ email, password }) {
           className="flex-1 py-2.5 rounded-xl font-bold text-[13px]"
           style={{ background: 'var(--surface-muted)', color: 'var(--ink)' }}
         >
-          {loading ? 'Загружаю…' : data ? 'Загрузить заново (отменит несохранённые правки)' : 'Загрузить из базы'}
+          {data || pendingFile ? 'Загрузить заново (отменит несохранённые правки)' : 'Загрузить из базы'}
         </button>
         <button
           onClick={() => fileInputRef.current?.click()}
+          disabled={loading}
           className="px-4 py-2.5 rounded-xl font-bold text-[13px] flex items-center gap-1.5"
           style={{ background: 'var(--surface-muted)', color: 'var(--primary)' }}
         >
@@ -541,7 +559,16 @@ function ContentTab({ email, password }) {
         </button>
       </div>
 
-      {data !== null && (
+      {pendingFile && (
+        <div className="mb-3 flex items-center justify-between gap-2 text-[12px]">
+          <span className="min-w-0 break-all font-semibold">{pendingFile.name}{dirty && ' · ещё не сохранён'}</span>
+          <button type="button" className="shrink-0 font-bold" disabled={loading} onClick={() => openFileInEditor(pendingFile, !dirty)}>
+            Открыть в редакторе
+          </button>
+        </div>
+      )}
+
+      {data !== null && !pendingFile && (
         <>
           <div className="flex items-center justify-between mb-2.5">
             <span className="text-[12px] font-bold" style={{ color: 'var(--ink-soft)' }}>
@@ -549,6 +576,7 @@ function ContentTab({ email, password }) {
             </span>
             <button
               onClick={toggleRaw}
+              disabled={loading}
               className="text-[11.5px] font-bold px-2.5 py-1.5 rounded-lg"
               style={{ background: 'var(--surface-muted)', color: 'var(--primary)' }}
             >
@@ -559,28 +587,30 @@ function ContentTab({ email, password }) {
           {rawMode ? (
             <textarea
               value={rawText}
+              disabled={loading}
               onChange={(e) => { setRawText(e.target.value); setDirty(true); setStatus(null) }}
               spellCheck={false}
               className="w-full rounded-2xl border-2 p-3 font-mono text-[11.5px] leading-snug outline-none mb-3"
               style={{ borderColor: 'var(--border)', background: 'var(--surface)', height: 420 }}
             />
           ) : (
-            <div className="mb-3 max-h-[520px] overflow-y-auto pr-0.5">
+            <fieldset disabled={loading} className="mb-3 max-h-[520px] overflow-y-auto pr-0.5">
               {Editor && <Editor data={data} onChange={(next) => { setData(next); setDirty(true); setStatus(null) }} subject={subject} email={email} password={password} />}
-            </div>
+            </fieldset>
           )}
-
-          {status === 'error' && <p className="text-[12.5px] font-semibold mb-2" style={{ color: 'var(--coral)' }}>{message}</p>}
-          {status === 'saved' && <p className="text-[12.5px] font-semibold mb-2" style={{ color: 'var(--mint)' }}>{message}</p>}
-          <button
-            onClick={save}
-            disabled={loading}
-            className="w-full py-3 rounded-2xl font-bold text-white"
-            style={{ background: 'var(--primary)' }}
-          >
-            {loading ? 'Сохраняю…' : 'Сохранить'}
-          </button>
         </>
+      )}
+      {status === 'error' && <p className="text-[12.5px] font-semibold mb-2" style={{ color: 'var(--coral)' }}>{message}</p>}
+      {status === 'saved' && <p className="text-[12.5px] font-semibold mb-2" style={{ color: 'var(--mint)' }}>{message}</p>}
+      {(pendingFile || data !== null) && (
+        <button
+          onClick={save}
+          disabled={loading}
+          className="w-full py-3 rounded-2xl font-bold text-white"
+          style={{ background: 'var(--primary)' }}
+        >
+          {loading ? 'Подождите…' : 'Сохранить'}
+        </button>
       )}
     </div>
   )

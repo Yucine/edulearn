@@ -1,4 +1,5 @@
 import { getTelegramWebApp } from './telegram'
+import { CONTENT_PAGE_PARTS, CONTENT_PART_BYTES } from './contentTransfer'
 
 // Адрес бэкенда. Если задан VITE_API_URL — используем его (для отдельного
 // деплоя бэкенда, например на Fly.io). Если НЕ задан — считаем, что бэкенд
@@ -54,17 +55,69 @@ async function apiPost(path, body) {
 // Вариант без Telegram initData и без "тихого" проглатывания ошибок —
 // используется панелью менеджера, которой важно точно знать, что пошло не
 // так (неверный код vs сервер недоступен)
-async function apiPostRaw(path, body) {
-  const res = await fetch(`${API_URL}${path}`, {
+async function apiPostRaw(path, body, retry = false) {
+  const options = {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
-  })
+  }
+  const send = () => fetch(`${API_URL}${path}`, options)
+  const res = retry ? await fetchContentWithRetry(send) : await send()
   const data = await res.json().catch(() => ({}))
   if (!res.ok) {
-    throw new Error(data.error || `Ошибка ${res.status}`)
+    const challenge = res.headers.get('x-vercel-mitigated') === 'challenge'
+    throw new Error(data.error || (challenge ? 'Vercel потребовал проверку браузера (403)' : `Ошибка HTTP ${res.status}`))
   }
   return data
+}
+
+async function fetchContentWithRetry(send) {
+  for (let attempt = 0; ; attempt++) {
+    let response
+    try {
+      response = await send()
+      if (attempt === 2 || ![429, 500, 502, 503, 504].includes(response.status)) return response
+    } catch (error) {
+      if (attempt === 2) throw error
+    }
+    const retryAfter = response?.headers.get('Retry-After')
+    const seconds = Number(retryAfter)
+    const delay = retryAfter && seconds > 0 ? Math.min(seconds, 60) * 1000 : 500 * 2 ** attempt
+    await response?.body?.cancel().catch(() => {})
+    await new Promise((resolve) => setTimeout(resolve, delay))
+  }
+}
+
+function contentPath(subject, kind) {
+  return `/api/courses/${encodeURIComponent(subject)}/${encodeURIComponent(kind)}`
+}
+
+async function readCourseContent(subject, kind, result) {
+  if (!result.transfer) return result
+  const { version, totalBytes } = result.transfer
+  const pageSize = CONTENT_PAGE_PARTS * CONTENT_PART_BYTES
+  const path = `${API_URL}${contentPath(subject, kind)}/parts/${encodeURIComponent(version)}`
+  let offset = 0
+  const stream = new ReadableStream({
+    async pull(controller) {
+      const response = await fetchContentWithRetry(() => fetch(`${path}/${offset / pageSize}`))
+      if (!response.ok) throw new Error(`Не удалось прочитать курс (HTTP ${response.status})`)
+      const bytes = new Uint8Array(await response.arrayBuffer())
+      if (bytes.length !== Math.min(pageSize, totalBytes - offset)) throw new Error('Получена неполная часть курса')
+      offset += bytes.length
+      controller.enqueue(bytes)
+      if (offset === totalBytes) controller.close()
+    },
+  })
+  return { data: await new Response(stream).json(), updatedAt: result.updatedAt }
+}
+
+async function uploadRequest(stage, path, body) {
+  try {
+    return await apiPostRaw(`/api/admin/content/upload/${path}`, body, true)
+  } catch (error) {
+    throw new Error(`${stage}. ${error.message}`, { cause: error })
+  }
 }
 
 export { getDevTelegramId }
@@ -89,9 +142,9 @@ export const api = {
   // задеплоен бэкенд) — тогда приложение использует встроенные данные
   fetchCourseContent: async (subject, kind) => {
     try {
-      const res = await fetch(`${API_URL}/api/courses/${subject}/${kind}`)
+      const res = await fetch(`${API_URL}${contentPath(subject, kind)}`)
       if (!res.ok) return null
-      return await res.json()
+      return await readCourseContent(subject, kind, await res.json())
     } catch {
       return null
     }
@@ -103,34 +156,30 @@ export const api = {
   adminUsers: (email, password) => apiPostRaw('/api/admin/users', { email, password }),
   adminUpdateUser: (email, password, telegramId, fields) =>
     apiPostRaw('/api/admin/users/update', { email, password, telegramId, ...fields }),
-  adminGetContent: (email, password, subject, kind) => apiPostRaw('/api/admin/content', { email, password, subject, kind }),
+  adminGetContent: async (email, password, subject, kind) => {
+    const result = await apiPostRaw('/api/admin/content', { email, password, subject, kind })
+    return readCourseContent(subject, kind, result)
+  },
   adminSaveContent: (email, password, subject, kind, data) =>
     apiPostRaw('/api/admin/content/save', { email, password, subject, kind, data }),
-  adminSaveContentChunked: async (email, password, subject, kind, data) => {
-    const json = JSON.stringify(data)
-    const bytes = new TextEncoder().encode(json)
-    const chunkSize = 256 * 1024
-    const totalChunks = Math.ceil(bytes.length / chunkSize)
-    if (bytes.length > 20 * 1024 * 1024 || totalChunks > 100) {
-      throw new Error('Файл слишком большой. Максимальный размер — 20 МБ.')
-    }
-    const uploadId = globalThis.crypto?.randomUUID?.()
-    if (!uploadId) throw new Error('Браузер не поддерживает безопасную загрузку файла. Обновите Telegram или браузер.')
+  adminSaveContentChunked: async (email, password, subject, kind, file) => {
+    if (!file.size) throw new Error('JSON-файл пуст')
     const credentials = { email, password }
-    await apiPostRaw('/api/admin/content/upload/start', {
-      ...credentials, uploadId, subject, kind, totalChunks, totalBytes: bytes.length,
+    const { uploadId } = await uploadRequest('Не удалось начать загрузку', 'start', {
+      ...credentials, subject, kind, totalBytes: file.size,
     })
-    for (let index = 0; index < totalChunks; index++) {
-      const part = bytes.subarray(index * chunkSize, Math.min((index + 1) * chunkSize, bytes.length))
+    for (let offset = 0; offset < file.size; offset += CONTENT_PART_BYTES) {
+      const index = offset / CONTENT_PART_BYTES
+      const part = new Uint8Array(await file.slice(offset, offset + CONTENT_PART_BYTES).arrayBuffer())
       let binary = ''
-      for (let offset = 0; offset < part.length; offset += 0x8000) {
-        binary += String.fromCharCode(...part.subarray(offset, Math.min(offset + 0x8000, part.length)))
+      for (let start = 0; start < part.length; start += 0x8000) {
+        binary += String.fromCharCode(...part.subarray(start, start + 0x8000))
       }
-      await apiPostRaw('/api/admin/content/upload/chunk', {
+      await uploadRequest(`Не удалось отправить часть ${index + 1}`, 'chunk', {
         ...credentials, uploadId, index, chunk: btoa(binary),
       })
     }
-    return apiPostRaw('/api/admin/content/upload/finish', { ...credentials, uploadId })
+    return uploadRequest('Не удалось опубликовать JSON', 'finish', { ...credentials, uploadId })
   },
 }
 
