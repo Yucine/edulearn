@@ -317,7 +317,7 @@ function OverviewStep({ lesson, onChange }) {
     <section className="rounded-2xl p-4" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}>
       <p className="font-display font-bold text-[16px] mb-3">Основные настройки</p>
       <Field label="Название урока"><TextInput value={lesson.title} onChange={(v) => onChange((l) => ({ ...l, title: v }))} /></Field>
-      <div className="grid grid-cols-2 gap-2"><Field label="Тип"><Select value={lesson.type || 'new'} options={LESSON_TYPES} onChange={(v) => onChange((l) => ({ ...l, type: v }))} /></Field><Field label="Длительность, мин"><NumberInput value={lesson.duration || 5} min={1} onChange={(v) => onChange((l) => ({ ...l, duration: v }))} /></Field></div>
+      <div className="grid grid-cols-2 gap-2"><Field label="Тип"><Select centered value={lesson.type || 'new'} options={LESSON_TYPES} onChange={(v) => onChange((l) => ({ ...l, type: v }))} /></Field><Field label="Длительность, мин"><NumberInput value={lesson.duration || 5} min={1} onChange={(v) => onChange((l) => ({ ...l, duration: v }))} /></Field></div>
       <Field label="Очки за урок"><NumberInput value={lesson.points || 0} min={0} onChange={(v) => onChange((l) => ({ ...l, points: v }))} /></Field>
       <Field label="Краткое описание" hint="Необязательно. Помогает менеджеру быстро понять содержание урока."><TextArea value={lesson.description} onChange={(v) => onChange((l) => ({ ...l, description: v }))} rows={4} /></Field>
     </section>

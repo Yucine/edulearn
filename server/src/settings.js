@@ -12,9 +12,13 @@ const validText = (text, max) => typeof text === 'string' && text.trim().length 
 export async function readSetting(kind) {
   await init()
   const { rows } = await client.execute({ sql: 'SELECT value, revision FROM app_settings WHERE kind = ?', args: [kind] })
-  return rows.length
-    ? { value: JSON.parse(rows[0].value), revision: Number(rows[0].revision) }
-    : { value: defaults[kind], revision: 0 }
+  if (!rows.length) return { value: defaults[kind], revision: 0 }
+  let value = JSON.parse(rows[0].value)
+  if (kind === 'achievements') {
+    const savedIds = new Set(value.map((item) => item.id))
+    value = [...value, ...defaults.achievements.filter((item) => !savedIds.has(item.id))]
+  }
+  return { value, revision: Number(rows[0].revision) }
 }
 
 function validSetting(kind, value) {

@@ -646,24 +646,31 @@ export const useAppStore = create(
         const unlocked = new Set(user.achievementsUnlocked)
         const newlyUnlocked = []
 
+        const tests = Object.values(user.bestTestScoreByTest || {})
+        const perfectTests = tests.filter((r) => r && r.total > 0 && r.correct === r.total).length
+        const totals = {
+          lessonsCompleted: user.completedLessons.length,
+          streak: user.streak,
+          points: user.points,
+          gems: user.gems,
+          perfectLessons: Object.values(user.lessonAccuracy || {}).filter((accuracy) => accuracy === 100).length,
+          flashcardTopics: Object.values(user.bestFlashcardFlipByTopic || {}).filter((r) => r?.total > 0).length,
+          matchTopics: Object.values(user.bestFlashcardMatchByTopic || {}).filter((r) => r?.correct > 0).length,
+          testsCompleted: tests.filter((r) => r?.total > 0).length,
+          perfectTests,
+        }
         const conditionMap = {
-          'lessonsCompleted>=1': user.completedLessons.length >= 1,
-          'lessonsCompleted>=5': user.completedLessons.length >= 5,
-          'lessonsCompleted>=10': user.completedLessons.length >= 10,
-          'streak>=3': user.streak >= 3,
-          'streak>=7': user.streak >= 7,
-          'streak>=14': user.streak >= 14,
           sectionCompleted: user.completedLessons.includes('les-um-final'),
           leagueUp: user.leagueDelta === 'up',
-          'points>=1000': user.points >= 1000,
-          'gems>=100': user.gems >= 100,
           perfectFlashcards: Object.values(user.bestFlashcardFlipByTopic || {}).some((r) => r && r.total > 0 && r.known === r.total),
           perfectMatching: Object.values(user.bestFlashcardMatchByTopic || {}).some((r) => r && r.errors === 0 && r.correct >= 20),
-          perfectTest: Object.values(user.bestTestScoreByTest || {}).some((r) => r && r.total > 0 && r.correct === r.total),
+          perfectTest: perfectTests > 0,
         }
         const catalog = getAllAchievements(get().achievementCatalog)
         for (const ach of catalog.filter((item) => item.category === 'Общие')) {
-          if (!unlocked.has(ach.id) && conditionMap[ach.condition]) {
+          const [metric, threshold] = ach.condition.split('>=')
+          const earned = threshold === undefined ? conditionMap[metric] === true : totals[metric] >= Number(threshold)
+          if (!unlocked.has(ach.id) && earned) {
             unlocked.add(ach.id)
             newlyUnlocked.push(ach)
           }

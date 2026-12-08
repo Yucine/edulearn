@@ -10,6 +10,14 @@ import FlashcardsEditor from '../components/admin/FlashcardsEditor'
 import TheoryEditor from '../components/admin/TheoryEditor'
 import TestsEditor from '../components/admin/TestsEditor'
 
+const PANELS = [
+  { id: 'users', label: 'Пользователи', icon: 'Users' },
+  { id: 'reports', label: 'Обращения', icon: 'Flag' },
+  { id: 'content', label: 'Учебные материалы', icon: 'BookOpen' },
+  { id: 'achievements', label: 'Достижения', icon: 'Award' },
+  { id: 'messages', label: 'Сообщения бота', icon: 'Bot' },
+]
+
 const CONTENT_KINDS = [
   { id: 'course', label: 'Уроки' },
   { id: 'flashcards', label: 'Карточки' },
@@ -117,42 +125,25 @@ export default function Admin() {
   }
 
   return (
-    <div className="min-h-screen px-4 py-6" style={{ background: 'var(--bg)' }}>
-      <div className="flex items-center justify-between mb-5">
-        <h1 className="font-display text-[20px] font-bold">Панель менеджера</h1>
-        <button onClick={() => navigate('/profile')} className="text-[13px] font-semibold" style={{ color: 'var(--ink-soft)' }}>
-          Выйти
-        </button>
-      </div>
-
-      <div className="flex flex-wrap gap-2 mb-5">
-        <button
-          onClick={() => setTab('users')}
-          className="flex-1 py-2.5 rounded-xl font-bold text-[13px]"
-          style={{ background: tab === 'users' ? 'var(--primary)' : 'var(--surface-muted)', color: tab === 'users' ? '#fff' : 'var(--ink-soft)' }}
-        >
-          Пользователи
-        </button>
-
-        <button
-          onClick={() => setTab('content')}
-          className="flex-1 py-2.5 rounded-xl font-bold text-[13px]"
-          style={{ background: tab === 'content' ? 'var(--primary)' : 'var(--surface-muted)', color: tab === 'content' ? '#fff' : 'var(--ink-soft)' }}
-        >
-          Контент
-        </button>
-        <button onClick={() => setTab('reports')} className="flex-1 rounded-xl py-2.5 text-[13px] font-bold"
-          style={{ background: tab === 'reports' ? 'var(--primary)' : 'var(--surface-muted)', color: tab === 'reports' ? '#fff' : 'var(--ink-soft)' }}>
-          Обращения
-        </button>
-        {[['achievements', 'Достижения'], ['messages', 'Сообщения бота']].map(([key, label]) => (
-          <button key={key} onClick={() => setTab(key)} className="flex-1 rounded-xl px-2 py-2.5 text-[13px] font-bold"
-            style={{ background: tab === key ? 'var(--primary)' : 'var(--surface-muted)', color: tab === key ? '#fff' : 'var(--ink-soft)' }}>
-            {label}
-          </button>
-        ))}
-      </div>
-
+    <div className="mx-auto w-full max-w-[1260px] px-3 py-4 sm:px-6 lg:px-10 lg:py-8">
+      <header className="mb-4 flex items-center justify-between gap-3 border-b border-[var(--border)] pb-4 lg:mb-6">
+        <div className="flex items-center gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--primary)] text-white"><Icon name="LayoutGrid" size={20} /></span>
+          <h1 className="font-display text-xl font-bold sm:text-2xl">Панель менеджера</h1>
+        </div>
+        <button onClick={() => navigate('/profile')} className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm font-semibold">Выйти</button>
+      </header>
+      <div className="grid items-start gap-4 lg:grid-cols-[210px_minmax(0,1fr)] lg:gap-6">
+        <nav aria-label="Разделы панели" className="grid grid-cols-2 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-2 sm:grid-cols-3 lg:sticky lg:top-4 lg:grid-cols-1">
+          {PANELS.map(({ id, label, icon }) => (
+            <button type="button" key={id} onClick={() => setTab(id)} aria-current={tab === id ? 'page' : undefined}
+              className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-[13px] font-semibold text-[var(--ink-soft)] hover:bg-[var(--surface-muted)] aria-[current=page]:bg-[var(--surface-muted)] aria-[current=page]:text-[var(--primary)]">
+              <Icon name={icon} size={16} className="shrink-0" />{label}
+            </button>
+          ))}
+        </nav>
+        <section className="min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[var(--shadow-card)] sm:p-6">
+          <h2 className="mb-4 border-b border-[var(--border)] pb-3 font-display text-xl font-bold">{PANELS.find((panel) => panel.id === tab).label}</h2>
       {['achievements', 'messages'].includes(tab) && <SettingsEditor key={tab} kind={tab} email={email} password={password} />}
       {tab === 'users' && <UsersTab email={email} password={password} />}
       {tab === 'content' && (catalog
@@ -161,6 +152,8 @@ export default function Admin() {
             {catalogError ? <><p role="alert" style={{ color: 'var(--coral)' }}>{catalogError}</p><button type="button" className="mt-2 font-bold" onClick={loadCatalog}>Повторить загрузку</button></> : 'Загружаю предметы…'}
           </div>)}
       {tab === 'reports' && <ReportsTab email={email} password={password} />}
+        </section>
+      </div>
     </div>
   )
 }
@@ -222,7 +215,7 @@ function ReportList({ email, password, kind }) {
       {error && <p role="alert" style={{ color: 'var(--coral)' }}>{error}</p>}
       {!loading && !error && reports.length === 0 && <p>Обращений пока нет</p>}
       {reports.map((report) => (
-        <article key={report.id} className="rounded-2xl p-4" style={{ background: 'var(--surface)' }}>
+        <article key={report.id} className="rounded-2xl border border-[var(--border)] p-4" style={{ background: 'var(--surface)' }}>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-sm font-bold">{report.kind === 'payment' ? 'Вопрос по оплате' : report.kind === 'bug' ? 'Ошибка приложения' : 'Жалоба на вопрос'}</h2>
             <time className="text-xs" dateTime={report.created_at}>{new Date(report.created_at).toLocaleString('ru-RU')}</time>
@@ -280,14 +273,12 @@ function UsersTab({ email, password }) {
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="rounded-2xl p-3.5 mb-1" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}>
-        <div className="flex items-center justify-between gap-3 mb-2">
-          <div><p className="font-display text-[15px] font-bold">Пользователи</p><p className="text-[11px]" style={{ color: 'var(--ink-faint)' }}>Доступы, подписки и прогресс в одном месте.</p></div>
-          <button onClick={reload} className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: 'var(--surface-muted)' }} title="Обновить"><Icon name="RotateCcw" size={15} /></button>
-        </div>
-        <TextSearch value={query} onChange={setQuery} placeholder="Поиск по имени или Telegram…" />
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1"><TextSearch value={query} onChange={setQuery} placeholder="Поиск по имени или Telegram…" /></div>
+        <button onClick={reload} className="grid size-10 place-items-center rounded-xl bg-[var(--surface-muted)]" aria-label="Обновить список"><Icon name="RotateCcw" size={16} /></button>
       </div>
-      <p className="text-[12.5px] mb-1" style={{ color: 'var(--ink-soft)' }}>{users.length} пользователей в базе · нажмите на карточку, чтобы отредактировать</p>
+      <p className="my-1 text-xs text-[var(--ink-soft)]">Показано {filteredUsers.length} из {users.length}</p>
+      <div className="grid gap-3 xl:grid-cols-2">
       {filteredUsers.map((u) => {
         const subjectMeta = subjects.find((s) => s.id === u.subject)
         const openSubjects = subjects.filter((s) => (u.selectedSubjects || []).includes(s.id))
@@ -295,7 +286,7 @@ function UsersTab({ email, password }) {
           <button
             key={u.telegramId}
             onClick={() => setEditingUser(u)}
-            className="text-left rounded-2xl p-3.5"
+            className="min-w-0 rounded-2xl border border-[var(--border)] p-4 text-left hover:border-[var(--primary)] [overflow-wrap:anywhere]"
             style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}
           >
             <div className="flex items-center justify-between mb-1.5">
@@ -309,15 +300,20 @@ function UsersTab({ email, password }) {
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px]" style={{ color: 'var(--ink-faint)' }}>
+              {u.telegramUsername && <span>@{u.telegramUsername}</span>}
+              <span>ID {u.telegramId}</span>
+            </div>
+            <div className="my-2 flex flex-wrap gap-2 rounded-xl bg-[var(--surface-muted)] px-3 py-2 text-xs">
               {u.boostySupported && <span>{u.boostySaleId ? 'Бусти · платёж №' + u.boostySaleId : 'Бусти · подтверждено вручную'}</span>}
               {u.donatedStars > 0 && <span>Telegram Stars · {u.donatedStars} ⭐</span>}
               {!u.donationSupported && <span>Нет подтверждённого доната</span>}
-              {u.telegramUsername && <span>@{u.telegramUsername}</span>}
+            </div>
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--ink-soft)]">
               <span className="flex items-center gap-1"><Icon name="Star" size={12} /> {u.points}</span>
               <span className="flex items-center gap-1"><Icon name="Flame" size={12} /> {u.streak}</span>
               <span className="flex items-center gap-1"><Icon name="Gem" size={12} /> {u.gems}</span>
               <span className="flex items-center gap-1"><Icon name="Trophy" size={12} /> {u.lessonsCompleted} уроков</span>
-              <span>обновлён {new Date(u.updatedAt).toLocaleString('ru-RU')}</span>
+
             </div>
             {openSubjects.length > 0 && (
               <div className="flex flex-wrap gap-1.5 mt-2">
@@ -337,10 +333,12 @@ function UsersTab({ email, password }) {
                 <Icon name={subjectMeta.icon} size={12} /> {subjectMeta.name}
               </span>
             )}
+            <span className="mt-3 block text-[11px] text-[var(--ink-faint)]">Обновлён {new Date(u.updatedAt).toLocaleString('ru-RU')}</span>
           </button>
         )
       })}
 
+      </div>
       {filteredUsers.length === 0 && <div className="rounded-2xl p-5 text-center" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}><p className="text-[12px]" style={{ color: 'var(--ink-soft)' }}>По вашему запросу ничего не найдено.</p></div>}
 
       {editingUser && (
@@ -482,9 +480,7 @@ function TextSearch({ value, onChange, placeholder }) {
   )
 }
 
-function QuickInfo({ icon, label, text }) {
-  return <div className="rounded-xl p-2.5" style={{ background: 'var(--bg)' }}><div className="flex items-center gap-1.5 mb-0.5"><Icon name={icon} size={13} style={{ color: 'var(--primary)' }} /><span className="text-[10.5px] font-bold">{label}</span></div><p className="text-[10.5px]" style={{ color: 'var(--ink-faint)' }}>{text}</p></div>
-}
+
 
 function ContentTab({ email, password, catalog, onCatalogChange }) {
   const subjects = catalog.filter(({ archived }) => !archived)
@@ -654,21 +650,9 @@ function ContentTab({ email, password, catalog, onCatalogChange }) {
 
   return (
     <div>
-      <div className="rounded-2xl p-3.5 mb-3" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}>
-        <div className="flex items-center gap-2 mb-1.5"><div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: 'rgba(79,93,255,.1)', color: 'var(--primary)' }}><Icon name="PenLine" size={17} /></div><div><p className="font-display text-[15px] font-bold">Редактор контента</p><p className="text-[11px]" style={{ color: 'var(--ink-faint)' }}>Выберите предмет и тип контента. Для уроков используйте полноценный пошаговый редактор.</p></div></div>
-        <div className="grid grid-cols-2 gap-2 mt-3"><QuickInfo icon="BookOpen" label="Уроки" text="Структура → тема → урок" /><QuickInfo icon="Layers" label="Остальное" text="Карточки, теория, тесты" /></div>
-      </div>
       <input ref={fileInputRef} type="file" accept="application/json" onChange={handleFileUpload} className="hidden" />
 
-      <div className="rounded-2xl p-3.5 mb-4 flex items-start gap-2.5" style={{ background: 'var(--surface-muted)' }}>
-        <Icon name="Info" size={16} className="mt-0.5 shrink-0" style={{ color: 'var(--ink-soft)' }} />
-        <p className="text-[12px]" style={{ color: 'var(--ink-soft)' }}>
-          В уроках используется отдельный редактор: обзор → теория → задания → проверка. Порядок элементов можно менять,
-          задания дублировать, а перед сохранением быстро просмотреть урок целиком. JSON-режим оставлен для продвинутого
-          редактирования и резервного импорта/экспорта.
-        </p>
-      </div>
-
+      <div className="mb-4 rounded-2xl border border-[var(--border)] p-3 sm:p-4">
       <div className="flex items-center justify-between gap-2 mb-2">
         <p className="text-[12px] font-bold" style={{ color: 'var(--ink-soft)' }}>Предметы</p>
         <button
@@ -697,7 +681,7 @@ function ContentTab({ email, password, catalog, onCatalogChange }) {
           value={subject}
           disabled={loading || !subjects.length}
           onChange={(e) => { setSelectedSubject(e.target.value); clearEditor() }}
-          className="flex-1 px-3 py-2.5 rounded-xl border-2 font-semibold text-[13px]"
+          className="min-w-0 flex-1 px-3 py-2.5 rounded-xl border-2 font-semibold text-[13px]"
           style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
         >
           {!subjects.length && <option value="">Нет предметов</option>}
@@ -713,7 +697,7 @@ function ContentTab({ email, password, catalog, onCatalogChange }) {
           value={kind}
           disabled={loading || !subject}
           onChange={(e) => { setKind(e.target.value); clearEditor() }}
-          className="flex-1 px-3 py-2.5 rounded-xl border-2 font-semibold text-[13px]"
+          className="min-w-0 flex-1 px-3 py-2.5 rounded-xl border-2 font-semibold text-[13px]"
           style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
         >
           {CONTENT_KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}
@@ -737,6 +721,8 @@ function ContentTab({ email, password, catalog, onCatalogChange }) {
         >
           <Icon name="FileCheck" size={14} /> JSON-файл
         </button>
+      </div>
+
       </div>
 
       {pendingFile && (

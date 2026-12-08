@@ -58,12 +58,12 @@ export function NumberInput({ value, onChange, min }) {
   )
 }
 
-export function Select({ value, onChange, options }) {
+export function Select({ value, onChange, options, centered = false }) {
   return (
     <select
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="w-full px-3 py-2 rounded-lg border text-[13px] font-semibold outline-none"
+      className={`w-full px-3 py-2 rounded-lg border text-[13px] font-semibold outline-none ${centered ? 'text-center [text-align-last:center]' : ''}`}
       style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
     >
       {options.map((o) => (

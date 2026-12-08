@@ -89,5 +89,117 @@
     "description": "Верно ответь на все вопросы одного теста",
     "icon": "FileCheck",
     "condition": "perfectTest"
+  },
+  {
+    "id": "ach-lessons-25",
+    "name": "Четверть сотни",
+    "description": "Пройди 25 разных уроков",
+    "icon": "BookOpen",
+    "condition": "lessonsCompleted>=25"
+  },
+  {
+    "id": "ach-lessons-50",
+    "name": "Полсотни уроков",
+    "description": "Пройди 50 разных уроков",
+    "icon": "BookOpen",
+    "condition": "lessonsCompleted>=50"
+  },
+  {
+    "id": "ach-lessons-100",
+    "name": "Сотый урок",
+    "description": "Пройди 100 разных уроков",
+    "icon": "Trophy",
+    "condition": "lessonsCompleted>=100"
+  },
+  {
+    "id": "ach-perfect-lesson",
+    "name": "С первого до последнего",
+    "description": "Заверши урок с точностью 100%",
+    "icon": "Target",
+    "condition": "perfectLessons>=1"
+  },
+  {
+    "id": "ach-perfect-lessons-5",
+    "name": "Пять из пяти",
+    "description": "Заверши 5 разных уроков с точностью 100%",
+    "icon": "Target",
+    "condition": "perfectLessons>=5"
+  },
+  {
+    "id": "ach-perfect-lessons-15",
+    "name": "Коллекция точных решений",
+    "description": "Заверши 15 разных уроков с точностью 100%",
+    "icon": "Award",
+    "condition": "perfectLessons>=15"
+  },
+  {
+    "id": "ach-streak-30",
+    "name": "Месяц с Квантом",
+    "description": "Занимайся 30 дней подряд",
+    "icon": "Flame",
+    "condition": "streak>=30"
+  },
+  {
+    "id": "ach-streak-60",
+    "name": "Длинная серия",
+    "description": "Занимайся 60 дней подряд",
+    "icon": "Flame",
+    "condition": "streak>=60"
+  },
+  {
+    "id": "ach-flip-topics-3",
+    "name": "Три колоды",
+    "description": "Потренируйся с карточками в 3 разных темах",
+    "icon": "Layers",
+    "condition": "flashcardTopics>=3"
+  },
+  {
+    "id": "ach-flip-topics-8",
+    "name": "Знакомые колоды",
+    "description": "Потренируйся с карточками в 8 разных темах",
+    "icon": "Layers",
+    "condition": "flashcardTopics>=8"
+  },
+  {
+    "id": "ach-tests-3",
+    "name": "Пробный заход",
+    "description": "Заверши 3 разных теста",
+    "icon": "FileCheck",
+    "condition": "testsCompleted>=3"
+  },
+  {
+    "id": "ach-tests-10",
+    "name": "Десять испытаний",
+    "description": "Заверши 10 разных тестов",
+    "icon": "FileCheck",
+    "condition": "testsCompleted>=10"
+  },
+  {
+    "id": "ach-perfect-tests-3",
+    "name": "Тройка без ошибок",
+    "description": "Реши 3 разных теста без ошибок",
+    "icon": "Award",
+    "condition": "perfectTests>=3"
+  },
+  {
+    "id": "ach-matches-5",
+    "name": "Найди пару",
+    "description": "Собери хотя бы одну пару в каждой из 5 разных тем",
+    "icon": "Layers",
+    "condition": "matchTopics>=5"
+  },
+  {
+    "id": "ach-points-2500",
+    "name": "Две с половиной тысячи",
+    "description": "Набери 2500 очков",
+    "icon": "Star",
+    "condition": "points>=2500"
+  },
+  {
+    "id": "ach-gems-500",
+    "name": "Сокровищница",
+    "description": "Накопи 500 кристаллов",
+    "icon": "Gem",
+    "condition": "gems>=500"
   }
 ]

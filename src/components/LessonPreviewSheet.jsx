@@ -33,7 +33,7 @@ export default function LessonPreviewSheet({ lesson, status, reason, accuracy, o
         >
           <div className="w-10 h-1.5 rounded-full mx-auto mb-5" style={{ background: 'var(--border)' }} />
 
-          <div className="flex items-center gap-2 mb-1">
+          <div className="flex flex-col items-center text-center gap-1 mb-1">
             <span
               className="text-[11px] font-bold px-2 py-0.5 rounded-full"
               style={{ background: 'var(--surface-muted)', color: 'var(--primary)' }}
@@ -45,7 +45,7 @@ export default function LessonPreviewSheet({ lesson, status, reason, accuracy, o
             </span>
           </div>
 
-          <h2 className="font-display text-[22px] font-bold mb-4" style={{ color: 'var(--ink)' }}>
+          <h2 className="text-center font-display text-[22px] font-bold mb-4" style={{ color: 'var(--ink)' }}>
             {lesson.title}
           </h2>
 

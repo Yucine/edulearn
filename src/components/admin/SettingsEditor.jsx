@@ -54,6 +54,7 @@ export default function SettingsEditor({ kind, email, password }) {
   const [record, setRecord] = useState(null)
   const [draft, setDraft] = useState(null)
   const [status, setStatus] = useState('')
+  const [messageKey, setMessageKey] = useState('welcome')
   const [saving, setSaving] = useState(false)
   useEffect(() => {
     let active = true
@@ -76,10 +77,18 @@ export default function SettingsEditor({ kind, email, password }) {
   if (!record) return <p role="status">{status || 'Загрузка…'}</p>
   return <fieldset disabled={saving} className="space-y-4 min-w-0">
     {kind === 'achievements' ? <AchievementFields catalog={draft} setCatalog={edit} /> :
-      Object.entries(draft).map(([key, text]) => <label key={key} className="block">
-        {messages[key] || 'Напоминание ' + key.replace('reminder', '')}
-        <textarea className={field} rows={3} maxLength={key.startsWith('reminder') ? 1024 : 4000} value={text} onChange={(e) => edit({ ...draft, [key]: e.target.value })} />
-      </label>)}
+      <div className="space-y-4">
+        <label className="block text-sm font-semibold">Сообщение
+          <select className={field} value={messageKey} onChange={(e) => setMessageKey(e.target.value)}>
+            {[['Команды и поддержка', ['welcome', 'supportHelp', 'supportReceived']], ['Серия занятий', ['streakLost']], ['Напоминания', Object.keys(draft).filter((key) => key.startsWith('reminder'))]].map(([group, keys]) =>
+              <optgroup key={group} label={group}>{keys.map((key) => <option key={key} value={key}>{messages[key] || 'Напоминание ' + key.replace('reminder', '')}</option>)}</optgroup>
+            )}
+          </select>
+        </label>
+        <label className="block text-sm font-semibold">Текст сообщения
+          <textarea className={field} rows={5} maxLength={messageKey.startsWith('reminder') ? 1024 : 4000} value={draft[messageKey]} onChange={(e) => edit({ ...draft, [messageKey]: e.target.value })} />
+        </label>
+      </div>}
     <button type="button" onClick={save} disabled={draft === record.value} className="rounded-xl bg-[var(--primary)] text-white font-bold px-5 py-2 disabled:opacity-40">
       {saving ? 'Сохранение…' : 'Сохранить'}
     </button>

@@ -20,6 +20,7 @@ export default function LessonNode({ lesson, status, offsetX, onClick, accuracy 
   // status: 'locked' | 'current' | 'done'
   const meta = TYPE_META[lesson.type] || TYPE_META.new
   const isFinal = lesson.type === 'final'
+  const titleSize = lesson.title?.length > 46 ? 9.5 : lesson.title?.length > 26 ? 10.5 : 12
   const size = isFinal ? 74 : 64
 
   return (
@@ -66,8 +67,8 @@ export default function LessonNode({ lesson, status, offsetX, onClick, accuracy 
         )}
       </div>
       <span
-        className="text-[10.5px] font-bold mt-1.5 text-center w-full line-clamp-3 leading-tight [overflow-wrap:anywhere] rounded-md bg-[var(--bg)]"
-        style={{ color: status === 'locked' ? 'var(--ink-faint)' : 'var(--ink)' }}
+        className="font-bold mt-1 text-center w-full line-clamp-3 leading-[1.12] [overflow-wrap:anywhere] rounded-md bg-[var(--bg)]"
+        style={{ fontSize: titleSize, color: status === 'locked' ? 'var(--ink-faint)' : 'var(--ink)' }}
       >
         {lesson.title}
       </span>

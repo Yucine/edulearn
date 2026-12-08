@@ -4,7 +4,7 @@ import Mascot from './Mascot'
 import Icon from './Icon'
 import { buildSmoothPath, computeNodeOffset, computeContinuousOffset, PATH_AMPLITUDE } from '../utils/path'
 
-const NODE_SPACING = 150
+const NODE_SPACING = 114
 const SECTION_HEADER_HEIGHT = 64
 const TOPIC_HEADER_HEIGHT = 42
 const MASCOT_EVERY = 5
