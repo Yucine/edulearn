@@ -1,7 +1,8 @@
+import MaterialLoadState from '../components/MaterialLoadState'
+import { useMaterialContent } from '../utils/useMaterialContent'
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { getTheory } from '../data/theory'
-import { primeContent } from '../utils/courseCache'
 import { getTelegramWebApp, syncTelegramBackButton } from '../utils/telegram'
 import Formula from '../components/Formula'
 import RichText from '../components/RichText'
@@ -14,7 +15,7 @@ import MaterialListItem from '../components/MaterialListItem'
 export default function TheorySection({ subjectId, onDepthChange }) {
   const [noteId, setNoteId] = useState(null)
   const [sectionId, setSectionId] = useState(null)
-  const [, forceRerender] = useState(0)
+  useMaterialContent(subjectId, 'theory')
 
   const data = getTheory(subjectId)
   const activeSection = data.sections.find((section) => section.id === sectionId)
@@ -34,14 +35,6 @@ export default function TheorySection({ subjectId, onDepthChange }) {
     } catch { return null }
   }
   const videoEmbedUrl = youtubeEmbedUrl(activeNote?.videoUrl)
-
-  // Если менеджер отредактировал теорию через панель /admin, актуальная
-  // версия подгружается из базы — как только пришла, перерисовываем список
-  useEffect(() => {
-    primeContent(subjectId, 'theory').then((updated) => {
-      if (updated) forceRerender((n) => n + 1)
-    })
-  }, [subjectId])
 
   useEffect(() => {
     setSectionId(null)
@@ -70,6 +63,7 @@ export default function TheorySection({ subjectId, onDepthChange }) {
     <div>
       {!activeSection && (
         <div className="flex flex-col gap-2.5">
+          {!data.sections.length && <MaterialLoadState subject={subjectId} kind="theory" empty="Конспектов пока нет." />}
           {data.sections.map((section) => (
             <MaterialListItem key={section.id} title={section.title} subtitle={`Темы · ${section.notes.length}`} onClick={() => setSectionId(section.id)} />
           ))}
@@ -82,7 +76,7 @@ export default function TheorySection({ subjectId, onDepthChange }) {
             <Icon name="ChevronLeft" size={16} /> К разделам
           </button>
           <h2 className="mb-4 flex items-center gap-2 font-display text-[22px] font-bold">
-            <Icon name={activeSection.icon || 'BookOpen'} size={21} style={{ color: 'var(--primary)' }} /> {activeSection.title}
+            <Icon name={activeSection.icon || 'BookOpen'} size={21} style={{ color: 'var(--primary)' }} /> <RichText>{activeSection.title}</RichText>
           </h2>
           <div className="flex flex-col gap-2.5">
             {activeSection.notes.map((note) => (
@@ -103,7 +97,7 @@ export default function TheorySection({ subjectId, onDepthChange }) {
             <div className="w-14 h-14 flex items-center justify-center shrink-0">
               <Mascot pose="idea" size={66} />
             </div>
-            <h2 className="font-display text-[22px] font-bold pb-1">{activeNote.title}</h2>
+            <h2 className="font-display text-[22px] font-bold pb-1"><RichText>{activeNote.title}</RichText></h2>
           </div>
 
           {/* Видео показывается только если менеджер добавил корректную ссылку. */}
@@ -114,7 +108,7 @@ export default function TheorySection({ subjectId, onDepthChange }) {
           <div className="flex flex-col gap-4 mb-6">
             {activeNote.content.map((block, i) => (
               <div key={i}>
-                <p className="font-bold text-[14px] mb-1">{block.heading}</p>
+                <p className="font-bold text-[14px] mb-1"><RichText>{block.heading}</RichText></p>
                 <p className="text-[14px] leading-relaxed mb-2" style={{ color: 'var(--ink-soft)' }}><RichText>{block.text}</RichText></p>
                 {block.image && (
                   <img
@@ -126,9 +120,9 @@ export default function TheorySection({ subjectId, onDepthChange }) {
                     onError={(e) => { e.currentTarget.parentElement?.removeChild(e.currentTarget) }}
                   />
                 )}
-                {block.latex && (
+                {(block.latex || block.formula) && (
                   <div className="rounded-2xl py-4 text-center" style={{ background: 'var(--surface-muted)' }}>
-                    <Formula latex={block.latex} size="md" color="var(--primary)" />
+                    <Formula latex={block.latex} fallback={block.formula} size="md" color="var(--primary)" />
                   </div>
                 )}
               </div>

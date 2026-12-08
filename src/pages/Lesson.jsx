@@ -440,7 +440,7 @@ function LessonRunner({ lesson, subjectId }) {
                 <Icon name="Sparkles" size={26} style={{ color: '#fff' }} />
               </div>
               <h2 className="font-display text-[22px] font-bold mb-3" style={{ color: 'var(--ink)' }}>
-                {lessonTheory[theoryIdx].heading}
+                <RichText>{lessonTheory[theoryIdx].heading}</RichText>
               </h2>
               <p className="text-[15px] leading-relaxed mb-5" style={{ color: 'var(--ink-soft)' }}>
                 <RichText>{lessonTheory[theoryIdx].text}</RichText>
@@ -483,16 +483,16 @@ function LessonRunner({ lesson, subjectId }) {
                 <Icon name="X" size={18} style={{ color: 'var(--coral)' }} />
                 <span className="font-bold text-[14px]" style={{ color: 'var(--coral)' }}>Правильный ответ</span>
               </div>
-              <p className="font-display text-[18px] font-bold mb-4">{revealTask.question}</p>
+              <p className="font-display text-[18px] font-bold mb-4"><RichText>{revealTask.question}</RichText></p>
               <TaskImage task={revealTask} />
               {revealTask.type === 'input' && (
                 <div className="rounded-2xl py-4 text-center font-mono-num text-[20px] font-bold mb-3" style={{ background: 'var(--surface-muted)', color: 'var(--mint)' }}>
-                  {revealTask.correct}
+                  <RichText>{revealTask.correct}</RichText>
                 </div>
               )}
               {revealTask.type === 'choice' && (
                 <div className="rounded-2xl py-4 px-4 text-center font-bold mb-3" style={{ background: 'var(--surface-muted)', color: 'var(--mint)' }}>
-                  {revealTask.options[revealTask.correct]}
+                  <RichText>{revealTask.options[revealTask.correct]}</RichText>
                 </div>
               )}
               {revealTask.type === 'truefalse' && (
@@ -531,9 +531,9 @@ function LessonRunner({ lesson, subjectId }) {
                     {!pendingCorrect && <img src="/mascot/sad.webp" alt="Квант поддерживает после ошибки" className="w-14 h-14 object-contain shrink-0" />}
                     {pendingCorrect && <Icon name="CheckCircle2" size={18} style={{ color: 'var(--mint)' }} className="shrink-0" />}
                     <p className="text-[13px]" style={{ color: pendingCorrect ? 'var(--ink)' : 'var(--ink-soft)' }}>
-                      {pendingCorrect
+                      <RichText>{pendingCorrect
                         ? activeTask?.hint || 'Верно! Так держать.'
-                        : (wrongPhrase || 'Ничего страшного — попробуй ещё раз.')}
+                        : (wrongPhrase || 'Ничего страшного — попробуй ещё раз.')}</RichText>
                     </p>
                   </motion.div>
 

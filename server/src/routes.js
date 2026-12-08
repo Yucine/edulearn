@@ -1,3 +1,4 @@
+import { answerDonationCheckout, callTelegram, createStarDonation, donationPaid, recordStarDonation } from './starDonations.js'
 import { Router } from 'express'
 import { createRequire } from 'node:module'
 import { dismissTourSteps, getUser, upsertUser, getLeagueRoster, getAllUsers, getReminderSettings, saveReminderSettings } from './db.js'
@@ -16,6 +17,19 @@ const require = createRequire(import.meta.url)
 const shop = require('../../src/data/shop.json')
 const freezeCost = shop.boosters.find((item) => item.type === 'freeze').price
 
+router.post('/donations/stars', requireTelegramAuth, async (req, res) => {
+  if (!process.env.TELEGRAM_BOT_TOKEN || !process.env.TELEGRAM_WEBHOOK_SECRET) {
+    return res.status(503).json({ error: 'Приём Stars пока не настроен' })
+  }
+  res.json(await createStarDonation(String(req.telegramUser.id)))
+})
+
+router.post('/donations/stars/status', requireTelegramAuth, async (req, res) => {
+  const { orderId } = req.body
+  if (typeof orderId !== 'string') return res.status(400).json({ error: 'Нужен номер счёта' })
+  res.json({ paid: await donationPaid(String(req.telegramUser.id), orderId) })
+})
+
 // Telegram webhook: приветствие при /start с кнопками запуска Mini App и поддержки.
 // Установите webhook на https://<домен>/api/telegram/webhook через setWebhook.
 router.post('/telegram/webhook', async (req, res) => {
@@ -25,12 +39,33 @@ router.post('/telegram/webhook', async (req, res) => {
     return res.status(401).json({ error: 'Invalid webhook secret' })
   }
   const message = req.body?.message
+  const checkout = req.body?.pre_checkout_query
+  const supportCommand = message?.chat?.type === 'private' && /^\/paysupport(?:@\w+)?(?:\s|$)/.test(message.text || '')
+  if (checkout || message?.successful_payment || message?.refunded_payment || supportCommand) {
+    if (!expectedSecret || !token) return res.sendStatus(503)
+    if (checkout) await answerDonationCheckout(checkout)
+    else if (supportCommand) {
+      const details = message.text.replace(/^\S+\s*/, '').trim()
+      if (details) await saveReport(String(message.from.id), { kind: 'payment', message: details.slice(0, 2000) })
+      await callTelegram('sendMessage', {
+        chat_id: message.chat.id,
+        text: details ? 'Обращение по платежу передано команде Гаммы.' : 'Пришли /paysupport и описание проблемы с оплатой одним сообщением.',
+      })
+    } else await recordStarDonation(message)
+    return res.json({ ok: true })
+  }
   if (!message?.chat?.id || !/^\/start(?:\s|$)/.test(message.text || '')) return res.json({ ok: true })
   if (!token) return res.status(503).json({ error: 'TELEGRAM_BOT_TOKEN is not configured' })
   const appUrl = process.env.WEB_APP_URL
   const donationUrl = process.env.BOOSTY_URL || process.env.VITE_DONATION_URL || 'https://boosty.to/'
   const buttons = []
   if (appUrl) buttons.push([{ text: 'Открыть Gamma.exe', web_app: { url: appUrl } }])
+  if (expectedSecret && message.chat.type === 'private' && message.from?.id) {
+    try {
+      const invoice = await createStarDonation(String(message.from.id))
+      buttons.push([{ text: 'Поддержать звёздами', url: invoice.url }])
+    } catch { console.warn('Не удалось создать счёт Stars для приветствия') }
+  }
   buttons.push([{ text: 'Поддержать на Бусти', url: donationUrl }])
   try {
     const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {

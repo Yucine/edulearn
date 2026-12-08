@@ -1,3 +1,5 @@
+import MaterialLoadState from '../components/MaterialLoadState'
+import { useMaterialContent } from '../utils/useMaterialContent'
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -22,7 +24,7 @@ export default function Tests() {
   const location = useLocation()
   const [activeTest, setActiveTest] = useState(null)
   const [previewTest, setPreviewTest] = useState(null) // тест, для которого сейчас показано превью перед стартом
-  const [, forceRerender] = useState(0)
+  useMaterialContent(user.subject, 'tests')
 
   // Если сюда пришли из уведомления "раздел закрыт — пройди тест" (см.
   // SectionCompleteModal), сразу открываем превью нужного теста
@@ -52,14 +54,6 @@ export default function Tests() {
     return () => { active = false }
   }, [location.pathname, location.state?.openTestId, navigate, subjects, user.subject])
 
-  // Если менеджер отредактировал тесты через панель /admin, актуальная
-  // версия подгружается из базы — как только пришла, перерисовываем список
-  useEffect(() => {
-    primeContent(user.subject, 'tests').then((updated) => {
-      if (updated) forceRerender((n) => n + 1)
-    })
-  }, [user.subject])
-
   // Список тестов всегда относится к выбранному предмету. Доступ к разделу
   // тестов глобально открывается после полного завершения любой темы любого предмета.
   const activeSubject = user.subject
@@ -79,6 +73,7 @@ export default function Tests() {
       </div>
 
       <div className="px-4 flex flex-col gap-2.5">
+        {!allTests.length && <MaterialLoadState subject={user.subject} kind="tests" empty="Тестов пока нет." />}
         {allTests.map((test) => {
           const best = user.bestTestScoreByTest[test.id]
           const locked = false // все тесты доступны обоим тарифам

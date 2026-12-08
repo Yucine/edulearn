@@ -1,8 +1,10 @@
+import MaterialLoadState from '../components/MaterialLoadState'
+import { useMaterialContent } from '../utils/useMaterialContent'
+import RichText from '../components/RichText'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAppStore } from '../store/useAppStore'
 import { getFlashcards } from '../data/flashcards'
-import { primeContent } from '../utils/courseCache'
 import { syncTelegramBackButton } from '../utils/telegram'
 import Formula from '../components/Formula'
 import Icon from '../components/Icon'
@@ -59,24 +61,17 @@ const MATCH_DURATION = 60
 // выбирается снаружи (общий переключатель на всю страницу материалов)
 export default function CardsSection({ subjectId, onDepthChange }) {
   const [topicId, setTopicId] = useState(null)
-  const [mode, setMode] = useState(null) // null | 'flip' | 'match'
-  const [, forceRerender] = useState(0)
+  const [session, setSession] = useState(null)
+  const mode = session?.mode // null | 'flip' | 'match'
+  useMaterialContent(subjectId, 'flashcards')
 
   const subjectData = getFlashcards(subjectId)
-  const topic = subjectData.topics.find((t) => t.id === topicId) || null
-
-  // Если менеджер отредактировал карточки через панель /admin, актуальная
-  // версия подгружается из базы — как только пришла, перерисовываем список
-  useEffect(() => {
-    primeContent(subjectId, 'flashcards').then((updated) => {
-      if (updated) forceRerender((n) => n + 1)
-    })
-  }, [subjectId])
+  const topic = session?.topic || subjectData.topics.find((t) => t.id === topicId) || null
 
   // При смене предмета снаружи сбрасываем выбор темы/режима
   useEffect(() => {
     setTopicId(null)
-    setMode(null)
+    setSession(null)
   }, [subjectId])
 
   // Сообщаем наружу, когда открыта конкретная тема — родитель прячет
@@ -87,10 +82,11 @@ export default function CardsSection({ subjectId, onDepthChange }) {
 
   return (
     <div>
+      {!topic && !subjectData.topics.length && <MaterialLoadState subject={subjectId} kind="flashcards" empty="Карточек пока нет." />}
       {!topic && <TopicSelect subjectData={subjectData} onSelect={setTopicId} />}
-      {topic && !mode && <ModeSelect topic={topic} onSelect={setMode} onBack={() => setTopicId(null)} />}
-      {topic && mode === 'flip' && <FlipMode topic={topic} subjectId={subjectId} onExit={() => setMode(null)} />}
-      {topic && mode === 'match' && <MatchMode topic={topic} subjectId={subjectId} onExit={() => setMode(null)} />}
+      {topic && !mode && <ModeSelect topic={topic} onSelect={(mode) => setSession({ mode, topic })} onBack={() => setTopicId(null)} />}
+      {topic && mode === 'flip' && <FlipMode topic={topic} subjectId={subjectId} onExit={() => setSession(null)} />}
+      {topic && mode === 'match' && <MatchMode topic={topic} subjectId={subjectId} onExit={() => setSession(null)} />}
     </div>
   )
 }
@@ -115,7 +111,7 @@ function ModeSelect({ topic, onSelect, onBack }) {
   return (
     <div className="flex flex-col gap-3">
       <button onClick={onBack} className="flex items-center gap-1 text-[13px] font-semibold mb-1" style={{ color: 'var(--ink-soft)' }}>
-        <Icon name="ChevronLeft" size={16} /> {topic.title}
+        <Icon name="ChevronLeft" size={16} /> <RichText>{topic.title}</RichText>
       </button>
 
       <button
@@ -258,7 +254,7 @@ function FlipMode({ topic, subjectId, onExit }) {
             className="absolute inset-0 rounded-3xl flex flex-col items-center justify-center p-6 text-center"
             style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))', backfaceVisibility: 'hidden', boxShadow: 'var(--shadow-pop)' }}
           >
-            <p className="text-white/70 text-[11px] font-bold uppercase tracking-wide mb-2">{topic.title}</p>
+            <p className="text-white/70 text-[11px] font-bold uppercase tracking-wide mb-2"><RichText>{topic.title}</RichText></p>
             <AnimatePresence mode="wait">
               <motion.p
                 key={card.id}
@@ -268,7 +264,7 @@ function FlipMode({ topic, subjectId, onExit }) {
                 transition={{ duration: 0.08 }}
                 className="font-display font-bold text-[19px] text-white"
               >
-                {card.name}
+                <RichText>{card.name}</RichText>
               </motion.p>
             </AnimatePresence>
             <p className="text-white/60 text-[11.5px] mt-4">Нажми, чтобы перевернуть</p>
@@ -506,7 +502,7 @@ function MatchMode({ topic, subjectId, onExit }) {
                     background: isDone ? 'rgba(31,190,114,0.08)' : isSelected ? 'rgba(79,93,255,0.08)' : 'var(--surface)',
                   }}
                 >
-                  <span className="text-[12.5px] font-semibold">{card.name}</span>
+                  <span className="text-[12.5px] font-semibold"><RichText>{card.name}</RichText></span>
                 </motion.button>
               )
             })}

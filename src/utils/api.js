@@ -125,6 +125,8 @@ export { getDevTelegramId }
 
 export const api = {
   // Есть ли уже профиль этого telegram-пользователя в общей базе
+  createStarDonation: () => apiPost('/api/donations/stars', {}),
+  starDonationStatus: (orderId) => apiPost('/api/donations/stars/status', { orderId }),
   authMe: () => apiPost('/api/auth/me', {}),
 
   // Регистрация в общей базе сразу после прохождения онбординга

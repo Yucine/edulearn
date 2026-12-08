@@ -18,31 +18,90 @@ export function getCachedContent(subjectId, kind) {
   return cache[cacheKey(subjectId, kind)] || null
 }
 
-// Запрашивает актуальный контент из базы один раз на (предмет, тип) за
-// сессию. Возвращает Promise, который резолвится содержимым (или null,
-// если в базе ничего нет / бэкенд недоступен — тогда остаёмся на
-// встроенных данных)
+const listeners = new Set()
+const refreshed = new Set()
+const failed = new Set()
+const listFields = { flashcards: 'topics', tests: 'tests', theory: 'sections' }
+
+export function subscribeContent(listener) {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+function notifyContent() {
+  for (const listener of listeners) listener()
+}
+
+export function contentLoadFailed(subject, kind) {
+  return failed.has(cacheKey(subject, kind))
+}
+
+async function materialStorage() {
+  if (!globalThis.caches) return null
+  return caches.open('edulearn-materials-v1')
+}
+
+function storageUrl(subject, kind) {
+  const base = import.meta.env.VITE_API_URL || window.location.origin
+  return new URL('/api/courses/' + encodeURIComponent(subject) + '/' + kind, base).href
+}
+
+async function restoreMaterial(subject, kind, key) {
+  try {
+    const storage = await materialStorage()
+    const saved = await storage?.match(storageUrl(subject, kind))
+    const data = await saved?.json()
+    if (!cache[key] && Array.isArray(data?.[listFields[kind]])) {
+      cache[key] = data
+      notifyContent()
+    }
+  } catch { /* Хранилище WebView может быть недоступно. */ }
+}
+
+async function saveMaterial(subject, kind, data) {
+  try {
+    const storage = await materialStorage()
+    await storage?.put(storageUrl(subject, kind), new Response(JSON.stringify(data)))
+  } catch { /* Материалы доступны в памяти и при заполненном хранилище. */ }
+}
+
 export function primeContent(subjectId, kind) {
   if (!subjectId) return Promise.resolve(null)
   const key = cacheKey(subjectId, kind)
-  if (cache[key]) return Promise.resolve(cache[key])
+  if (refreshed.has(key)) return Promise.resolve(cache[key])
   if (pending[key]) return pending[key]
 
+  const isMaterial = Object.hasOwn(listFields, kind)
+  if (isMaterial && !cache[key]) void restoreMaterial(subjectId, kind, key)
+  if (failed.delete(key)) notifyContent()
   pending[key] = api.fetchCourseContent(subjectId, kind).then((res) => {
-    delete pending[key]
-    if (res?.data) {
-      cache[key] = res.data
-      if (kind === 'course' && Array.isArray(res.data.sections)) saveCourseOutline(subjectId, res.data)
-      return res.data
+    const data = res?.data
+    if (!Array.isArray(data?.[isMaterial ? listFields[kind] : 'sections'])) {
+      failed.add(key)
+      return null
     }
-    return null
+    cache[key] = data
+    refreshed.add(key)
+    if (isMaterial) void saveMaterial(subjectId, kind, data)
+    else saveCourseOutline(subjectId, data)
+    return data
+  }).finally(() => {
+    delete pending[key]
+    notifyContent()
   })
   return pending[key]
 }
 
-// Совместимость с прежним именем/API (использовалось только для уроков) —
-// оставлено, чтобы не переписывать все места, где уже вызывается именно
-// "курс"
+export function preloadMaterials(subject) {
+  if (!subject) return
+  for (const kind of Object.keys(listFields)) void primeContent(subject, kind)
+}
+
+export async function preloadSubject(subject) {
+  await primeCourseCache(subject)
+  preloadMaterials(subject)
+}
+
 // Для первого кадра дороги сохраняем только подписи и параметры узлов.
 const outlines = new Map()
 const outlineKey = (subject) => `eduquest-outline:${import.meta.env.VITE_API_URL || ''}:${subject}`

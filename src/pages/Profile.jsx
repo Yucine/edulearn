@@ -1,3 +1,4 @@
+import StarsDonationButton from '../components/StarsDonationButton'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -380,9 +381,8 @@ function SubscriptionTab({ user }) {
           мы будем очень рады поддержке проекта — она помогает нам создавать новые уроки, задания и материалы.
         </p>
 
-        {user.telegramId && <p className="text-sm mb-3">
-          {user.donationSupported ? 'Спасибо! Твой донат подтверждён.' : `Укажи в сообщении к донату свой Telegram ID: ${user.telegramId}`}
-        </p>}
+        {user.donationSupported && <p className="text-sm mb-3">Спасибо! Твой донат подтверждён.</p>}
+        <StarsDonationButton />
         <a
           href={donationUrl}
           target="_blank"

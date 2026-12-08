@@ -251,7 +251,7 @@ export default function TourGuide() {
             <div className="min-w-0 flex-1">
               <p className="text-[10.5px] font-bold mb-0.5" style={{ color: 'var(--secondary)' }}>Квант</p>
               <p className="text-[13px] leading-snug pr-4" style={{ color: 'var(--ink)' }}>{step.text}</p>
-              {step.key === 'testsIntro' && <button className="pointer-events-auto mt-2 font-bold text-sm" onClick={() => dismissTourStep('testsIntro')}>Понятно</button>}
+              {step.key === 'testsIntro' && <button className="pointer-events-auto mt-3 w-full rounded-xl py-2 font-bold text-white" style={{ background: 'var(--primary)' }} onClick={() => dismissTourStep('testsIntro')}>Всё понятно</button>}
               {step.key === 'reminders' && <div className="pointer-events-auto mt-3 flex flex-col gap-2">
                 <input aria-label="Время напоминания" type="time" value={reminderTime} onChange={(e) => setReminderTime(e.target.value)} className="rounded-xl p-2" style={{ background: 'var(--surface-muted)', color: 'var(--ink)' }} />
                 <button disabled={savingReminder} onClick={() => finishReminderPrompt(true)} className="rounded-xl py-2 font-bold text-white" style={{ background: 'var(--primary)' }}>Выбрать время</button>

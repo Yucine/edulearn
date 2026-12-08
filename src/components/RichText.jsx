@@ -1,19 +1,19 @@
 import Formula from './Formula'
 
-// Рендерит inline LaTeX в тексте: $...$, \( ... \), \[ ... \].
-// Обычный текст остаётся текстом, HTML не интерпретируется.
-export default function RichText({ children, className = '', style, color = 'var(--ink)' }) {
+// Сначала распознаём блочные разделители, затем строчные. Экранированный
+// доллар в обычном тексте сохраняется как символ валюты.
+const tokens = /\\\$|\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|\$((?:\\.|[^$\\\n])+?)\$/g
+
+export default function RichText({ children, className = '', style, color }) {
   const text = String(children ?? '')
-  const re = /\$([^$]+)\$|\\\((.+?)\\\)|\\\[([\s\S]+?)\\\]/g
-  const out = []
-  let last = 0
-  let match
-  while ((match = re.exec(text))) {
-    if (match.index > last) out.push(text.slice(last, match.index))
-    const latex = match[1] || match[2] || match[3]
-    out.push(<Formula key={`${match.index}-${out.length}`} latex={latex} color={color} />)
-    last = re.lastIndex
+  const parts = []
+  let offset = 0
+  for (const match of text.matchAll(tokens)) {
+    parts.push(text.slice(offset, match.index))
+    const [, dollars, brackets, parentheses, inline] = match
+    parts.push(match[0] === '\\$' ? '$' : <Formula key={match.index} latex={dollars ?? brackets ?? parentheses ?? inline} displayMode={Boolean(dollars || brackets)} color={color} />)
+    offset = match.index + match[0].length
   }
-  if (last < text.length) out.push(text.slice(last))
-  return <span className={className} style={style}>{out.length ? out : text}</span>
+  parts.push(text.slice(offset))
+  return <span className={className} style={style}>{parts}</span>
 }

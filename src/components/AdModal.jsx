@@ -1,5 +1,5 @@
+import StarsDonationButton from './StarsDonationButton'
 import { motion } from 'framer-motion'
-import { useAppStore } from '../store/useAppStore'
 import Icon from './Icon'
 import Mascot from './Mascot'
 
@@ -10,7 +10,6 @@ const SOCIAL_URL = import.meta.env.VITE_SOCIAL_URL || ''
 // такой экран больше не показывается; отдельный редкий экран соцсетей можно
 // настроить через VITE_SOCIAL_URL.
 export default function AdModal({ mode = 'donation', onClose }) {
-  const telegramId = useAppStore((s) => s.user.telegramId)
   const isSocial = mode === 'social'
 
   return (
@@ -45,7 +44,7 @@ export default function AdModal({ mode = 'donation', onClose }) {
         ) : null
       ) : (
         <>
-          {telegramId && <p className="text-sm text-white mb-3">Укажи в сообщении к донату свой Telegram ID: {telegramId}</p>}
+          <StarsDonationButton />
           {DONATION_URL && (
             <a
               href={DONATION_URL}

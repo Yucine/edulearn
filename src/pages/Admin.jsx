@@ -200,7 +200,7 @@ function ReportsTab({ email, password }) {
       {reports.map((report) => (
         <article key={report.id} className="rounded-2xl p-4" style={{ background: 'var(--surface)' }}>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-sm font-bold">{report.kind === 'bug' ? 'Ошибка приложения' : 'Жалоба на вопрос'}</h2>
+            <h2 className="text-sm font-bold">{report.kind === 'payment' ? 'Вопрос по оплате' : report.kind === 'bug' ? 'Ошибка приложения' : 'Жалоба на вопрос'}</h2>
             <time className="text-xs" dateTime={report.created_at}>{new Date(report.created_at).toLocaleString('ru-RU')}</time>
           </div>
           {report.context && (
@@ -285,7 +285,9 @@ function UsersTab({ email, password }) {
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px]" style={{ color: 'var(--ink-faint)' }}>
-              <span>{u.donationSupported ? 'Донат подтверждён' : 'Нет подтверждённого доната'}</span>
+              {u.boostySupported && <span>Бусти · подтверждено</span>}
+              {u.donatedStars > 0 && <span>Telegram Stars · {u.donatedStars} ⭐</span>}
+              {!u.donationSupported && <span>Нет подтверждённого доната</span>}
               {u.telegramUsername && <span>@{u.telegramUsername}</span>}
               <span className="flex items-center gap-1"><Icon name="Star" size={12} /> {u.points}</span>
               <span className="flex items-center gap-1"><Icon name="Flame" size={12} /> {u.streak}</span>
@@ -340,7 +342,7 @@ function UsersTab({ email, password }) {
 function UserEditSheet({ user, email, password, onClose, onSaved }) {
   const subjects = useAppStore((s) => s.subjects)
   const [name, setName] = useState(user.name || '')
-  const [donationSupported, setDonationSupported] = useState(Boolean(user.donationSupported))
+  const [donationSupported, setDonationSupported] = useState(Boolean(user.boostySupported))
   const [openSubjectIds, setOpenSubjectIds] = useState(user.selectedSubjects || [])
   const [subjectSubscriptions, setSubjectSubscriptions] = useState(() => ({ ...(user.subjectSubscriptions || {}) }))
   const [saving, setSaving] = useState(false)
@@ -366,7 +368,7 @@ function UserEditSheet({ user, email, password, onClose, onSaved }) {
     try {
       const res = await api.adminUpdateUser(email, password, user.telegramId, {
         name,
-        ...(donationSupported !== user.donationSupported && { donationSupported }),
+        ...(donationSupported !== user.boostySupported && { donationSupported }),
         selectedSubjects: openSubjectIds,
         subjectSubscriptions: Object.fromEntries(openSubjectIds.map((id) => [id, subjectSubscriptions[id] || { tier: 'free' }])),
       })
@@ -405,7 +407,6 @@ function UserEditSheet({ user, email, password, onClose, onSaved }) {
           <input type="checkbox" checked={donationSupported} onChange={(e) => setDonationSupported(e.target.checked)} />
           Донат на Бусти подтверждён
         </label>
-        <p className="text-xs mb-4">Сверьте платёж на Бусти с Telegram ID ученика: {user.telegramId}.</p>
 
         <p className="text-[11px] font-bold mb-1.5" style={{ color: 'var(--ink-faint)' }}>Доступ к предметам</p>
         <p className="text-[11.5px] mb-2" style={{ color: 'var(--ink-faint)' }}>

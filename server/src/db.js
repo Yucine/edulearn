@@ -171,6 +171,16 @@ async function runInit() {
       BEGIN
         UPDATE users SET gems = gems - NEW.cost, freezes = freezes + 1 WHERE telegram_id = NEW.telegram_id;
       END`,
+    `CREATE TABLE IF NOT EXISTS star_donation_orders (
+      id TEXT PRIMARY KEY, telegram_id TEXT NOT NULL, amount INTEGER NOT NULL,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )`,
+    'CREATE INDEX IF NOT EXISTS idx_star_orders_user ON star_donation_orders(telegram_id)',
+    `CREATE TABLE IF NOT EXISTS star_donation_receipts (
+      charge_id TEXT PRIMARY KEY, order_id TEXT NOT NULL REFERENCES star_donation_orders(id),
+      refunded INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )`,
+    'CREATE INDEX IF NOT EXISTS idx_star_receipts_order ON star_donation_receipts(order_id)',
     `CREATE TABLE IF NOT EXISTS reports (
       id INTEGER PRIMARY KEY,
       telegram_id TEXT NOT NULL,
@@ -221,6 +231,16 @@ async function runInit() {
   `)
 }
 
+const starTotal = `(SELECT COALESCE(SUM(o.amount), 0) FROM star_donation_orders o
+  JOIN star_donation_receipts r ON r.order_id = o.id
+  WHERE o.telegram_id = users.telegram_id AND r.refunded = 0)`
+
+function donationStatus(row) {
+  const donatedStars = Number(row.donated_stars)
+  const boostySupported = Boolean(row.donation_verified)
+  return { donatedStars, boostySupported, donationSupported: boostySupported || donatedStars > 0 }
+}
+
 function rowToProfile(row) {
   if (!row) return null
   return {
@@ -249,7 +269,7 @@ function rowToProfile(row) {
     tourDismissed: JSON.parse(row.tour_dismissed || '[]'),
     subscription: row.subscription === 'premium' ? 'fan' : (row.subscription || 'free'),
     subjectSubscriptions: JSON.parse(row.subject_subscriptions || '{}'),
-    donationSupported: Boolean(row.donation_verified),
+    ...donationStatus(row),
     unlockedAvatars: JSON.parse(row.unlocked_avatars || '["av-fox","av-cat"]'),
     ownedBoosters: JSON.parse(row.owned_boosters || '{}'),
     lessonAccuracy: JSON.parse(row.lesson_accuracy || '{}'),
@@ -263,7 +283,7 @@ function rowToProfile(row) {
 
 export async function getUser(telegramId) {
   await init()
-  const res = await client.execute({ sql: 'SELECT * FROM users WHERE telegram_id = ?', args: [telegramId] })
+  const res = await client.execute({ sql: `SELECT *, ${starTotal} AS donated_stars FROM users WHERE telegram_id = ?`, args: [telegramId] })
   return rowToProfile(res.rows[0])
 }
 
@@ -399,7 +419,8 @@ export async function getAllUsers() {
   const res = await client.execute(`
     SELECT telegram_id, telegram_username, name, avatar_id, subject, points, gems,
            streak, freezes, league_index, last_active_date, created_at, updated_at,
-           completed_lessons, subscription, subject_subscriptions, donation_verified, selected_subjects, onboarded_subjects
+           completed_lessons, subscription, subject_subscriptions, donation_verified, selected_subjects, onboarded_subjects,
+           ${starTotal} AS donated_stars
     FROM users
     ORDER BY updated_at DESC
   `)
@@ -420,7 +441,7 @@ export async function getAllUsers() {
     lessonsCompleted: JSON.parse(r.completed_lessons || '[]').length,
     subscription: r.subscription === 'premium' ? 'fan' : (r.subscription || 'free'),
     subjectSubscriptions: JSON.parse(r.subject_subscriptions || '{}'),
-    donationSupported: Boolean(r.donation_verified),
+    ...donationStatus(r),
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   }))

@@ -28,7 +28,7 @@ import { isTelegramMiniApp } from './utils/telegram'
 import { api, getDevTelegramId } from './utils/api'
 import { flushReminderPreferences } from './utils/reminderPreferences'
 import { todayKey } from './utils/dates'
-import { primeCourseCache } from './utils/courseCache'
+import { preloadMaterials, primeCourseCache } from './utils/courseCache'
 
 function AppRoutes() {
   const onboardingDone = useAppStore((s) => s.onboardingDone)
@@ -56,7 +56,9 @@ function AppRoutes() {
     let active = true
     if (location.pathname !== '/admin') {
       primeCourseCache(user.subject).then((content) => {
-        if (active && content) setCourseVersion((version) => version + 1)
+        if (!active) return
+        if (content) setCourseVersion((version) => version + 1)
+        preloadMaterials(user.subject)
       })
     }
     return () => { active = false }
