@@ -5,7 +5,6 @@ import { useAppStore } from '../store/useAppStore'
 import { calcWeeklyPlan, calcGradeGoalPlan, calcExamGoalPlan } from '../utils/dates'
 import { getTelegramUser } from '../utils/telegram'
 import { getDevTelegramId } from '../utils/api'
-import subjects from '../data/subjects.json'
 import Icon from '../components/Icon'
 import Mascot from '../components/Mascot'
 
@@ -46,6 +45,7 @@ function MascotBubble({ children }) {
 export default function Onboarding() {
   const navigate = useNavigate()
   const completeOnboarding = useAppStore((s) => s.completeOnboarding)
+  const subjects = useAppStore((s) => s.subjects)
   // В реальном Telegram-клиенте данные пользователя приходят сразу.
   // Единственное исключение — локальная разработка через
   // ?devTelegramId=... (см. src/utils/api.js): тогда синтезируем
@@ -79,6 +79,11 @@ export default function Onboarding() {
   const plan = { ...calculatedPlan, lessonsPerDay: Math.max(5, Math.min(20, calculatedPlan.lessonsPerDay)), lessonsPerWeek: Math.max(5, Math.min(20, calculatedPlan.lessonsPerDay)) * 7 }
 
   const finish = (finalName) => {
+    if (!subjects.some(({ id }) => id === selectedSubject)) {
+      setSelectedSubject(null)
+      setStep(STEP_SUBJECTS)
+      return
+    }
     completeOnboarding({
       name: (finalName ?? name).trim() || 'Ученик',
       subjects: [selectedSubject],
@@ -157,7 +162,7 @@ export default function Onboarding() {
 
         {step === STEP_SUBJECTS && (
           <motion.div key="subjects" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} className="flex-1 flex flex-col">
-            <MascotBubble>С какого предмета начнём? Остальные предметы можно будет добавить позже прямо на странице уроков.</MascotBubble>
+            <MascotBubble>{subjects.length ? 'С какого предмета начнём? Остальные предметы можно будет добавить позже прямо на странице уроков.' : 'Пока нет доступных предметов.'}</MascotBubble>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-6">
               {subjects.map((s) => (
                 <button

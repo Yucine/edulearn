@@ -11,5 +11,6 @@ export const FLASHCARDS_BY_SUBJECT = { physics, math, russian, english }
 // со страницы карточек) — здесь просто проверяем, есть ли она уже, и если
 // нет, используем встроенные статические данные
 export function getFlashcards(subjectId) {
-  return getCachedContent(subjectId, 'flashcards') || FLASHCARDS_BY_SUBJECT[subjectId] || physics
+  return getCachedContent(subjectId, 'flashcards') ||
+    (Object.hasOwn(FLASHCARDS_BY_SUBJECT, subjectId) ? FLASHCARDS_BY_SUBJECT[subjectId] : { subject: subjectId, topics: [] })
 }

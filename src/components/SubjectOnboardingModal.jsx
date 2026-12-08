@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAppStore } from '../store/useAppStore'
 import { calcWeeklyPlan, calcGradeGoalPlan, calcExamGoalPlan } from '../utils/dates'
-import subjects from '../data/subjects.json'
 import Icon from './Icon'
 import Mascot from './Mascot'
 
@@ -31,7 +30,7 @@ function MascotBubble({ children }) {
 // что и при первом запуске приложения, но без приветствия и выбора имени
 export default function SubjectOnboardingModal({ subjectId, onClose }) {
   const completeSubjectOnboarding = useAppStore((s) => s.completeSubjectOnboarding)
-  const subject = subjects.find((s) => s.id === subjectId)
+  const subject = useAppStore((s) => s.subjects.find(({ id }) => id === subjectId))
 
   const [phase, setPhase] = useState('goal') // 'goal' | 'detail' | 'plan'
   const [goal, setGoal] = useState(null)

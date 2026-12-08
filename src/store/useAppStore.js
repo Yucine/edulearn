@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import shopData from '../data/shop.json'
 import achievementsData from '../data/achievements.json'
+import defaultSubjects from '../data/subjects.json'
 import { getFlashcardAchievements } from '../utils/flashcardAchievements'
 import { getTestAchievements } from '../utils/testAchievements'
 import { getCourseStructure } from '../utils/course'
@@ -87,6 +88,7 @@ export const useAppStore = create(
       tourDone: false,
       tourStep: 0,
       user: initialUser,
+      subjects: defaultSubjects,
       lastLessonResult: null, // временный объект для передачи результата в модалку
       sectionCompleteNotice: null, // временный объект — раздел только что закрыт целиком, предложить пройти тест
       newAchievement: null, // временный объект — только что открытое достижение (для уведомления)
@@ -159,6 +161,7 @@ export const useAppStore = create(
       // Короткая версия онбординга при первом переключении на НОВЫЙ предмет —
       // только цель и план, без имени и приветствия (см. SubjectOnboardingModal)
       completeSubjectOnboarding: (subjectId, { goal, minutesPerDay, lessonsPerWeek, lessonsPerDay }) => {
+        if (!get().subjects.some(({ id }) => id === subjectId)) return
         set((state) => ({
           user: {
             ...state.user,
@@ -305,7 +308,22 @@ export const useAppStore = create(
       },
 
       // ---------------- ПРЕДМЕТ ----------------
-      setSubject: (subjectId) => set((state) => ({ user: { ...state.user, subject: subjectId } })),
+      setSubjectCatalog: (subjects) => set((state) => {
+        const { user } = state
+        const subject = subjects.some(({ id }) => id === user.subject)
+          ? user.subject
+          : subjects.find(({ id }) => user.onboardedSubjects.includes(id))?.id ?? null
+        const sameCatalog = subjects.length === state.subjects.length && subjects.every(({ id, name, icon, color }, index) => {
+          const previous = state.subjects[index]
+          return id === previous.id && name === previous.name && icon === previous.icon && color === previous.color
+        })
+        if (sameCatalog && subject === user.subject) return state
+        return { subjects: sameCatalog ? state.subjects : subjects, user: subject === user.subject ? user : { ...user, subject } }
+      }),
+
+      setSubject: (subjectId) => {
+        if (get().subjects.some(({ id }) => id === subjectId)) set((state) => ({ user: { ...state.user, subject: subjectId } }))
+      },
 
       // ---------------- УРОКИ ----------------
       completeLesson: (lesson, { mistakes = 0, correctFirstTry = 0, totalTasks = 0 } = {}, subjectId) => {

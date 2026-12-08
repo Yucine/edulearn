@@ -13,7 +13,6 @@ import StatInfoModal from '../components/StatInfoModal'
 import ReportButton from '../components/ReportButton'
 import { todayKey } from '../utils/dates'
 import { loadReminderPreferences, saveReminderPreferences } from '../utils/reminderPreferences'
-import subjects from '../data/subjects.json'
 
 const TABS = [
   { id: 'overview', label: 'Обзор' },
@@ -359,6 +358,7 @@ function ShopTab({ user }) {
 }
 
 function SubscriptionTab({ user }) {
+  const subjects = useAppStore((s) => s.subjects)
   const donationUrl = import.meta.env.VITE_DONATION_URL || 'https://www.patreon.com/'
   const subjectName = subjects.find((s) => s.id === user.subject)?.name || user.subject || 'текущий предмет'
 

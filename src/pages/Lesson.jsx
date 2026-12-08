@@ -39,8 +39,9 @@ const ENCOURAGE_PHRASES = [
 export default function Lesson() {
   const { lessonId } = useParams()
   const navigate = useNavigate()
-  const [ready, setReady] = useState(false)
-  const [lessonInfo, setLessonInfo] = useState(() => findLessonAnySubject(lessonId))
+  const subjects = useAppStore((s) => s.subjects)
+  const selectedSubject = useAppStore((s) => s.user.subject)
+  const [lookup, setLookup] = useState(null)
 
   // Если менеджер отредактировал этот курс через панель /admin — подгружаем
   // актуальную версию из базы ДО того, как страница урока построит своё
@@ -49,25 +50,27 @@ export default function Lesson() {
   // увидеть старую/встроенную версию урока, пока запрос ещё летит
   useEffect(() => {
     let cancelled = false
-    setReady(false)
-    const probe = findLessonAnySubject(lessonId)
-    if (!probe?.subjectId) {
-      setLessonInfo(probe)
-      setReady(true)
-      return undefined
+    const resolveLesson = async () => {
+      const activeIds = subjects.map(({ id }) => id)
+      const cached = findLessonAnySubject(lessonId, activeIds)
+      const preferred = cached?.subjectId ?? selectedSubject
+      if (preferred && activeIds.includes(preferred)) await primeCourseCache(preferred)
+      let found = findLessonAnySubject(lessonId, activeIds)
+      if (!cancelled && !found) {
+        await Promise.all(activeIds.filter((id) => id !== preferred).map(primeCourseCache))
+        found = findLessonAnySubject(lessonId, activeIds)
+      }
+      if (!cancelled) setLookup({ lessonId, lessonInfo: found })
     }
-    primeCourseCache(probe.subjectId).then(() => {
-      if (cancelled) return
-      setLessonInfo(findLessonAnySubject(lessonId))
-      setReady(true)
-    })
+    void resolveLesson()
     return () => {
       cancelled = true
     }
-  }, [lessonId])
+  }, [lessonId, subjects, selectedSubject])
 
-  if (!ready) return null // содержимое урока грузится — на этот момент обычно уже есть кэш с Dashboard, экран не мигает
-  if (!lessonInfo?.lesson) {
+  if (lookup?.lessonId !== lessonId) return null
+  const { lessonInfo } = lookup
+  if (!lessonInfo?.lesson || !subjects.some(({ id }) => id === lessonInfo.subjectId)) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center">
         <Icon name="CircleAlert" size={40} style={{ color: 'var(--coral)' }} className="mb-4" />
@@ -388,13 +391,15 @@ function LessonRunner({ lesson, subjectId }) {
         <button onClick={requestExitLesson} className="shrink-0">
           <Icon name="X" size={22} style={{ color: 'var(--ink-soft)' }} />
         </button>
-        <div className="flex-1 h-2.5 rounded-full overflow-hidden" style={{ background: 'var(--border)' }}>
-          <motion.div
-            className="h-full rounded-full"
-            style={{ background: 'var(--primary)' }}
-            animate={{ width: `${progressPct}%` }}
-            transition={{ duration: 0.4 }}
-          />
+        <div className="relative flex-1">
+          <div className="h-2.5 overflow-hidden rounded-full" style={{ background: 'var(--border)' }}>
+            <motion.div className="h-full rounded-full" style={{ background: 'var(--primary)' }} animate={{ width: `${progressPct}%` }} transition={{ duration: 0.4 }} />
+          </div>
+          {phase === 'tasks' && (revealTask || activeTask) && (
+            <div className="absolute right-0 top-1/2 z-10 -translate-y-1/2 rounded-full" style={{ background: 'var(--bg)' }}>
+              <ReportButton key={(revealTask || activeTask).id} source="lesson" subjectId={subjectId} item={lesson} task={revealTask || activeTask} />
+            </div>
+          )}
         </div>
         <span className="text-[12px] font-bold shrink-0" style={{ color: 'var(--ink-soft)' }}>
           {Math.min(currentStepNum, totalSteps)} из {totalSteps}
@@ -476,8 +481,7 @@ function LessonRunner({ lesson, subjectId }) {
             >
               <div className="flex items-center gap-2 mb-4">
                 <Icon name="X" size={18} style={{ color: 'var(--coral)' }} />
-                <span className="flex-1 font-bold text-[14px]" style={{ color: 'var(--coral)' }}>Правильный ответ</span>
-                <ReportButton source="lesson" subjectId={subjectId} item={lesson} task={revealTask} />
+                <span className="font-bold text-[14px]" style={{ color: 'var(--coral)' }}>Правильный ответ</span>
               </div>
               <p className="font-display text-[18px] font-bold mb-4">{revealTask.question}</p>
               <TaskImage task={revealTask} />
@@ -512,9 +516,6 @@ function LessonRunner({ lesson, subjectId }) {
               exit={{ opacity: 0, x: -24 }}
               transition={{ duration: 0.25 }}
             >
-              <div className="flex justify-end">
-                <ReportButton source="lesson" subjectId={subjectId} item={lesson} task={activeTask} />
-              </div>
               <TaskComponent task={activeTask} hintLevel={hintLevel} deferFormula onAnswer={handleAnswer} />
 
               {pendingCorrect !== null && (

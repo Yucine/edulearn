@@ -23,6 +23,7 @@ export function getCachedContent(subjectId, kind) {
 // если в базе ничего нет / бэкенд недоступен — тогда остаёмся на
 // встроенных данных)
 export function primeContent(subjectId, kind) {
+  if (!subjectId) return Promise.resolve(null)
   const key = cacheKey(subjectId, kind)
   if (cache[key]) return Promise.resolve(cache[key])
   if (pending[key]) return pending[key]

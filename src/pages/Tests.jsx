@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAppStore } from '../store/useAppStore'
-import { getTests, TESTS_BY_SUBJECT } from '../data/tests'
+import { getTests } from '../data/tests'
 import { primeContent } from '../utils/courseCache'
 import { syncTelegramBackButton } from '../utils/telegram'
 import Icon from '../components/Icon'
@@ -18,6 +18,7 @@ const TASK_COMPONENTS = { choice: ChoiceTask, input: InputTask, truefalse: TrueF
 
 export default function Tests() {
   const user = useAppStore((s) => s.user)
+  const subjects = useAppStore((s) => s.subjects)
   const navigate = useNavigate()
   const location = useLocation()
   const [activeTest, setActiveTest] = useState(null)
@@ -30,34 +31,43 @@ export default function Tests() {
   useEffect(() => {
     const wantedId = location.state?.openTestId
     if (!wantedId) return
-    for (const subjectId of Object.keys(TESTS_BY_SUBJECT)) {
-      const test = getTests(subjectId).tests.find((item) => item.id === wantedId)
-      if (test) {
-        setPreviewTest({ ...test, subjectId })
-        break
+    let active = true
+    const openPreview = async () => {
+      await primeContent(user.subject, 'tests')
+      if (!active) return
+      const current = getTests(user.subject).tests.find((item) => item.id === wantedId)
+      if (current) setPreviewTest({ ...current, subjectId: user.subject })
+      else {
+        await Promise.all(subjects.map(({ id }) => primeContent(id, 'tests')))
+        if (!active) return
+        for (const { id } of subjects) {
+          const test = getTests(id).tests.find((item) => item.id === wantedId)
+          if (test) {
+            setPreviewTest({ ...test, subjectId: id })
+            break
+          }
+        }
       }
+      navigate(location.pathname, { replace: true, state: {} })
     }
-    // Сбрасываем state в истории, чтобы повторный заход на /tests (например,
-    // кнопкой "назад") не переоткрывал превью снова
-    navigate(location.pathname, { replace: true, state: {} })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.state?.openTestId])
+    void openPreview()
+    return () => { active = false }
+  }, [location.pathname, location.state?.openTestId, navigate, subjects, user.subject])
 
   // Если менеджер отредактировал тесты через панель /admin, актуальная
   // версия подгружается из базы — как только пришла, перерисовываем список
   useEffect(() => {
-    Promise.all(['physics', 'math', 'russian', 'english'].map((subject) => primeContent(subject, 'tests'))).then((results) => {
-      const updated = results.some(Boolean)
+    primeContent(user.subject, 'tests').then((updated) => {
       if (updated) forceRerender((n) => n + 1)
     })
-  }, [])
+  }, [user.subject])
 
   // Список тестов всегда относится к выбранному предмету. Доступ к разделу
   // тестов глобально открывается после полного завершения любой темы любого предмета.
-  const activeSubject = user.subject || user.primarySubject || 'physics'
+  const activeSubject = user.subject
   const allTests = getTests(activeSubject).tests
 
-  if (activeTest) {
+  if (activeTest && subjects.some(({ id }) => id === activeTest.subjectId)) {
     return <TestRunner test={activeTest} subjectId={activeTest.subjectId} onExit={() => setActiveTest(null)} />
   }
 
@@ -110,7 +120,7 @@ export default function Tests() {
         </div>
       )}
 
-      {previewTest && (
+      {previewTest && subjects.some(({ id }) => id === previewTest.subjectId) && (
         <PreviewSheet
           badge="Пробный тест"
           subtitle={`${previewTest.tasks.length} заданий`}
@@ -248,10 +258,10 @@ function TestRunner({ test, subjectId, onExit }) {
               const isExpanded = expandedIdx === i
               return (
                 <div key={a.task.id + i} className="rounded-2xl overflow-hidden" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}>
-                  <div className="flex items-center pr-2">
+                  <div className="relative">
                     <button
                       onClick={() => setExpandedIdx(isExpanded ? null : i)}
-                      className="flex min-w-0 flex-1 items-center gap-3 p-3.5 text-left"
+                      className="flex w-full min-w-0 items-center gap-3 p-3.5 text-left"
                     >
                       <div
                         className="w-7 h-7 rounded-full flex items-center justify-center shrink-0"
@@ -259,10 +269,12 @@ function TestRunner({ test, subjectId, onExit }) {
                       >
                         <Icon name={a.correct ? 'Check' : 'X'} size={15} style={{ color: a.correct ? 'var(--mint)' : 'var(--coral)' }} />
                       </div>
-                      <p className="flex-1 min-w-0 text-[13px] font-semibold truncate">Задание {i + 1}: {a.task.question}</p>
+                      <p className="flex-1 min-w-0 truncate pr-8 text-[13px] font-semibold">Задание {i + 1}: {a.task.question}</p>
                       <Icon name={isExpanded ? 'ChevronLeft' : 'ChevronRight'} size={16} style={{ color: 'var(--ink-faint)', transform: isExpanded ? 'rotate(-90deg)' : 'rotate(90deg)' }} />
                     </button>
-                    <ReportButton source="test" subjectId={subjectId} item={test} task={a.task} />
+                    <div className="absolute right-8 top-1/2 -translate-y-1/2">
+                      <ReportButton source="test" subjectId={subjectId} item={test} task={a.task} />
+                    </div>
                   </div>
                   {isExpanded && (
                     <div className="px-3.5 pb-3.5">
@@ -309,13 +321,15 @@ function TestRunner({ test, subjectId, onExit }) {
         <button onClick={requestExit} className="shrink-0">
           <Icon name="X" size={22} style={{ color: 'var(--ink-soft)' }} />
         </button>
-        <div className="flex-1 h-2.5 rounded-full overflow-hidden" style={{ background: 'var(--border)' }}>
-          <motion.div
-            className="h-full rounded-full"
-            style={{ background: 'var(--primary)' }}
-            animate={{ width: `${((idx + 1) / test.tasks.length) * 100}%` }}
-            transition={{ duration: 0.3 }}
-          />
+        <div className="relative flex-1">
+          <div className="h-2.5 overflow-hidden rounded-full" style={{ background: 'var(--border)' }}>
+            <motion.div className="h-full rounded-full" style={{ background: 'var(--primary)' }} animate={{ width: `${((idx + 1) / test.tasks.length) * 100}%` }} transition={{ duration: 0.3 }} />
+          </div>
+          {task && (
+            <div className="absolute right-0 top-1/2 z-10 -translate-y-1/2 rounded-full" style={{ background: 'var(--bg)' }}>
+              <ReportButton key={task.id} source="test" subjectId={subjectId} item={test} task={task} />
+            </div>
+          )}
         </div>
         <div className="flex items-center gap-1 font-mono-num font-bold text-[12.5px] shrink-0" style={{ color: timeLeft <= 60 ? 'var(--coral)' : 'var(--ink-soft)' }}>
           <Icon name="Timer" size={14} /> {mm}:{ss}
@@ -332,9 +346,6 @@ function TestRunner({ test, subjectId, onExit }) {
               exit={{ opacity: 0, x: -24 }}
               transition={{ duration: 0.25 }}
             >
-              <div className="flex justify-end">
-                <ReportButton source="test" subjectId={subjectId} item={test} task={task} />
-              </div>
               <TaskComponent task={task} hintLevel={0} onAnswer={handleAnswer} hideFeedback />
 
               {pendingCorrect !== null && (

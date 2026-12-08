@@ -28,10 +28,12 @@ import { isTelegramMiniApp } from './utils/telegram'
 import { api, getDevTelegramId } from './utils/api'
 import { flushReminderPreferences } from './utils/reminderPreferences'
 import { todayKey } from './utils/dates'
+import { primeCourseCache } from './utils/courseCache'
 
 function AppRoutes() {
   const onboardingDone = useAppStore((s) => s.onboardingDone)
   const user = useAppStore((s) => s.user)
+  const [, setCourseVersion] = useState(0)
   const markStreakEventSeen = useAppStore((s) => s.markStreakEventSeen)
   const [streakNotice, setStreakNotice] = useState(null)
   const newAchievement = useAppStore((s) => s.newAchievement)
@@ -49,6 +51,16 @@ function AppRoutes() {
   // на мобильном / боковую на десктопе) прячем целиком — чтобы не отвлекать
   // и не давать случайно уйти со страницы мимо предупреждения о прогрессе
   const hideNav = location.pathname === '/onboarding' || location.pathname === '/admin' || location.pathname.startsWith('/lesson') || Boolean(activeGameSession)
+
+  useEffect(() => {
+    let active = true
+    if (location.pathname !== '/admin') {
+      primeCourseCache(user.subject).then((content) => {
+        if (active && content) setCourseVersion((version) => version + 1)
+      })
+    }
+    return () => { active = false }
+  }, [location.pathname, user.subject])
 
   useEffect(() => {
     const event = user.streakEvent
@@ -123,7 +135,7 @@ function AppRoutes() {
       </Routes>
       </Suspense>
       {!hideNav && onboardingDone && <BottomNav />}
-      {onboardingDone && location.pathname !== '/admin' && <TourGuide />}
+      {onboardingDone && user.subject && location.pathname !== '/admin' && <TourGuide />}
       {onboardingDone && newAchievement && !lastLessonResult && (
         <AchievementOverlay achievement={newAchievement} onDone={clearNewAchievement} />
       )}
@@ -206,6 +218,7 @@ export default function App() {
 
       if (inTelegram || devId) {
         void flushReminderPreferences()
+        const pendingSubjects = isAdminRoute ? null : api.getSubjects()
         try {
           const res = await api.authMe()
           if (cancelled) return
@@ -225,6 +238,17 @@ export default function App() {
           }
         } catch {
           // Сервер недоступен — продолжаем с тем, что есть локально
+        }
+        if (pendingSubjects) {
+          const subjects = await pendingSubjects
+          if (cancelled) return
+          const state = useAppStore.getState()
+          state.setSubjectCatalog(subjects ?? state.subjects)
+          if (window.location.pathname === '/tests' && state.onboardingDone) {
+            const current = useAppStore.getState()
+            const enrolled = current.subjects.filter(({ id }) => current.user.onboardedSubjects.includes(id))
+            await Promise.all(enrolled.map(({ id }) => primeCourseCache(id)))
+          }
         }
       }
 
@@ -247,11 +271,16 @@ export default function App() {
     if (booting || blocked || isAdminRoute) return
     let activeDay = todayKey()
     const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible' && activeDay !== todayKey()) {
-        activeDay = todayKey()
-        checkStreakOnLoad()
-        ensureWeekIsFresh()
-        ensureDayIsFresh()
+      if (document.visibilityState === 'visible') {
+        void api.getSubjects().then((subjects) => {
+          if (subjects) useAppStore.getState().setSubjectCatalog(subjects)
+        })
+        if (activeDay !== todayKey()) {
+          activeDay = todayKey()
+          checkStreakOnLoad()
+          ensureWeekIsFresh()
+          ensureDayIsFresh()
+        }
       }
       void flushReminderPreferences()
     }

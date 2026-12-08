@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../utils/api'
 import { SUBSCRIPTION_LABELS, SUBSCRIPTION_TIERS, getSubscriptionForSubject } from '../utils/subscription'
-import subjects from '../data/subjects.json'
+import { useAppStore } from '../store/useAppStore'
 import Icon from '../components/Icon'
 import CourseEditor from '../components/admin/CourseEditor'
 import FlashcardsEditor from '../components/admin/FlashcardsEditor'
@@ -37,6 +37,23 @@ export default function Admin() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [tab, setTab] = useState('users')
+  const [catalog, setCatalog] = useState(null)
+  const [catalogError, setCatalogError] = useState('')
+
+  const applyCatalog = (subjects) => {
+    setCatalog(subjects)
+    useAppStore.getState().setSubjectCatalog(subjects.filter(({ archived }) => !archived))
+  }
+
+  const loadCatalog = async () => {
+    setCatalogError('')
+    try {
+      const { subjects } = await api.adminSubjects(email, password)
+      applyCatalog(subjects)
+    } catch (failure) {
+      setCatalogError(failure.message)
+    }
+  }
 
   const login = async () => {
     setError('')
@@ -44,6 +61,7 @@ export default function Admin() {
     try {
       await api.adminLogin(email, password)
       setAuthed(true)
+      void loadCatalog()
     } catch (e) {
       setError(e.message)
     } finally {
@@ -129,7 +147,11 @@ export default function Admin() {
       </div>
 
       {tab === 'users' && <UsersTab email={email} password={password} />}
-      {tab === 'content' && <ContentTab email={email} password={password} />}
+      {tab === 'content' && (catalog
+        ? <ContentTab email={email} password={password} catalog={catalog} onCatalogChange={applyCatalog} />
+        : <div className="text-sm">
+            {catalogError ? <><p role="alert" style={{ color: 'var(--coral)' }}>{catalogError}</p><button type="button" className="mt-2 font-bold" onClick={loadCatalog}>Повторить загрузку</button></> : 'Загружаю предметы…'}
+          </div>)}
       {tab === 'reports' && <ReportsTab email={email} password={password} />}
     </div>
   )
@@ -200,6 +222,7 @@ function ReportsTab({ email, password }) {
 }
 
 function UsersTab({ email, password }) {
+  const subjects = useAppStore((s) => s.subjects)
   const [users, setUsers] = useState(null)
   const [error, setError] = useState('')
   const [editingUser, setEditingUser] = useState(null)
@@ -314,6 +337,7 @@ function UsersTab({ email, password }) {
 // предметам (открыть/закрыть — влияет на то, какие предметы ученик видит
 // переключателем на дороге уроков) и уровень подписки
 function UserEditSheet({ user, email, password, onClose, onSaved }) {
+  const subjects = useAppStore((s) => s.subjects)
   const [name, setName] = useState(user.name || '')
   const [openSubjectIds, setOpenSubjectIds] = useState(user.selectedSubjects || [])
   const [subjectSubscriptions, setSubjectSubscriptions] = useState(() => ({ ...(user.subjectSubscriptions || {}) }))
@@ -428,9 +452,16 @@ function QuickInfo({ icon, label, text }) {
   return <div className="rounded-xl p-2.5" style={{ background: 'var(--bg)' }}><div className="flex items-center gap-1.5 mb-0.5"><Icon name={icon} size={13} style={{ color: 'var(--primary)' }} /><span className="text-[10.5px] font-bold">{label}</span></div><p className="text-[10.5px]" style={{ color: 'var(--ink-faint)' }}>{text}</p></div>
 }
 
-function ContentTab({ email, password }) {
-  const [subject, setSubject] = useState('physics')
-  const [extraSubjects, setExtraSubjects] = useState(() => { try { return JSON.parse(localStorage.getItem('eduquest-extra-subjects') || '[]') } catch { return [] } })
+function ContentTab({ email, password, catalog, onCatalogChange }) {
+  const subjects = catalog.filter(({ archived }) => !archived)
+  const [selectedSubject, setSelectedSubject] = useState('physics')
+  const subject = subjects.find(({ id }) => id === selectedSubject)?.id ?? subjects[0]?.id ?? ''
+  const [localSubjects] = useState(() => {
+    try {
+      const items = JSON.parse(localStorage.getItem('eduquest-extra-subjects') || '[]')
+      return Array.isArray(items) ? items.filter((item) => item?.id && item?.name) : []
+    } catch { return [] }
+  })
   const [kind, setKind] = useState('course')
   const [data, setData] = useState(null) // распарсенный документ — редактируется формой
   const [pendingFile, setPendingFile] = useState(null)
@@ -441,6 +472,49 @@ function ContentTab({ email, password }) {
   const [message, setMessage] = useState('')
   const [dirty, setDirty] = useState(false)
   const fileInputRef = useRef(null)
+
+  const clearEditor = () => {
+    setPendingFile(null)
+    setData(null)
+    setRawMode(false)
+    setRawText('')
+    setStatus(null)
+    setDirty(false)
+  }
+
+  const addSubject = async (name, id) => {
+    if (!name?.trim()) return
+    setLoading(true)
+    try {
+      const result = await api.adminCreateSubject(email, password, name, id)
+      onCatalogChange(result.subjects)
+      setSelectedSubject(result.subjectId)
+      clearEditor()
+    } catch (failure) {
+      setStatus('error')
+      setMessage(failure.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const archiveSubject = async (item, archived) => {
+    if (archived && !window.confirm(`Удалить «${item.name}» из каталога? Материалы и прогресс учеников сохранятся для восстановления.`)) return
+    setLoading(true)
+    try {
+      const result = await api.adminArchiveSubject(email, password, item.id, archived)
+      onCatalogChange(result.subjects)
+      if (item.id === subject || !archived) {
+        setSelectedSubject(archived ? result.subjects.find((entry) => !entry.archived)?.id ?? '' : item.id)
+        clearEditor()
+      }
+    } catch (failure) {
+      setStatus('error')
+      setMessage(failure.message)
+    } finally {
+      setLoading(false)
+    }
+  }
 
   const load = async (s, k) => {
     setLoading(true)
@@ -566,42 +640,45 @@ function ContentTab({ email, password }) {
         <button
           type="button"
           disabled={loading}
-          onClick={() => {
-            const name = window.prompt('Название нового предмета')
-            if (!name?.trim()) return
-            const id = name.trim().toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `subject-${Date.now()}`
-            if ([...subjects, ...extraSubjects].some((item) => item.id === id)) { window.alert('Предмет с таким идентификатором уже существует'); return }
-            const next = [...extraSubjects, { id, name: name.trim(), icon: 'BookOpen', color: '#4F5DFF' }]
-            setExtraSubjects(next)
-            setPendingFile(null)
-            try { localStorage.setItem('eduquest-extra-subjects', JSON.stringify(next)) } catch {}
-            setSubject(id)
-            const blank = kind === 'course' ? { subject: id, sections: [] } : kind === 'flashcards' ? { subject: id, topics: [] } : kind === 'theory' ? { subject: id, sections: [] } : { subject: id, tests: [] }
-            setData(blank)
-            setRawText(JSON.stringify(blank, null, 2))
-            setRawMode(false)
-            setDirty(true)
-            setStatus('loaded')
-            setMessage(`Создан пустой предмет «${name.trim()}». Нажмите «Сохранить», чтобы записать выбранный тип контента в базу.`)
-          }}
+          onClick={() => addSubject(window.prompt('Название нового предмета'))}
           className="px-3 py-2 rounded-xl text-[12px] font-bold flex items-center gap-1.5"
           style={{ background: 'var(--primary)', color: '#fff' }}
         ><Icon name="Plus" size={14} /> Добавить предмет</button>
       </div>
+      {catalog.filter(({ archived }) => archived).map((item) => (
+        <div key={item.id} className="mb-2 flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs" style={{ background: 'var(--surface-muted)' }}>
+          <span>{item.name} · удалён</span>
+          <button type="button" disabled={loading} onClick={() => archiveSubject(item, false)} className="font-bold">Восстановить</button>
+        </div>
+      ))}
+      {localSubjects.filter((item) => !catalog.some(({ id }) => id === item.id)).map((item) => (
+        <div key={item.id} className="mb-2 flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs" style={{ background: 'var(--surface-muted)' }}>
+          <span>{item.name} · сохранён в этом браузере</span>
+          <button type="button" disabled={loading} onClick={() => addSubject(item.name, item.id)} className="font-bold">Перенести в каталог</button>
+        </div>
+      ))}
       <div className="flex gap-2 mb-3">
         <select
+          aria-label="Предмет"
           value={subject}
-          disabled={loading}
-          onChange={(e) => { setSubject(e.target.value); setPendingFile(null); setData(null); setRawMode(false); setStatus(null); setDirty(false) }}
+          disabled={loading || !subjects.length}
+          onChange={(e) => { setSelectedSubject(e.target.value); clearEditor() }}
           className="flex-1 px-3 py-2.5 rounded-xl border-2 font-semibold text-[13px]"
           style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
         >
-          {[...subjects, ...extraSubjects].map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          {!subjects.length && <option value="">Нет предметов</option>}
+          {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
+        <button type="button" title="Удалить предмет" aria-label="Удалить предмет" disabled={loading || !subject}
+          onClick={() => archiveSubject(subjects.find(({ id }) => id === subject), true)}
+          className="rounded-xl px-3 disabled:opacity-40" style={{ background: 'var(--surface-muted)', color: 'var(--coral)' }}>
+          <Icon name="Trash2" size={16} />
+        </button>
         <select
+          aria-label="Тип контента"
           value={kind}
-          disabled={loading}
-          onChange={(e) => { setKind(e.target.value); setPendingFile(null); setData(null); setRawMode(false); setStatus(null); setDirty(false) }}
+          disabled={loading || !subject}
+          onChange={(e) => { setKind(e.target.value); clearEditor() }}
           className="flex-1 px-3 py-2.5 rounded-xl border-2 font-semibold text-[13px]"
           style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
         >
@@ -612,7 +689,7 @@ function ContentTab({ email, password }) {
       <div className="flex gap-2 mb-3">
         <button
           onClick={() => load(subject, kind)}
-          disabled={loading}
+          disabled={loading || !subject}
           className="flex-1 py-2.5 rounded-xl font-bold text-[13px]"
           style={{ background: 'var(--surface-muted)', color: 'var(--ink)' }}
         >
@@ -620,7 +697,7 @@ function ContentTab({ email, password }) {
         </button>
         <button
           onClick={() => fileInputRef.current?.click()}
-          disabled={loading}
+          disabled={loading || !subject}
           className="px-4 py-2.5 rounded-xl font-bold text-[13px] flex items-center gap-1.5"
           style={{ background: 'var(--surface-muted)', color: 'var(--primary)' }}
         >
@@ -641,7 +718,7 @@ function ContentTab({ email, password }) {
         <>
           <div className="flex items-center justify-between mb-2.5">
             <span className="text-[12px] font-bold" style={{ color: 'var(--ink-soft)' }}>
-              {CONTENT_KINDS.find((k) => k.id === kind)?.label} · {[...subjects, ...extraSubjects].find((s) => s.id === subject)?.name} {dirty && <span style={{ color: 'var(--coral)' }}>· есть несохранённые изменения</span>}
+              {CONTENT_KINDS.find((k) => k.id === kind)?.label} · {subjects.find((s) => s.id === subject)?.name} {dirty && <span style={{ color: 'var(--coral)' }}>· есть несохранённые изменения</span>}
             </span>
             <button
               onClick={toggleRaw}

@@ -8,15 +8,16 @@ import LessonPath from '../components/LessonPath'
 import LessonPreviewSheet from '../components/LessonPreviewSheet'
 import SubjectOnboardingModal from '../components/SubjectOnboardingModal'
 import AddSubjectPicker from '../components/AddSubjectPicker'
-import subjects from '../data/subjects.json'
 
 export default function Dashboard() {
   const user = useAppStore((s) => s.user)
+  const subjects = useAppStore((s) => s.subjects)
   const setSubject = useAppStore((s) => s.setSubject)
   const [selected, setSelected] = useState(null) // { lesson, status }
   const [newSubjectId, setNewSubjectId] = useState(null) // предмет, для которого сейчас идёт мини-онбординг
   const [showPicker, setShowPicker] = useState(false) // список предметов для добавления (по кнопке "+")
   const [, forceRerender] = useState(0)
+  useEffect(() => { setSelected(null) }, [user.subject])
 
   // Сохраняем позицию дороги между уроками и даже после перезапуска приложения.
   // На длинном пути ученик возвращается к последним урокам, а не к самому верху.
@@ -102,7 +103,7 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <LessonPath
+      {user.subject ? <LessonPath
         key={user.subject}
         course={course}
         completedLessons={user.completedLessons}
@@ -111,7 +112,11 @@ export default function Dashboard() {
         user={user}
         onAddSubject={() => setShowPicker(true)}
         showAddSubject={hasMoreSubjects}
-      />
+      /> : (
+        <p className="px-4 py-6 text-sm" style={{ color: 'var(--ink-soft)' }}>
+          {subjects.length ? 'Добавь предмет, чтобы открыть уроки.' : 'Пока нет доступных предметов.'}
+        </p>
+      )}
 
       {selected && (
         <LessonPreviewSheet
@@ -123,11 +128,11 @@ export default function Dashboard() {
         />
       )}
 
-      {newSubjectId && (
+      {newSubjectId && subjects.some(({ id }) => id === newSubjectId) && (
         <SubjectOnboardingModal subjectId={newSubjectId} onClose={() => setNewSubjectId(null)} />
       )}
 
-      {showPicker && (
+      {showPicker && hasMoreSubjects && (
         <AddSubjectPicker
           onboardedSubjects={user.onboardedSubjects}
           onClose={() => setShowPicker(false)}

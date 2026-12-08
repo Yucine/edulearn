@@ -1,8 +1,9 @@
 import { motion, AnimatePresence } from 'framer-motion'
-import subjects from '../data/subjects.json'
+import { useAppStore } from '../store/useAppStore'
 import Icon from './Icon'
 
 export default function AddSubjectPicker({ onboardedSubjects, onPick, onClose }) {
+  const subjects = useAppStore((s) => s.subjects)
   const remaining = subjects.filter((s) => !onboardedSubjects.includes(s.id))
 
   return (

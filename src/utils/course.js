@@ -42,8 +42,8 @@ export function findLessonById(subjectId, lessonId) {
 
 // Ищет урок по id среди всех предметов (id-шники уроков уникальны глобально) —
 // удобно для страницы урока, куда попадают только по ссылке /lesson/:id
-export function findLessonAnySubject(lessonId) {
-  for (const subjectId of Object.keys(COURSES_BY_SUBJECT)) {
+export function findLessonAnySubject(lessonId, subjectIds = Object.keys(COURSES_BY_SUBJECT)) {
+  for (const subjectId of subjectIds) {
     const lesson = findLessonById(subjectId, lessonId)
     if (lesson) return { lesson, subjectId }
   }

@@ -18,7 +18,7 @@ function pluralLessons(n) {
 function getTopicProgress(user) {
   // Разблокировка тестов глобальная: достаточно полностью завершить одну
   // тему по любому предмету. Список самих тестов при этом остаётся предметным.
-  const subjectIds = ['physics', 'math', 'russian', 'english']
+  const subjectIds = [...new Set([user?.subject, ...(user?.onboardedSubjects || [])].filter(Boolean))]
   const completed = new Set(Array.isArray(user?.completedLessons) ? user.completedLessons : [])
   const topics = subjectIds.flatMap((subjectId) => {
     const course = getCourseStructure(subjectId)

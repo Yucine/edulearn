@@ -7,6 +7,7 @@ import Formula from '../components/Formula'
 import RichText from '../components/RichText'
 import Icon from '../components/Icon'
 import Mascot from '../components/Mascot'
+import MaterialListItem from '../components/MaterialListItem'
 
 // Раздел "Теория" внутри объединённой страницы "Материалы" — предмет
 // выбирается снаружи (общий переключатель на всю страницу материалов)
@@ -68,12 +69,9 @@ export default function TheorySection({ subjectId, onDepthChange }) {
   return (
     <div>
       {!activeSection && (
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-2.5">
           {data.sections.map((section) => (
-            <button type="button" key={section.id} onClick={() => setSectionId(section.id)} className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-[14px] font-bold" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}>
-              <span className="flex items-center gap-1.5"><Icon name={section.icon || 'BookOpen'} size={16} style={{ color: 'var(--primary)' }} /> {section.title}</span>
-              <Icon name="ChevronRight" size={17} style={{ color: 'var(--ink-soft)' }} />
-            </button>
+            <MaterialListItem key={section.id} title={section.title} subtitle={`Темы · ${section.notes.length}`} onClick={() => setSectionId(section.id)} />
           ))}
         </div>
       )}
@@ -86,15 +84,9 @@ export default function TheorySection({ subjectId, onDepthChange }) {
           <h2 className="mb-4 flex items-center gap-2 font-display text-[22px] font-bold">
             <Icon name={activeSection.icon || 'BookOpen'} size={21} style={{ color: 'var(--primary)' }} /> {activeSection.title}
           </h2>
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2.5">
             {activeSection.notes.map((note) => (
-              <button type="button" key={note.id} onClick={() => setNoteId(note.id)} className="flex items-center justify-between rounded-2xl p-4 text-left" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}>
-                <div className="min-w-0">
-                  <p className="text-[14.5px] font-bold">{note.title}</p>
-                  {note.summary && <p className="mt-0.5 truncate text-[12px]" style={{ color: 'var(--ink-soft)' }}>{note.summary}</p>}
-                </div>
-                <Icon name="ChevronRight" size={20} style={{ color: 'var(--ink-faint)' }} className="ml-2 shrink-0" />
-              </button>
+              <MaterialListItem key={note.id} title={note.title} subtitle={note.summary} onClick={() => setNoteId(note.id)} />
             ))}
             {!activeSection.notes.length && <p className="text-sm" style={{ color: 'var(--ink-soft)' }}>В этом разделе пока нет тем.</p>}
           </div>

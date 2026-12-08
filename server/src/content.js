@@ -7,6 +7,7 @@ import { pipeline } from 'node:stream/promises'
 import verifier from 'stream-json/utils/verifier.js'
 import { CONTENT_PAGE_PARTS, CONTENT_PART_BYTES } from '../../src/utils/contentTransfer.js'
 import { client, init } from './db.js'
+import { isActiveSubject } from './subjects.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const PROJECT_ROOT = path.join(__dirname, '..', '..') // edulearn/
@@ -18,6 +19,7 @@ const KINDS = {
   theory: (subject) => path.join(PROJECT_ROOT, 'src', 'data', 'theory', `${subject}.json`),
   tests: (subject) => path.join(PROJECT_ROOT, 'src', 'data', 'tests', `${subject}.json`),
 }
+const COLLECTION = { course: 'sections', flashcards: 'topics', theory: 'sections', tests: 'tests' }
 
 let seeded = null
 
@@ -66,6 +68,7 @@ async function runSeed() {
 }
 
 export async function getContent(subject, kind) {
+  if (!Object.hasOwn(COLLECTION, kind) || !await isActiveSubject(subject)) return null
   await seedContent()
   const { rows: [current] } = await client.execute({
     sql: 'SELECT id, total_bytes, published_at FROM content_files WHERE subject = ? AND kind = ? AND expires_at IS NULL',
@@ -88,7 +91,7 @@ export async function getContent(subject, kind) {
     args: [CONTENT_PART_BYTES, subject, kind],
   })
   const row = res.rows[0]
-  if (!row) return null
+  if (!row) return { data: { subject, [COLLECTION[kind]]: [] }, updatedAt: null }
   const updatedAt = row.updated_at
   if (row.data !== null) return { data: JSON.parse(row.data), updatedAt }
   return { transfer: { version: updatedAt, totalBytes: Number(row.total_bytes) }, updatedAt }
@@ -112,7 +115,14 @@ function retireCurrent(subject, kind, now) {
   }
 }
 
+async function requireActiveSubject(subject, kind) {
+  if (!Object.hasOwn(COLLECTION, kind) || !await isActiveSubject(subject)) {
+    throw new ContentError(404, 'Предмет или раздел контента недоступен')
+  }
+}
+
 export async function saveContent(subject, kind, data) {
+  await requireActiveSubject(subject, kind)
   await seedContent()
   const now = Date.now()
   const updatedAt = new Date(now).toISOString()
@@ -131,6 +141,7 @@ export async function beginContentUpload(owner, { subject, kind, totalBytes }) {
       !Number.isSafeInteger(totalBytes) || totalBytes < 1) {
     throw new ContentError(400, 'Некорректные параметры загрузки')
   }
+  await requireActiveSubject(subject, kind)
   await init()
   const now = Date.now()
   const id = randomUUID()
@@ -207,6 +218,7 @@ async function* readUploadText(id, totalBytes) {
 
 export async function publishContentUpload(owner, id) {
   const upload = await findUpload(owner, id)
+  await requireActiveSubject(upload.subject, upload.kind)
   if (upload.published_at) return { ok: true, updatedAt: upload.published_at }
   try {
     await pipeline(Readable.from(readUploadText(id, Number(upload.total_bytes))), verifier.asStream())
@@ -241,7 +253,7 @@ export async function getContentPage(subject, kind, version, page) {
   if (!Number.isSafeInteger(page) || page < 0 || !Number.isSafeInteger(page * PAGE_BYTES + 1)) {
     throw new ContentError(400, 'Некорректный номер страницы')
   }
-  await init()
+  if (!Object.hasOwn(COLLECTION, kind) || !await isActiveSubject(subject)) return null
   if (FILE_ID.test(version)) {
     const { rows: [file] } = await client.execute({
       sql: 'SELECT total_bytes FROM content_files WHERE id = ? AND subject = ? AND kind = ? AND published_at IS NOT NULL',

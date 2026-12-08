@@ -9,6 +9,7 @@ import Icon from '../components/Icon'
 import ConfirmExitModal from '../components/ConfirmExitModal'
 import PreviewSheet from '../components/PreviewSheet'
 import ReportButton from '../components/ReportButton'
+import MaterialListItem from '../components/MaterialListItem'
 
 function shuffle(arr) {
   return [...arr].sort(() => Math.random() - 0.5)
@@ -98,18 +99,7 @@ function TopicSelect({ subjectData, onSelect }) {
   return (
     <div className="flex flex-col gap-2.5">
       {subjectData.topics.map((t) => (
-        <button
-          key={t.id}
-          onClick={() => onSelect(t.id)}
-          className="rounded-2xl p-4 flex items-center justify-between text-left"
-          style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}
-        >
-          <div>
-            <p className="font-bold text-[15px]">{t.title}</p>
-            <p className="text-[12px] mt-0.5" style={{ color: 'var(--ink-soft)' }}>{t.cards.length} карточек</p>
-          </div>
-          <Icon name="ChevronRight" size={20} style={{ color: 'var(--ink-faint)' }} />
-        </button>
+        <MaterialListItem key={t.id} title={t.title} subtitle={`Карточки · ${t.cards.length}`} onClick={() => onSelect(t.id)} />
       ))}
     </div>
   )
@@ -248,10 +238,12 @@ function FlipMode({ topic, subjectId, onExit }) {
   return (
     <div>
       <ConfirmExitModal open={showConfirm} onConfirm={onExit} onCancel={() => setShowConfirm(false)} />
-      <div className="flex items-center justify-between mb-4">
+      <div className="relative flex items-center justify-between mb-4">
         <button onClick={requestExit}><Icon name="ChevronLeft" /></button>
         <span className="text-[12px] font-bold" style={{ color: 'var(--ink-soft)' }}>{idx + 1} / {session.length}</span>
-        <ReportButton key={card.id} source="flashcard" subjectId={subjectId} item={topic} task={card} />
+        <div className="absolute right-12 top-1/2 -translate-y-1/2">
+          <ReportButton key={card.id} source="flashcard" subjectId={subjectId} item={topic} task={card} />
+        </div>
       </div>
 
       <div className="[perspective:1200px] mb-6" style={{ height: 220 }}>
@@ -475,7 +467,7 @@ function MatchMode({ topic, subjectId, onExit }) {
                   <button
                     onClick={() => pickLeft(card)}
                     disabled={isDone}
-                    className="flex min-h-[76px] w-full items-center justify-center rounded-2xl border-2 px-3 pb-3.5 pt-6 text-center"
+                    className="flex min-h-[76px] w-full items-center justify-center rounded-2xl border-2 p-3.5 text-center"
                     style={{
                       borderColor: isDone ? 'var(--mint)' : isSelected ? 'var(--primary)' : 'var(--border)',
                       background: isDone ? 'rgba(31,190,114,0.08)' : isSelected ? 'rgba(79,93,255,0.08)' : 'var(--surface)',

@@ -1,10 +1,11 @@
-import subjects from '../data/subjects.json'
+import { useAppStore } from '../store/useAppStore'
 import Icon from './Icon'
 
 // Показывает только УЖЕ активированные предметы (прошедшие свой короткий
 // онбординг цели/плана) — остальные скрыты за кнопкой "+", чтобы не
 // перегружать шапку предметами, которые пользователь ещё не выбирал
 export default function SubjectSwitcher({ activeSubject, onSelect, onboardedSubjects = [], onAddNew }) {
+  const subjects = useAppStore((s) => s.subjects)
   const activated = subjects.filter((s) => onboardedSubjects.includes(s.id))
   const hasMore = activated.length < subjects.length
 

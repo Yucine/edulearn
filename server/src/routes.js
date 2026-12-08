@@ -7,6 +7,7 @@ import { beginContentUpload, getContent, getContentPage, publishContentUpload, s
 import { acknowledgeStreakEvent, purchaseFreeze, updateStreak } from './streaks.js'
 import { dispatchNotifications } from './notifications.js'
 import { listReports, saveReport } from './reports.js'
+import { createSubject, listSubjects, setSubjectArchived } from './subjects.js'
 
 export const router = Router()
 const tourSteps = new Set(['lesson', 'reminders', 'leaderboardInvitePrompted', 'profile', 'go-shop', 'pick-cat', 'go-materials', 'pick-match', 'tests'])
@@ -90,6 +91,32 @@ async function requireManager(req, res, next) {
 // Вход менеджера — просто подтверждает, что почта/пароль верны
 router.post('/admin/login', requireManager, (_req, res) => {
   res.json({ ok: true })
+})
+
+router.get('/subjects', async (_req, res) => {
+  res.set('Cache-Control', 'no-store').json({ subjects: await listSubjects() })
+})
+
+router.post('/admin/subjects', requireManager, async (_req, res) => {
+  res.json({ subjects: await listSubjects(true) })
+})
+
+router.post('/admin/subjects/create', requireManager, async (req, res) => {
+  const { name, id } = req.body
+  const cleanName = typeof name === 'string' ? name.trim() : ''
+  if (!cleanName || cleanName.length > 80 || (id !== undefined && (typeof id !== 'string' || !/^[a-z0-9][a-z0-9-]{0,95}$/.test(id)))) {
+    return res.status(400).json({ error: 'Укажите название предмета до 80 символов' })
+  }
+  const subjectId = await createSubject(cleanName, id)
+  if (!subjectId) return res.status(409).json({ error: 'Такой предмет уже есть в каталоге. Удалённый предмет можно восстановить' })
+  res.status(201).json({ subjectId, subjects: await listSubjects(true) })
+})
+
+router.post('/admin/subjects/archive', requireManager, async (req, res) => {
+  const { id, archived } = req.body
+  if (typeof id !== 'string' || typeof archived !== 'boolean') return res.status(400).json({ error: 'Некорректный предмет' })
+  if (!await setSubjectArchived(id, archived)) return res.status(404).json({ error: 'Предмет не найден' })
+  res.json({ subjects: await listSubjects(true) })
 })
 
 router.post('/admin/reports', requireManager, async (req, res) => {
@@ -325,6 +352,10 @@ router.post('/users/onboarding', requireTelegramAuth, async (req, res, next) => 
 
     if (!Array.isArray(subjects) || subjects.length === 0) {
       return res.status(400).json({ error: 'Нужно выбрать хотя бы один предмет' })
+    }
+    const active = new Set((await listSubjects()).map(({ id }) => id))
+    if (!subjects.every((id) => active.has(id))) {
+      return res.status(400).json({ error: 'Выбранный предмет больше недоступен' })
     }
 
     const existing = await getUser(String(tgUser.id))

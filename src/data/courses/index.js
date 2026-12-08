@@ -6,5 +6,5 @@ import english from './english.json'
 export const COURSES_BY_SUBJECT = { physics, math, russian, english }
 
 export function getCourse(subjectId) {
-  return COURSES_BY_SUBJECT[subjectId] || physics
+  return Object.hasOwn(COURSES_BY_SUBJECT, subjectId) ? COURSES_BY_SUBJECT[subjectId] : { subject: subjectId, sections: [] }
 }

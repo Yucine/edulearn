@@ -154,12 +154,25 @@ export const api = {
       return null
     }
   },
+  getSubjects: async () => {
+    try {
+      const response = await fetch(`${API_URL}/api/subjects`, { cache: 'no-store' })
+      if (!response.ok) return null
+      const { subjects } = await response.json()
+      return Array.isArray(subjects) ? subjects : null
+    } catch {
+      return null
+    }
+  },
 
   // Панель менеджера — вход по почте и паролю (см. server/.env.example,
   // ADMIN_EMAIL/ADMIN_PASSWORD создают первый аккаунт при запуске сервера)
   adminLogin: (email, password) => apiPostRaw('/api/admin/login', { email, password }),
   adminUsers: (email, password) => apiPostRaw('/api/admin/users', { email, password }),
   adminReports: (email, password, before) => apiPostRaw('/api/admin/reports', { email, password, before }),
+  adminSubjects: (email, password) => apiPostRaw('/api/admin/subjects', { email, password }),
+  adminCreateSubject: (email, password, name, id) => apiPostRaw('/api/admin/subjects/create', { email, password, name, id }),
+  adminArchiveSubject: (email, password, id, archived) => apiPostRaw('/api/admin/subjects/archive', { email, password, id, archived }),
   adminUpdateUser: (email, password, telegramId, fields) =>
     apiPostRaw('/api/admin/users/update', { email, password, telegramId, ...fields }),
   adminGetContent: async (email, password, subject, kind) => {
