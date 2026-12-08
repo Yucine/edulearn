@@ -9,7 +9,7 @@ const app = createApp()
 const PORT = process.env.PORT || 3001
 
 app.listen(PORT, () => {
-  console.log(`EduQuest backend слушает порт ${PORT}`)
+  console.log(`Gamma.exe backend слушает порт ${PORT}`)
   if (!process.env.TELEGRAM_BOT_TOKEN) {
     console.warn('TELEGRAM_BOT_TOKEN не задан — initData не будет проверяться (годится только для локальной разработки, см. .env.example)')
   }

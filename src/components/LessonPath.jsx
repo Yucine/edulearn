@@ -4,7 +4,7 @@ import Mascot from './Mascot'
 import Icon from './Icon'
 import { buildSmoothPath, computeNodeOffset, computeContinuousOffset, PATH_AMPLITUDE } from '../utils/path'
 
-const NODE_SPACING = 122
+const NODE_SPACING = 150
 const SECTION_HEADER_HEIGHT = 64
 const TOPIC_HEADER_HEIGHT = 42
 const MASCOT_EVERY = 5
@@ -145,7 +145,7 @@ export default function LessonPath({ course, completedLessons, onLessonClick, us
             className="px-4 py-2 rounded-full font-display font-bold text-[13px] flex items-center gap-1.5"
             style={{ background: 'var(--surface)', color: 'var(--primary)', boxShadow: 'var(--shadow-card)' }}
           >
-            <Icon name={h.icon || 'BookOpen'} size={15} /> {h.title}
+            <Icon name={h.icon || 'BookOpen'} size={15} className="shrink-0" /> <span className="line-clamp-2 [overflow-wrap:anywhere]" title={h.title}>{h.title}</span>
           </div>
         </div>
       ))}

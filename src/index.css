@@ -2,7 +2,7 @@
 @import "tailwindcss";
 
 /* ============================================================
-   Дизайн-токены приложения EduQuest
+   Дизайн-токены приложения Gamma.exe
    ============================================================ */
 :root {
   --bg: #F5F6FF;
@@ -84,13 +84,14 @@ h1, h2, h3, h4, .font-display {
   display: none;
 }
 
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+html, body, #root * {
+  scrollbar-width: none;
+  scrollbar-gutter: auto;
 }
-::-webkit-scrollbar-thumb {
-  background: var(--border);
-  border-radius: 10px;
+::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 button {

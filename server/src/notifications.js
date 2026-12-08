@@ -1,16 +1,17 @@
+import { readSetting } from './settings.js'
 import { randomInt } from 'node:crypto'
 import { claimReminder, getDueReminders, markReminderSent } from './db.js'
 import { claimStreakNotice, finishStreakNotice, getStreakNotices, settleOverdueStreaks } from './streaks.js'
 import { todayKey } from '../../src/utils/dates.js'
 
 const reminders = [
-  { photo: 'happy', caption: 'Квант уже открыл тетрадь. Заглянешь на один короткий урок? 🐾' },
-  { photo: 'idea', caption: 'Как насчёт разминки для мозга? Одна новая задача — и день уже продуктивнее. 💡' },
-  { photo: 'thinking', caption: 'Что запомнилось с прошлого урока? Проверь себя на нескольких карточках. 🐈' },
-  { photo: 'happy', caption: 'Пять минут — отличный повод узнать что-нибудь новое. Квант ждёт тебя! 📚' },
-  { photo: 'idea', caption: 'Сегодня можно повторить знакомую тему или попробовать новую. Что выбираешь?' },
-  { photo: 'thinking', caption: 'Квант задумался над задачей. Попробуешь решить её вместе с ним? ✏️' },
-  { photo: 'happy', caption: 'Небольшой шаг сегодня — ещё одна тема, в которой ты разбираешься лучше. Заглядывай! 🐾' },
+  { photo: 'happy', messageKey: 'reminder1' },
+  { photo: 'idea', messageKey: 'reminder2' },
+  { photo: 'thinking', messageKey: 'reminder3' },
+  { photo: 'happy', messageKey: 'reminder4' },
+  { photo: 'idea', messageKey: 'reminder5' },
+  { photo: 'thinking', messageKey: 'reminder6' },
+  { photo: 'happy', messageKey: 'reminder7' },
 ]
 
 async function sendTelegram(token, method, payload) {
@@ -34,6 +35,7 @@ async function sendTelegram(token, method, payload) {
 export async function dispatchNotifications(token, appUrl, now = new Date()) {
   await settleOverdueStreaks(todayKey(now))
   const [due, notices] = await Promise.all([getDueReminders(now), getStreakNotices(now.getTime())])
+  const { value: messages } = await readSetting('messages')
   const replyMarkup = appUrl ? { inline_keyboard: [[{ text: 'Открыть Gamma.exe', web_app: { url: appUrl } }]] } : undefined
   let sent = 0
   let streakNotices = 0
@@ -43,7 +45,7 @@ export async function dispatchNotifications(token, appUrl, now = new Date()) {
     const { streak } = JSON.parse(notice.payload)
     const outcome = await sendTelegram(token, 'sendMessage', {
       chat_id: notice.telegramId,
-      text: `Твой стрик прервался. В последней серии было дней: ${streak}. Начать новую можно с одного урока. Квант уже ждёт 🐾`,
+      text: messages.streakLost.replaceAll('{streak}', String(streak)),
       reply_markup: replyMarkup,
     })
     if (outcome !== 'retry') await finishStreakNotice(notice, lease)
@@ -57,11 +59,11 @@ export async function dispatchNotifications(token, appUrl, now = new Date()) {
         if (!lease) return
         const choices = reminders.map((_, index) => index).filter((index) => index !== reminder.lastVariant)
         const variant = choices[randomInt(choices.length)]
-        const { photo, caption } = reminders[variant]
+        const { photo, messageKey } = reminders[variant]
         const outcome = await sendTelegram(token, 'sendPhoto', {
           chat_id: reminder.telegramId,
           photo: new URL(`/mascot/reminder-${photo}.png`, appUrl).href,
-          caption,
+          caption: messages[messageKey],
           reply_markup: replyMarkup,
         })
         if (outcome !== 'retry') await markReminderSent(reminder, variant, lease)

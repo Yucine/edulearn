@@ -55,7 +55,7 @@ export default function Leaderboard() {
         }
       }
     }).catch((error) => {
-      console.warn('[EduQuest] Не удалось загрузить лидерборд:', error)
+      console.warn('[Gamma.exe] Не удалось загрузить лидерборд:', error)
       if (!cancelled) setRosterResult({ league: viewedLeagueIndex, telegramId: user.telegramId, users: null })
     }).finally(() => { if (!cancelled) setLoadingServer(false) })
     return () => { cancelled = true }

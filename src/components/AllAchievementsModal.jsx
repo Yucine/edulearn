@@ -1,9 +1,11 @@
 import { motion } from 'framer-motion'
 import { getAllAchievements } from '../utils/allAchievements'
+import { useAppStore } from '../store/useAppStore'
 import Icon from './Icon'
 
 export default function AllAchievementsModal({ achievementsUnlocked, onClose }) {
-  const all = getAllAchievements()
+  const catalog = useAppStore((state) => state.achievementCatalog)
+  const all = getAllAchievements(catalog)
   const unlockedSet = new Set(achievementsUnlocked)
 
   // Порядок открытия достижений — из user.achievementsUnlocked (там они

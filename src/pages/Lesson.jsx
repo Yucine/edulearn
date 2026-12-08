@@ -407,7 +407,7 @@ function LessonRunner({ lesson, subjectId }) {
       </div>
 
       <div className="px-5 pt-1">
-        <div className="flex items-center gap-2 mb-1.5 min-w-0">
+        <div className="flex flex-wrap items-center gap-2 mb-1.5 min-w-0">
           <span className="text-[10.5px] font-bold px-2 py-1 rounded-full" style={{ background: 'rgba(79,93,255,0.09)', color: 'var(--primary)' }}>
             {lesson.type === 'new' ? 'Новая тема' : lesson.type === 'reinforce' ? 'Закрепление' : 'Итоговое занятие'}
           </span>

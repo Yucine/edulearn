@@ -27,7 +27,8 @@ export default function LessonNode({ lesson, status, offsetX, onClick, accuracy 
       onClick={() => onClick(lesson, status, reason)}
       data-tour-target={status === 'current' ? 'lesson-current' : undefined}
       whileTap={status !== 'locked' ? { scale: 0.92 } : {}}
-      className="absolute flex flex-col items-center"
+      title={lesson.title}
+      className="absolute flex w-[min(132px,40%)] flex-col items-center"
       style={{
         left: `calc(50% + ${offsetX}px)`,
         x: '-50%',
@@ -65,7 +66,7 @@ export default function LessonNode({ lesson, status, offsetX, onClick, accuracy 
         )}
       </div>
       <span
-        className="text-[10.5px] font-bold mt-1.5 text-center max-w-[86px] leading-tight"
+        className="text-[10.5px] font-bold mt-1.5 text-center w-full line-clamp-3 leading-tight [overflow-wrap:anywhere] rounded-md bg-[var(--bg)]"
         style={{ color: status === 'locked' ? 'var(--ink-faint)' : 'var(--ink)' }}
       >
         {lesson.title}

@@ -23,7 +23,7 @@ export default function LessonPreviewSheet({ lesson, status, reason, accuracy, o
         onClick={onClose}
       >
         <motion.div
-          className="w-full max-w-[430px] rounded-t-[28px] p-6 pb-8"
+          className="max-h-[90dvh] overflow-y-auto [overflow-wrap:anywhere] w-full max-w-[430px] rounded-t-[28px] p-6 pb-8"
           style={{ background: 'var(--surface)' }}
           initial={{ y: '100%' }}
           animate={{ y: 0 }}

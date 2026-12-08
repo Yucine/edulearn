@@ -3,8 +3,7 @@ import { persist } from 'zustand/middleware'
 import shopData from '../data/shop.json'
 import achievementsData from '../data/achievements.json'
 import defaultSubjects from '../data/subjects.json'
-import { getFlashcardAchievements } from '../utils/flashcardAchievements'
-import { getTestAchievements } from '../utils/testAchievements'
+import { getAllAchievements } from '../utils/allAchievements'
 import { getCourseStructure } from '../utils/course'
 import { getTests } from '../data/tests'
 import { todayKey, mondayOfWeek, calcWeeklyPlan, calcGradeGoalPlan, calcExamGoalPlan } from '../utils/dates'
@@ -89,6 +88,7 @@ export const useAppStore = create(
       tourStep: 0,
       user: initialUser,
       subjects: defaultSubjects,
+      achievementCatalog: achievementsData,
       lastLessonResult: null, // временный объект для передачи результата в модалку
       sectionCompleteNotice: null, // временный объект — раздел только что закрыт целиком, предложить пройти тест
       newAchievement: null, // временный объект — только что открытое достижение (для уведомления)
@@ -661,7 +661,8 @@ export const useAppStore = create(
           perfectMatching: Object.values(user.bestFlashcardMatchByTopic || {}).some((r) => r && r.errors === 0 && r.correct >= 20),
           perfectTest: Object.values(user.bestTestScoreByTest || {}).some((r) => r && r.total > 0 && r.correct === r.total),
         }
-        for (const ach of achievementsData) {
+        const catalog = getAllAchievements(get().achievementCatalog)
+        for (const ach of catalog.filter((item) => item.category === 'Общие')) {
           if (!unlocked.has(ach.id) && conditionMap[ach.condition]) {
             unlocked.add(ach.id)
             newlyUnlocked.push(ach)
@@ -669,7 +670,7 @@ export const useAppStore = create(
         }
 
         // Достижения за карточки — отдельные для каждого раздела/темы
-        for (const ach of getFlashcardAchievements()) {
+        for (const ach of catalog.filter((item) => item.category === 'Карточки')) {
           if (unlocked.has(ach.id)) continue
           const done =
             ach.kind === 'flip'
@@ -688,7 +689,7 @@ export const useAppStore = create(
         }
 
         // Достижения за пробные тесты — отдельные для каждого теста
-        for (const ach of getTestAchievements()) {
+        for (const ach of catalog.filter((item) => item.category === 'Тесты')) {
           if (unlocked.has(ach.id)) continue
           const r = user.bestTestScoreByTest[ach.testId]
           if (r && r.total > 0 && r.correct === r.total) {

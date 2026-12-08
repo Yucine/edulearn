@@ -180,7 +180,7 @@ export default function TourGuide() {
       // Переходим к следующему этапу только после успешного сохранения выбора.
       markTourVisited('remindersPrompted')
     } catch (error) {
-      console.warn('[Gamma] Не удалось сохранить настройки напоминаний:', error)
+      console.warn('[Gamma.exe] Не удалось сохранить настройки напоминаний:', error)
       window.alert(error.message || 'Не удалось сохранить настройки напоминаний. Попробуй ещё раз.')
     } finally {
       setSavingReminder(false)

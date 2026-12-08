@@ -163,7 +163,7 @@ function OpenInTelegramGate() {
       </div>
       <h1 className="font-display text-[22px] font-bold mb-3">Открой меня в Telegram</h1>
       <p className="text-[14.5px] leading-relaxed max-w-[320px]" style={{ color: 'var(--ink-soft)' }}>
-        Гамма работает только внутри Telegram — так твой прогресс привязан к твоему аккаунту и виден на любом
+        Gamma.exe работает только внутри Telegram — так твой прогресс привязан к твоему аккаунту и виден на любом
         устройстве. Открой бота в Telegram и нажми кнопку меню, чтобы запустить приложение.
       </p>
     </div>
@@ -226,6 +226,7 @@ export default function App() {
           if (!isAdminRoute && cachedSubject) void primeCourseCache(cachedSubject)
           const res = await api.authMe()
           if (cancelled) return
+          if (Array.isArray(res?.achievementCatalog)) useAppStore.setState({ achievementCatalog: res.achievementCatalog })
           if (res?.exists && res.profile) {
             hydrateFromServer(res.profile)
             if (!isAdminRoute) void primeCourseCache(res.profile.subject)

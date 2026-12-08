@@ -29,7 +29,7 @@ export function initTelegram() {
   tg.disableVerticalSwipes?.() // чтобы свайп вниз не сворачивал приложение случайно
 
   // Красим системные элементы Telegram под наш дизайн, а не наоборот —
-  // так фирменный стиль EduQuest не теряется
+  // так фирменный стиль Gamma.exe не теряется
   try {
     tg.setHeaderColor?.('#4F5DFF')
     tg.setBackgroundColor?.('#F5F6FC')

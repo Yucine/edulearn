@@ -30,11 +30,12 @@ export default function Profile() {
   const [activeInfo, setActiveInfo] = useState(null)
   const extendedToday = user.lastActiveDate === todayKey()
   const markTourVisited = useAppStore((s) => s.markTourVisited)
+  const catalog = useAppStore((s) => s.achievementCatalog)
   const latestAchievement = useMemo(() => {
-    const achievements = new Map(getAllAchievements().map((achievement) => [achievement.id, achievement.name]))
+    const achievements = new Map(getAllAchievements(catalog).map((achievement) => [achievement.id, achievement.name]))
     const latestId = [...user.achievementsUnlocked].reverse().find((id) => achievements.has(id))
     return achievements.get(latestId)
-  }, [user.achievementsUnlocked])
+  }, [user.achievementsUnlocked, catalog])
 
   const openInfo = (e, base) => setActiveInfo({ ...base, anchorRect: e.currentTarget.getBoundingClientRect() })
 
@@ -185,14 +186,15 @@ function StatChip({ icon, label, value, color, onClick }) {
 
 function OverviewTab({ user }) {
   const [showAll, setShowAll] = useState(false)
-  const all = useMemo(() => getAllAchievements(), [])
+  const catalog = useAppStore((s) => s.achievementCatalog)
+  const all = useMemo(() => getAllAchievements(catalog), [catalog])
   const lastFive = useMemo(
     () =>
       user.achievementsUnlocked
-        .slice(-5)
-        .reverse()
         .map((id) => all.find((a) => a.id === id))
-        .filter(Boolean),
+        .filter(Boolean)
+        .slice(-5)
+        .reverse(),
     [user.achievementsUnlocked, all]
   )
 
@@ -202,7 +204,7 @@ function OverviewTab({ user }) {
         <div className="flex items-center justify-between mb-2.5">
           <p className="font-bold text-[14.5px]">Последние достижения</p>
           <button onClick={() => setShowAll(true)} className="text-[12px] font-bold" style={{ color: 'var(--primary)' }}>
-            Все ({user.achievementsUnlocked.length}/{all.length})
+            Все ({all.filter((item) => user.achievementsUnlocked.includes(item.id)).length}/{all.length})
           </button>
         </div>
 
@@ -376,9 +378,9 @@ function SubscriptionTab({ user }) {
         <div className="w-24 h-24 mx-auto mb-4 flex items-center justify-center">
           <Mascot pose="happy" size={96} alt="Квант приглашает поддержать проект" />
         </div>
-        <p className="font-display text-[22px] font-bold mb-2">Гамма работает бесплатно</p>
+        <p className="font-display text-[22px] font-bold mb-2">Gamma.exe работает бесплатно</p>
         <p className="text-[13.5px] leading-relaxed max-w-[320px] mx-auto mb-5" style={{ color: 'var(--ink-soft)' }}>
-          Все уроки, предметы и учебные материалы доступны без ограничений. Если Гамма помогает тебе учиться,
+          Все уроки, предметы и учебные материалы доступны без ограничений. Если Gamma.exe помогает тебе учиться,
           мы будем очень рады поддержке проекта — она помогает нам создавать новые уроки, задания и материалы.
         </p>
 

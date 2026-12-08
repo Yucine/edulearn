@@ -11,7 +11,7 @@ const API_URL = import.meta.env.VITE_API_URL || ''
 // Выводим в консоль при загрузке — самый быстрый способ проверить (F12 →
 // Console), на какой именно адрес сервера "смотрит" собранное приложение
 if (typeof window !== 'undefined') {
-  console.log(API_URL ? `[EduQuest] API_URL: ${API_URL}` : '[EduQuest] VITE_API_URL не задан — обращаюсь к бэкенду на том же домене (/api/...)')
+  console.log(API_URL ? `[Gamma.exe] API_URL: ${API_URL}` : '[Gamma.exe] VITE_API_URL не задан — обращаюсь к бэкенду на том же домене (/api/...)')
 }
 
 function getInitData() {
@@ -40,7 +40,7 @@ async function apiPost(path, body, options) {
     })
     if (!res.ok) {
       const text = await res.text().catch(() => '')
-      console.warn(`[EduQuest] API ${path} -> ${res.status} ${text}`)
+      console.warn(`[Gamma.exe] API ${path} -> ${res.status} ${text}`)
       return null
     }
     return await res.json()
@@ -48,7 +48,7 @@ async function apiPost(path, body, options) {
     // Бэкенд недоступен (не задеплоен, сеть, CORS и т.п.) — тихо продолжаем
     // работать локально, не ломая приложение для пользователя. Но в
     // консоли всё равно видно, что именно пошло не так
-    console.warn(`[EduQuest] API недоступен (${path}):`, e.message)
+    console.warn(`[Gamma.exe] API недоступен (${path}):`, e.message)
     return null
   }
 }
@@ -169,6 +169,7 @@ export const api = {
 
   // Панель менеджера — вход по почте и паролю (см. server/.env.example,
   // ADMIN_EMAIL/ADMIN_PASSWORD создают первый аккаунт при запуске сервера)
+  managerSettings: (email, password, kind, update = {}) => apiPostRaw(`/api/admin/settings/${kind}`, { email, password, ...update }),
   adminLogin: (email, password) => apiPostRaw('/api/admin/login', { email, password }),
   adminUsers: (email, password) => apiPostRaw('/api/admin/users', { email, password }),
   adminReports: (email, password, before, kind) => apiPostRaw('/api/admin/reports', { email, password, before, kind }),

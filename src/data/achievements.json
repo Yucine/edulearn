@@ -1,7 +1,93 @@
 [
-  { "id": "ach-first-lesson", "name": "Первый шаг", "description": "Пройди свой первый урок", "icon": "Footprints", "condition": "lessonsCompleted>=1" },
-  { "id": "ach-streak-3", "name": "Три дня подряд", "description": "Поддерживай стрик 3 дня", "icon": "Flame", "condition": "streak>=3" },
-  { "id": "ach-streak-7", "name": "Неделя силы воли", "description": "Поддерживай стрик 7 дней", "icon": "Flame", "condition": "streak>=7" },
-  { "id": "ach-section-done", "name": "Раздел закрыт", "description": "Заверши раздел «Равномерное движение»", "icon": "Trophy", "condition": "sectionCompleted" },
-  { "id": "ach-league-up", "name": "Повышение лиги", "description": "Поднимись в лиге на этой неделе", "icon": "TrendingUp", "condition": "leagueUp" }
+  {
+    "id": "ach-first-lesson",
+    "name": "Первый шаг",
+    "description": "Пройди свой первый урок",
+    "icon": "Footprints",
+    "condition": "lessonsCompleted>=1"
+  },
+  {
+    "id": "ach-streak-3",
+    "name": "Три дня подряд",
+    "description": "Поддерживай стрик 3 дня",
+    "icon": "Flame",
+    "condition": "streak>=3"
+  },
+  {
+    "id": "ach-streak-7",
+    "name": "Неделя силы воли",
+    "description": "Поддерживай стрик 7 дней",
+    "icon": "Flame",
+    "condition": "streak>=7"
+  },
+  {
+    "id": "ach-section-done",
+    "name": "Раздел закрыт",
+    "description": "Заверши раздел «Равномерное движение»",
+    "icon": "Trophy",
+    "condition": "sectionCompleted"
+  },
+  {
+    "id": "ach-league-up",
+    "name": "Повышение лиги",
+    "description": "Поднимись в лиге на этой неделе",
+    "icon": "TrendingUp",
+    "condition": "leagueUp"
+  },
+  {
+    "id": "ach-five",
+    "name": "Вошёл в ритм",
+    "description": "Пройди 5 разных уроков",
+    "icon": "Footprints",
+    "condition": "lessonsCompleted>=5"
+  },
+  {
+    "id": "ach-ten",
+    "name": "Десятка знаний",
+    "description": "Пройди 10 разных уроков",
+    "icon": "BookOpen",
+    "condition": "lessonsCompleted>=10"
+  },
+  {
+    "id": "ach-fourteen",
+    "name": "Две недели с Квантом",
+    "description": "Занимайся 14 дней подряд",
+    "icon": "Flame",
+    "condition": "streak>=14"
+  },
+  {
+    "id": "ach-thousand",
+    "name": "Тысячная отметка",
+    "description": "Набери 1000 очков",
+    "icon": "Star",
+    "condition": "points>=1000"
+  },
+  {
+    "id": "ach-hundred",
+    "name": "Кристальная коллекция",
+    "description": "Накопи 100 кристаллов",
+    "icon": "Gem",
+    "condition": "gems>=100"
+  },
+  {
+    "id": "ach-memory",
+    "name": "Всё помню",
+    "description": "Отметь все карточки одной темы как знакомые",
+    "icon": "Layers",
+    "condition": "perfectFlashcards"
+  },
+  {
+    "id": "ach-pairs",
+    "name": "Точные пары",
+    "description": "Собери 20 пар без ошибок за одну игру",
+    "icon": "Target",
+    "condition": "perfectMatching"
+  },
+  {
+    "id": "ach-exam",
+    "name": "Без единой ошибки",
+    "description": "Верно ответь на все вопросы одного теста",
+    "icon": "FileCheck",
+    "condition": "perfectTest"
+  }
 ]

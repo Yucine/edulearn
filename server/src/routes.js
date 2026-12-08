@@ -1,3 +1,4 @@
+import { readSetting, saveSetting } from './settings.js'
 import { answerDonationCheckout, callTelegram, createStarDonation, donationPaid, recordStarDonation } from './starDonations.js'
 import { STAR_AMOUNTS, DONATION_STARS } from '../../src/data/starDonation.js'
 import { syncBoostyDonations } from './boostyDonations.js'
@@ -49,11 +50,12 @@ router.post('/telegram/webhook', async (req, res) => {
     if (!expectedSecret || !token) return res.sendStatus(503)
     if (checkout) await answerDonationCheckout(checkout)
     else if (supportCommand) {
+      const { value: messages } = await readSetting('messages')
       const details = message.text.replace(/^\S+\s*/, '').trim()
       if (details) await saveReport(String(message.from.id), { kind: 'payment', message: details.slice(0, 2000) })
       await callTelegram('sendMessage', {
         chat_id: message.chat.id,
-        text: details ? 'Обращение по платежу передано команде Гаммы.' : 'Пришли /paysupport и описание проблемы с оплатой одним сообщением.',
+        text: details ? messages.supportReceived : messages.supportHelp,
       })
     } else await recordStarDonation(message)
     return res.json({ ok: true })
@@ -62,6 +64,7 @@ router.post('/telegram/webhook', async (req, res) => {
   if (!token) return res.status(503).json({ error: 'TELEGRAM_BOT_TOKEN is not configured' })
   const appUrl = process.env.WEB_APP_URL
   const donationUrl = process.env.BOOSTY_URL || process.env.VITE_DONATION_URL || 'https://boosty.to/'
+  const { value: messages } = await readSetting('messages')
   const buttons = []
   if (appUrl) buttons.push([{ text: 'Открыть Gamma.exe', web_app: { url: appUrl } }])
   if (expectedSecret && message.chat.type === 'private' && message.from?.id) {
@@ -74,7 +77,7 @@ router.post('/telegram/webhook', async (req, res) => {
   try {
     const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ chat_id: message.chat.id, text: 'Привет! Добро пожаловать в Gamma.exe! Я Квант — помогу тебе учиться небольшими шагами, проходить уроки и отслеживать прогресс. Все материалы и возможности приложения доступны бесплатно. Если хочешь помочь проекту развиваться — буду благодарен за поддержку!', reply_markup: { inline_keyboard: buttons } }),
+      body: JSON.stringify({ chat_id: message.chat.id, text: messages.welcome, reply_markup: { inline_keyboard: buttons } }),
     })
     if (!response.ok) console.error('Telegram welcome failed:', await response.text())
     return res.json({ ok: response.ok })
@@ -135,6 +138,18 @@ async function requireManager(req, res, next) {
 }
 
 // Вход менеджера — просто подтверждает, что почта/пароль верны
+router.post('/admin/settings/:kind', requireManager, async (req, res) => {
+  const { kind } = req.params
+  if (!['achievements', 'messages'].includes(kind)) return res.sendStatus(404)
+  if (!Object.hasOwn(req.body, 'value')) return res.json(await readSetting(kind))
+  try {
+    res.json(await saveSetting(kind, req.body.value, req.body.revision))
+  } catch (error) {
+    if (error.status) return res.status(error.status).json({ error: error.message })
+    throw error
+  }
+})
+
 router.post('/admin/login', requireManager, (_req, res) => {
   res.json({ ok: true })
 })
@@ -347,8 +362,8 @@ router.post('/auth/me', requireTelegramAuth, async (req, res, next) => {
   try {
     const id = String(req.telegramUser.id)
     await updateStreak(id)
-    const profile = await getUser(id)
-    res.json({ exists: Boolean(profile), profile })
+    const [profile, catalog] = await Promise.all([getUser(id), readSetting('achievements')])
+    res.json({ exists: Boolean(profile), profile, achievementCatalog: catalog.value })
   } catch (err) {
     next(err)
   }

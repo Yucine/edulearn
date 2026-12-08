@@ -4,6 +4,7 @@ import { api } from '../utils/api'
 import { SUBSCRIPTION_LABELS, SUBSCRIPTION_TIERS, getSubscriptionForSubject } from '../utils/subscription'
 import { useAppStore } from '../store/useAppStore'
 import Icon from '../components/Icon'
+import SettingsEditor from '../components/admin/SettingsEditor'
 import CourseEditor from '../components/admin/CourseEditor'
 import FlashcardsEditor from '../components/admin/FlashcardsEditor'
 import TheoryEditor from '../components/admin/TheoryEditor'
@@ -124,7 +125,7 @@ export default function Admin() {
         </button>
       </div>
 
-      <div className="flex gap-2 mb-5">
+      <div className="flex flex-wrap gap-2 mb-5">
         <button
           onClick={() => setTab('users')}
           className="flex-1 py-2.5 rounded-xl font-bold text-[13px]"
@@ -144,8 +145,15 @@ export default function Admin() {
           style={{ background: tab === 'reports' ? 'var(--primary)' : 'var(--surface-muted)', color: tab === 'reports' ? '#fff' : 'var(--ink-soft)' }}>
           Обращения
         </button>
+        {[['achievements', 'Достижения'], ['messages', 'Сообщения бота']].map(([key, label]) => (
+          <button key={key} onClick={() => setTab(key)} className="flex-1 rounded-xl px-2 py-2.5 text-[13px] font-bold"
+            style={{ background: tab === key ? 'var(--primary)' : 'var(--surface-muted)', color: tab === key ? '#fff' : 'var(--ink-soft)' }}>
+            {label}
+          </button>
+        ))}
       </div>
 
+      {['achievements', 'messages'].includes(tab) && <SettingsEditor key={tab} kind={tab} email={email} password={password} />}
       {tab === 'users' && <UsersTab email={email} password={password} />}
       {tab === 'content' && (catalog
         ? <ContentTab email={email} password={password} catalog={catalog} onCatalogChange={applyCatalog} />

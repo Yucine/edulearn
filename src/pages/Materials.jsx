@@ -30,7 +30,7 @@ export default function Materials() {
   return (
     <div className="pt-4 pb-4">
       {!isDeep && (
-        <div className="px-4">
+        <div className="px-4 md:pr-0">
           <div className="flex items-end gap-2 mb-2">
             <div className="w-12 h-12 flex items-center justify-center shrink-0">
               <Mascot pose="idea" size={56} />
@@ -46,7 +46,7 @@ export default function Materials() {
       )}
 
       {!isDeep && (
-        <div className="px-4 mb-4 flex gap-2">
+        <div className="px-4 md:pr-0 mb-4 flex gap-2">
           {MODES.map((m) => (
             <button
               key={m.id}
@@ -63,7 +63,7 @@ export default function Materials() {
         </div>
       )}
 
-      <div className="px-4">
+      <div className="px-4 md:pr-0">
         {mode === 'cards' && <CardsSection key={materialsResetSignal} subjectId={user.subject} onDepthChange={handleDepthChange} />}
         {mode === 'theory' && <TheorySection key={materialsResetSignal} subjectId={user.subject} onDepthChange={handleDepthChange} />}
       </div>
