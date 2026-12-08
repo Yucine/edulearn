@@ -359,7 +359,7 @@ function ShopTab({ user }) {
 
 function SubscriptionTab({ user }) {
   const subjects = useAppStore((s) => s.subjects)
-  const donationUrl = import.meta.env.VITE_DONATION_URL || 'https://www.patreon.com/'
+  const donationUrl = import.meta.env.VITE_DONATION_URL || 'https://boosty.to/'
   const subjectName = subjects.find((s) => s.id === user.subject)?.name || user.subject || 'текущий предмет'
 
   return (
@@ -380,6 +380,9 @@ function SubscriptionTab({ user }) {
           мы будем очень рады поддержке проекта — она помогает нам создавать новые уроки, задания и материалы.
         </p>
 
+        {user.telegramId && <p className="text-sm mb-3">
+          {user.donationSupported ? 'Спасибо! Твой донат подтверждён.' : `Укажи в сообщении к донату свой Telegram ID: ${user.telegramId}`}
+        </p>}
         <a
           href={donationUrl}
           target="_blank"
@@ -388,7 +391,7 @@ function SubscriptionTab({ user }) {
           style={{ background: 'var(--primary)', boxShadow: 'var(--shadow-pop)' }}
         >
           <Icon name="Heart" size={17} />
-          Поддержать на Patreon
+          Поддержать на Бусти
           <Icon name="ExternalLink" size={15} />
         </a>
 

@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { primeCourseCache } from '../utils/courseCache'
+import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAppStore } from '../store/useAppStore'
 import { calcWeeklyPlan, calcGradeGoalPlan, calcExamGoalPlan } from '../utils/dates'
@@ -29,6 +30,7 @@ function MascotBubble({ children }) {
 // Короткая версия онбординга для НОВОГО предмета — та же логика цели/плана,
 // что и при первом запуске приложения, но без приветствия и выбора имени
 export default function SubjectOnboardingModal({ subjectId, onClose }) {
+  useEffect(() => { void primeCourseCache(subjectId) }, [subjectId])
   const completeSubjectOnboarding = useAppStore((s) => s.completeSubjectOnboarding)
   const subject = useAppStore((s) => s.subjects.find(({ id }) => id === subjectId))
 

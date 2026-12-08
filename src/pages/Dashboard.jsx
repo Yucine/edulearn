@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useAppStore } from '../store/useAppStore'
 import { getCourseStructure } from '../utils/course'
-import { primeCourseCache } from '../utils/courseCache'
+import { getCachedCourse, getCourseOutline, primeCourseCache } from '../utils/courseCache'
 import TopStatsBar from '../components/TopStatsBar'
 import SubjectSwitcher from '../components/SubjectSwitcher'
 import LessonPath from '../components/LessonPath'
@@ -16,7 +16,8 @@ export default function Dashboard() {
   const [selected, setSelected] = useState(null) // { lesson, status }
   const [newSubjectId, setNewSubjectId] = useState(null) // предмет, для которого сейчас идёт мини-онбординг
   const [showPicker, setShowPicker] = useState(false) // список предметов для добавления (по кнопке "+")
-  const [, forceRerender] = useState(0)
+  const [loadResult, setLoadResult] = useState(null)
+  const [retry, setRetry] = useState(0)
   useEffect(() => { setSelected(null) }, [user.subject])
 
   // Сохраняем позицию дороги между уроками и даже после перезапуска приложения.
@@ -53,12 +54,16 @@ export default function Dashboard() {
   // Если менеджер отредактировал курс через панель /admin, актуальная
   // версия подгружается из базы — как только пришла, перерисовываем дорогу
   useEffect(() => {
+    let active = true
     primeCourseCache(user.subject).then((updated) => {
-      if (updated) forceRerender((n) => n + 1)
+      if (active) setLoadResult({ subject: user.subject, retry, ok: Boolean(updated) })
     })
-  }, [user.subject])
+    return () => { active = false }
+  }, [user.subject, retry])
 
-  const course = getCourseStructure(user.subject)
+  const course = getCachedCourse(user.subject) || getCourseOutline(user.subject) || getCourseStructure(user.subject)
+  const hasLessons = course.sections.some((section) => section.topics.some((topic) => topic.lessons?.length))
+  const settled = loadResult?.subject === user.subject && loadResult.retry === retry
   const hasMoreSubjects = subjects.some((s) => !user.onboardedSubjects.includes(s.id))
 
   return (
@@ -103,7 +108,14 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {user.subject ? <LessonPath
+      {user.subject && !hasLessons ? (
+        <div role="status" className="p-6 text-center text-sm">
+          {!settled ? 'Загружаем уроки…' : loadResult.ok ? 'В этом предмете пока нет уроков.' : <>
+            <p>Не удалось загрузить уроки.</p>
+            <button className="mt-2 font-bold" onClick={() => setRetry((n) => n + 1)}>Повторить</button>
+          </>}
+        </div>
+      ) : user.subject ? <LessonPath
         key={user.subject}
         course={course}
         completedLessons={user.completedLessons}

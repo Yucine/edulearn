@@ -68,7 +68,7 @@ export default function Lesson() {
     }
   }, [lessonId, subjects, selectedSubject])
 
-  if (lookup?.lessonId !== lessonId) return null
+  if (lookup?.lessonId !== lessonId) return <p role="status" className="p-6 text-center">Загружаем урок…</p>
   const { lessonInfo } = lookup
   if (!lessonInfo?.lesson || !subjects.some(({ id }) => id === lessonInfo.subjectId)) {
     return (

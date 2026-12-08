@@ -1,17 +1,16 @@
-import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { useAppStore } from '../store/useAppStore'
 import Icon from './Icon'
 import Mascot from './Mascot'
 
-const DONATION_URL = import.meta.env.VITE_DONATION_URL || 'https://www.patreon.com/'
+const DONATION_URL = import.meta.env.VITE_DONATION_URL || 'https://boosty.to/'
 const SOCIAL_URL = import.meta.env.VITE_SOCIAL_URL || ''
 
 // Вместо рекламы показываем поддержку проекта. После подтверждения доната
 // такой экран больше не показывается; отдельный редкий экран соцсетей можно
 // настроить через VITE_SOCIAL_URL.
 export default function AdModal({ mode = 'donation', onClose }) {
-  const setDonationSupported = useAppStore((s) => s.setDonationSupported)
+  const telegramId = useAppStore((s) => s.user.telegramId)
   const isSocial = mode === 'social'
 
   return (
@@ -46,16 +45,17 @@ export default function AdModal({ mode = 'donation', onClose }) {
         ) : null
       ) : (
         <>
+          {telegramId && <p className="text-sm text-white mb-3">Укажи в сообщении к донату свой Telegram ID: {telegramId}</p>}
           {DONATION_URL && (
             <a
               href={DONATION_URL}
               target="_blank"
               rel="noreferrer"
-              onClick={() => { setDonationSupported(true); onClose() }}
+              onClick={onClose}
               className="w-full max-w-[280px] py-3.5 rounded-2xl font-bold mb-3 text-center"
               style={{ background: '#fff', color: '#FF7A45' }}
             >
-              Перейти к донату
+              Поддержать на Бусти
             </a>
           )}
 

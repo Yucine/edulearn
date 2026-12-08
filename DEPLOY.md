@@ -368,7 +368,7 @@ DELETE FROM users;
 
 
 ### Telegram приветствие и кнопки /start
-Задайте `TELEGRAM_BOT_TOKEN`, `WEB_APP_URL` (публичный HTTPS URL Mini App), `PATREON_URL` и `TELEGRAM_WEBHOOK_SECRET`. Затем установите webhook через Bot API, указав URL `https://ВАШ-ДОМЕН/api/telegram/webhook` и тот же секрет в параметре `secret_token`. После этого команда `/start` отправит приветствие с кнопками «Открыть EduQuest» и «Поддержать проект».
+Задайте `TELEGRAM_BOT_TOKEN`, `WEB_APP_URL` (публичный HTTPS URL Mini App), `BOOSTY_URL` и `TELEGRAM_WEBHOOK_SECRET`. Затем установите webhook через Bot API, указав URL `https://ВАШ-ДОМЕН/api/telegram/webhook` и тот же секрет в параметре `secret_token`. После этого команда `/start` отправит приветствие с кнопками «Открыть EduQuest» и «Поддержать на Бусти».
 
 
 ## Персональные Telegram-напоминания

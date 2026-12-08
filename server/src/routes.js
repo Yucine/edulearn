@@ -10,7 +10,7 @@ import { listReports, saveReport } from './reports.js'
 import { createSubject, listSubjects, setSubjectArchived } from './subjects.js'
 
 export const router = Router()
-const tourSteps = new Set(['lesson', 'reminders', 'leaderboardInvitePrompted', 'profile', 'go-shop', 'pick-cat', 'go-materials', 'pick-match', 'tests'])
+const tourSteps = new Set(['lesson', 'reminders', 'leaderboardInvitePrompted', 'profile', 'go-shop', 'pick-cat', 'go-materials', 'pick-match', 'tests', 'testsIntro'])
 // Vercel traces the JSON dependency through the named require function.
 const require = createRequire(import.meta.url)
 const shop = require('../../src/data/shop.json')
@@ -28,10 +28,10 @@ router.post('/telegram/webhook', async (req, res) => {
   if (!message?.chat?.id || !/^\/start(?:\s|$)/.test(message.text || '')) return res.json({ ok: true })
   if (!token) return res.status(503).json({ error: 'TELEGRAM_BOT_TOKEN is not configured' })
   const appUrl = process.env.WEB_APP_URL
-  const donationUrl = process.env.PATREON_URL || process.env.VITE_DONATION_URL || 'https://www.patreon.com/'
+  const donationUrl = process.env.BOOSTY_URL || process.env.VITE_DONATION_URL || 'https://boosty.to/'
   const buttons = []
   if (appUrl) buttons.push([{ text: 'Открыть Gamma.exe', web_app: { url: appUrl } }])
-  buttons.push([{ text: 'Поддержать проект', url: donationUrl }])
+  buttons.push([{ text: 'Поддержать на Бусти', url: donationUrl }])
   try {
     const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: 'POST', headers: { 'content-type': 'application/json' },
@@ -173,6 +173,7 @@ router.post('/admin/users/update', requireManager, async (req, res, next) => {
     if (!existing) return res.status(404).json({ error: 'Пользователь не найден' })
 
     const fields = {}
+    if (typeof req.body.donationSupported === 'boolean') fields.donationSupported = req.body.donationSupported
 
     if (typeof name === 'string' && name.trim()) {
       fields.name = name.trim()
@@ -403,7 +404,7 @@ router.post('/users/sync', requireTelegramAuth, async (req, res, next) => {
     const {
       name, avatarId, subject, selectedSubjects, onboardedSubjects, goal,
       minutesPerDay, lessonsPerWeek, lessonsPerDay, points, gems,
-      lastActiveDate, completedLessons, achievementsUnlocked, donationSupported,
+      lastActiveDate, completedLessons, achievementsUnlocked,
       unlockedAvatars, ownedBoosters, lessonAccuracy,
       bestFlashcardFlipByTopic, bestFlashcardMatchByTopic, bestTestScoreByTest,
     } = req.body
@@ -415,7 +416,7 @@ router.post('/users/sync', requireTelegramAuth, async (req, res, next) => {
       telegramUsername: tgUser.username || null,
       name, avatarId, subject, selectedSubjects, onboardedSubjects, goal,
       minutesPerDay, lessonsPerWeek, lessonsPerDay, points, gems,
-      completedLessons, achievementsUnlocked, donationSupported,
+      completedLessons, achievementsUnlocked,
       unlockedAvatars, ownedBoosters, lessonAccuracy,
       bestFlashcardFlipByTopic, bestFlashcardMatchByTopic, bestTestScoreByTest,
     }, existing)

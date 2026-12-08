@@ -63,7 +63,7 @@ const initialUser = {
 
   subscription: 'free', // legacy fallback; актуальный тариф хранится по предметам
   subjectSubscriptions: {}, // { physics: { tier: 'fan', expiresAt: '2026-12-31' } }
-  donationSupported: false, // пользователь подтвердил поддержку проекта
+  donationSupported: false, // менеджер подтвердил поддержку проекта
   lessonsSinceLastAd: 0, // legacy поле для совместимости со старыми сохранениями
   lessonsSinceLastSocialPrompt: 0,
   energy: 5, // на бесплатном тарифе тратится по 1 на урок, максимум ENERGY_MAX
@@ -205,7 +205,6 @@ export const useAppStore = create(
             lastActiveDate: user.lastActiveDate,
             completedLessons: user.completedLessons,
             achievementsUnlocked: user.achievementsUnlocked,
-            donationSupported: user.donationSupported,
             unlockedAvatars: user.unlockedAvatars,
             ownedBoosters: user.ownedBoosters,
             lessonAccuracy: user.lessonAccuracy,
@@ -457,7 +456,7 @@ export const useAppStore = create(
         return { earnedGems, isImprovement, isPerfect }
       },
 
-      // ---------------- ТЕСТЫ ЦТ ----------------
+      // ---------------- ТЕСТЫ ----------------
       // Как и с карточками — кристаллы только за улучшение личного рекорда
       // по конкретному пробному тесту
       submitTestResult: (testId, { correct, total }) => {
@@ -590,11 +589,6 @@ export const useAppStore = create(
         get().syncToServer()
       },
 
-      setDonationSupported: (supported = true) => {
-        set((state) => ({ user: { ...state.user, donationSupported: Boolean(supported) } }))
-        get().syncToServer()
-      },
-
       // ---------------- ЭНЕРГИЯ (совместимость со старыми профилями) ----------------
       // Восстанавливает энергию по времени, прошедшему с последнего
       // пополнения — вызывается при каждом запуске приложения и перед
@@ -626,7 +620,7 @@ export const useAppStore = create(
       spendEnergy: () => true,
 
       // После нескольких уроков вместо рекламы показываем просьбу поддержать
-      // проекту на Patreon. После подтверждённой поддержки предложение больше
+      // проекту на Бусти. После подтверждённой поддержки предложение больше
       // не показывается.
       registerLessonForAds: () => {
         const { user } = get()
@@ -693,7 +687,7 @@ export const useAppStore = create(
           }
         }
 
-        // Достижения за пробные тесты ЦТ — отдельные для каждого теста
+        // Достижения за пробные тесты — отдельные для каждого теста
         for (const ach of getTestAchievements()) {
           if (unlocked.has(ach.id)) continue
           const r = user.bestTestScoreByTest[ach.testId]

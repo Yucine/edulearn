@@ -16,7 +16,7 @@ function accuracyGradient(accuracy) {
   return 'linear-gradient(135deg, var(--coral), #E23B52)'
 }
 
-export default function LessonNode({ lesson, status, offsetX, index, onClick, accuracy = 100, reason }) {
+export default function LessonNode({ lesson, status, offsetX, onClick, accuracy = 100, reason }) {
   // status: 'locked' | 'current' | 'done'
   const meta = TYPE_META[lesson.type] || TYPE_META.new
   const isFinal = lesson.type === 'final'
@@ -26,10 +26,6 @@ export default function LessonNode({ lesson, status, offsetX, index, onClick, ac
     <motion.button
       onClick={() => onClick(lesson, status, reason)}
       data-tour-target={status === 'current' ? 'lesson-current' : undefined}
-      initial={{ opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: false, margin: '-40px' }}
-      transition={{ duration: 0.2, delay: Math.min(index * 0.02, 0.2) }}
       whileTap={status !== 'locked' ? { scale: 0.92 } : {}}
       className="absolute flex flex-col items-center"
       style={{

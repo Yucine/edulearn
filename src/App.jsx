@@ -79,7 +79,7 @@ function AppRoutes() {
 
   return (
     <AppShell withBottomNav={!hideNav}>
-      <Suspense fallback={null}>
+      <Suspense fallback={<BootSplash />}>
       <Routes>
         <Route path="/onboarding" element={<Onboarding />} />
         <Route
@@ -220,10 +220,13 @@ export default function App() {
         void flushReminderPreferences()
         const pendingSubjects = isAdminRoute ? null : api.getSubjects()
         try {
+          const cachedSubject = useAppStore.getState().user.subject
+          if (!isAdminRoute && cachedSubject) void primeCourseCache(cachedSubject)
           const res = await api.authMe()
           if (cancelled) return
           if (res?.exists && res.profile) {
             hydrateFromServer(res.profile)
+            if (!isAdminRoute) void primeCourseCache(res.profile.subject)
           } else if (res && !res.exists) {
             // Сервер не знает такого telegram-аккаунта, а локально уже
             // сохранён пройденный онбординг — это значит, что базу данных

@@ -1,3 +1,4 @@
+import { primeCourseCache } from '../utils/courseCache'
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
@@ -167,7 +168,7 @@ export default function Onboarding() {
               {subjects.map((s) => (
                 <button
                   key={s.id}
-                  onClick={() => { setSelectedSubject(s.id); next() }}
+                  onClick={() => { void primeCourseCache(s.id); setSelectedSubject(s.id); next() }}
                   className="rounded-2xl p-4 flex flex-col items-center gap-2 border-2"
                   style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
                 >

@@ -31,24 +31,22 @@ export default function Leaderboard() {
   // лигу в лестнице просто подменяет данные в этом же экране, без перехода
   // на отдельную страницу
   const [viewedLeagueIndex, setViewedLeagueIndex] = useState(leaderboardData.currentLeagueIndex)
-  // Данные с сервера (если бэкенд настроен и пользователь зарегистрирован
-  // через Telegram) — null, пока не загрузились или бэкенд недоступен,
-  // тогда используем локальные демо-данные как раньше
-  const [serverRoster, setServerRoster] = useState(null)
+  const [rosterResult, setRosterResult] = useState(null)
+  const [retry, setRetry] = useState(0)
   const [loadingServer, setLoadingServer] = useState(Boolean(user.telegramId))
   const [myServerLeagueIndex, setMyServerLeagueIndex] = useState(null)
   const [hasSnappedToMyLeague, setHasSnappedToMyLeague] = useState(false)
 
   useEffect(() => {
     if (!user.telegramId) {
-      setServerRoster(null)
+      setRosterResult(null)
       return
     }
     let cancelled = false
     setLoadingServer(true)
     api.fetchLeaderboard(viewedLeagueIndex).then((res) => {
       if (cancelled) return
-      setServerRoster(res?.users ?? null)
+      setRosterResult({ league: viewedLeagueIndex, telegramId: user.telegramId, users: res?.users ?? null })
       if (res && typeof res.myLeagueIndex === 'number') {
         setMyServerLeagueIndex(res.myLeagueIndex)
         if (!hasSnappedToMyLeague) {
@@ -58,16 +56,18 @@ export default function Leaderboard() {
       }
     }).catch((error) => {
       console.warn('[EduQuest] Не удалось загрузить лидерборд:', error)
-      if (!cancelled) setServerRoster(null)
+      if (!cancelled) setRosterResult({ league: viewedLeagueIndex, telegramId: user.telegramId, users: null })
     }).finally(() => { if (!cancelled) setLoadingServer(false) })
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [viewedLeagueIndex, user.telegramId, user.points])
+  }, [viewedLeagueIndex, user.telegramId, user.points, retry])
 
   const currentLeagueIndex = myServerLeagueIndex ?? leaderboardData.currentLeagueIndex
   const isOwnLeague = viewedLeagueIndex === currentLeagueIndex
   const viewedLeague = leaderboardData.leagues[viewedLeagueIndex]
   const nextLeague = leaderboardData.leagues[viewedLeagueIndex + 1]
+  const matchingResult = rosterResult?.league === viewedLeagueIndex && rosterResult.telegramId === user.telegramId
+  const serverRoster = matchingResult ? rosterResult.users : null
   const usingServerData = Boolean(user.telegramId && serverRoster)
 
   const ranked = useMemo(() => {
@@ -82,6 +82,7 @@ export default function Leaderboard() {
         }))
         .sort((a, b) => b.points - a.points)
     }
+    if (user.telegramId) return []
     if (!isOwnLeague) return [...viewedLeague.users].sort((a, b) => b.points - a.points)
     const me = { id: 'me', name: user.name || 'Ты', avatar: avatar?.icon || 'User', points: user.points, isMe: true }
     return [...viewedLeague.users, me].sort((a, b) => b.points - a.points)
@@ -141,7 +142,14 @@ export default function Leaderboard() {
       </div>
 
       {/* Просматриваемая лига */}
-      <motion.div
+      {user.telegramId && !serverRoster ? (
+        <div role="status" className="rounded-2xl p-4 text-center" style={{ background: 'var(--surface)' }}>
+          {!matchingResult || loadingServer ? `Загружаем состав: ${viewedLeague.name}…` : <>
+            <p>Не удалось загрузить состав лиги.</p>
+            <button className="mt-2 font-bold" onClick={() => setRetry((n) => n + 1)}>Повторить</button>
+          </>}
+        </div>
+      ) : <motion.div
         key={viewedLeagueIndex}
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
@@ -256,7 +264,7 @@ export default function Leaderboard() {
           {loadingServer && <span className="text-[11px] font-normal" style={{ color: 'var(--ink-faint)' }}>обновляю…</span>}
         </p>
         <RosterList ranked={ranked} total={total} isOwnLeague={isOwnLeague} />
-      </motion.div>
+      </motion.div>}
     </div>
   )
 }

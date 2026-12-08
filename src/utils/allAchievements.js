@@ -14,7 +14,7 @@ export function getAllAchievements() {
     list.push({ ...ach, category: 'Карточки' })
   }
   for (const ach of getTestAchievements()) {
-    list.push({ ...ach, category: 'Тесты ЦТ' })
+    list.push({ ...ach, category: 'Тесты' })
   }
   return list
 }

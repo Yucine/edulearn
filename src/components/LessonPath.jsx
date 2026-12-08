@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { motion } from 'framer-motion'
 import LessonNode from './LessonNode'
 import Mascot from './Mascot'
 import Icon from './Icon'
-import { buildSmoothPath, computeNodeOffset, computeContinuousOffset, isExtremum, PATH_AMPLITUDE } from '../utils/path'
+import { buildSmoothPath, computeNodeOffset, computeContinuousOffset, PATH_AMPLITUDE } from '../utils/path'
 
 const NODE_SPACING = 122
 const SECTION_HEADER_HEIGHT = 64
@@ -142,33 +141,27 @@ export default function LessonPath({ course, completedLessons, onLessonClick, us
           className="absolute left-0 right-0 flex justify-center"
           style={{ top: h.y }}
         >
-          <motion.div
-            initial={{ opacity: 0, y: -8 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: false }}
+          <div
             className="px-4 py-2 rounded-full font-display font-bold text-[13px] flex items-center gap-1.5"
             style={{ background: 'var(--surface)', color: 'var(--primary)', boxShadow: 'var(--shadow-card)' }}
           >
             <Icon name={h.icon || 'BookOpen'} size={15} /> {h.title}
-          </motion.div>
+          </div>
         </div>
       ))}
 
       {layout.topicHeaders.map((h) => (
         <div key={h.id} className="absolute left-0 right-0 flex justify-center" style={{ top: h.y }}>
-          <motion.div
-            initial={{ opacity: 0, y: -5 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: false }}
+          <div
             className="px-4 py-2 rounded-2xl font-display font-bold text-[12px] flex items-center gap-1.5 border"
             style={{ background: 'var(--surface-muted)', color: 'var(--ink)', borderColor: 'var(--border)', boxShadow: 'var(--shadow-card)', maxWidth: '90%' }}
           >
             <Icon name={h.icon || 'BookOpen'} size={14} /> <span className="truncate">{h.title}</span>
-          </motion.div>
+          </div>
         </div>
       ))}
 
-      {nodesWithStatus.map((n, i) => {
+      {nodesWithStatus.map((n) => {
         // Картинка ставится ЗА пределами амплитуды дороги, с противоположной
         // стороны от того, куда указывает изгиб в этой точке — там гарантированно
         // нет ни одного урока (ни один узел дороги не заходит дальше амплитуды)
@@ -197,7 +190,7 @@ export default function LessonPath({ course, completedLessons, onLessonClick, us
                 <Mascot pose={n.mascotPose || 'thinking'} size={BADGE_SIZE} alt={n.badgeTitle ? `Квант — ${n.badgeTitle}` : 'Квант'} />
               </div>
             )}
-            <LessonNode lesson={n.lesson} status={n.status} offsetX={n.x} index={i} onClick={onLessonClick} accuracy={user.lessonAccuracy[n.lesson.id] ?? 100} reason={n.reason} />
+            <LessonNode lesson={n.lesson} status={n.status} offsetX={n.x} onClick={onLessonClick} accuracy={user.lessonAccuracy[n.lesson.id] ?? 100} reason={n.reason} />
           </div>
         )
       })}

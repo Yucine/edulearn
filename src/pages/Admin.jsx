@@ -285,6 +285,7 @@ function UsersTab({ email, password }) {
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px]" style={{ color: 'var(--ink-faint)' }}>
+              <span>{u.donationSupported ? 'Донат подтверждён' : 'Нет подтверждённого доната'}</span>
               {u.telegramUsername && <span>@{u.telegramUsername}</span>}
               <span className="flex items-center gap-1"><Icon name="Star" size={12} /> {u.points}</span>
               <span className="flex items-center gap-1"><Icon name="Flame" size={12} /> {u.streak}</span>
@@ -339,6 +340,7 @@ function UsersTab({ email, password }) {
 function UserEditSheet({ user, email, password, onClose, onSaved }) {
   const subjects = useAppStore((s) => s.subjects)
   const [name, setName] = useState(user.name || '')
+  const [donationSupported, setDonationSupported] = useState(Boolean(user.donationSupported))
   const [openSubjectIds, setOpenSubjectIds] = useState(user.selectedSubjects || [])
   const [subjectSubscriptions, setSubjectSubscriptions] = useState(() => ({ ...(user.subjectSubscriptions || {}) }))
   const [saving, setSaving] = useState(false)
@@ -364,6 +366,7 @@ function UserEditSheet({ user, email, password, onClose, onSaved }) {
     try {
       const res = await api.adminUpdateUser(email, password, user.telegramId, {
         name,
+        ...(donationSupported !== user.donationSupported && { donationSupported }),
         selectedSubjects: openSubjectIds,
         subjectSubscriptions: Object.fromEntries(openSubjectIds.map((id) => [id, subjectSubscriptions[id] || { tier: 'free' }])),
       })
@@ -397,6 +400,12 @@ function UserEditSheet({ user, email, password, onClose, onSaved }) {
           className="w-full px-3.5 py-2.5 rounded-xl border-2 text-[14px] font-semibold outline-none mb-4"
           style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
         />
+
+        <label className="flex items-center gap-2 text-sm mb-1">
+          <input type="checkbox" checked={donationSupported} onChange={(e) => setDonationSupported(e.target.checked)} />
+          Донат на Бусти подтверждён
+        </label>
+        <p className="text-xs mb-4">Сверьте платёж на Бусти с Telegram ID ученика: {user.telegramId}.</p>
 
         <p className="text-[11px] font-bold mb-1.5" style={{ color: 'var(--ink-faint)' }}>Доступ к предметам</p>
         <p className="text-[11.5px] mb-2" style={{ color: 'var(--ink-faint)' }}>

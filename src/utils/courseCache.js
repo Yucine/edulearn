@@ -32,6 +32,7 @@ export function primeContent(subjectId, kind) {
     delete pending[key]
     if (res?.data) {
       cache[key] = res.data
+      if (kind === 'course' && Array.isArray(res.data.sections)) saveCourseOutline(subjectId, res.data)
       return res.data
     }
     return null
@@ -42,6 +43,34 @@ export function primeContent(subjectId, kind) {
 // Совместимость с прежним именем/API (использовалось только для уроков) —
 // оставлено, чтобы не переписывать все места, где уже вызывается именно
 // "курс"
+// Для первого кадра дороги сохраняем только подписи и параметры узлов.
+const outlines = new Map()
+const outlineKey = (subject) => `eduquest-outline:${import.meta.env.VITE_API_URL || ''}:${subject}`
+
+export function getCourseOutline(subject) {
+  if (!outlines.has(subject)) {
+    let outline = null
+    try {
+      outline = JSON.parse(localStorage.getItem(outlineKey(subject)))
+    } catch { /* Хранилище может быть недоступно в WebView. */ }
+    outlines.set(subject, Array.isArray(outline?.sections) ? outline : null)
+  }
+  return outlines.get(subject)
+}
+
+function saveCourseOutline(subject, course) {
+  const sections = course.sections.map(({ id, title, icon, topics }) => ({
+    id, title, icon,
+    topics: (topics || []).map(({ id, title, icon, lessons }) => ({
+      id, title, icon,
+      lessons: (lessons || []).map(({ id, title, icon, type, duration, points }) => ({ id, title, icon, type, duration, points })),
+    })),
+  }))
+  const outline = { subject, sections }
+  outlines.set(subject, outline)
+  try { localStorage.setItem(outlineKey(subject), JSON.stringify(outline)) } catch { /* Не хватает места. */ }
+}
+
 export function getCachedCourse(subjectId) {
   return getCachedContent(subjectId, 'course')
 }

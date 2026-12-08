@@ -10,7 +10,7 @@ import { getTabLockInfo } from '../utils/featureUnlocks'
 // пользователя (а не фиксированной последовательности) — так подсказки не
 // расходятся с системой постепенного открытия вкладок (см. featureUnlocks.js)
 // и сами "ждут", пока откроется нужный раздел
-function computeStep(user) {
+function computeStep(user, pathname) {
   const isDismissed = (key) => user.tourDismissed.includes(key)
   if (user.completedLessons.length === 0) {
     if (isDismissed('lesson')) return null
@@ -25,6 +25,15 @@ function computeStep(user) {
       // мешала при каждом возврате на дорогу (это и был баг)
       visitOnRoute: '/lesson',
       hideOnceVisited: true,
+    }
+  }
+
+  if (!getTabLockInfo('tests', user).locked && !isDismissed('testsIntro')) {
+    if (pathname === '/tests') {
+      return { key: 'testsIntro', text: 'Здесь можно пройти пробный экзамен по выбранному предмету. Выбери тест и реши задания на время без подсказок. В конце увидишь свой результат.' }
+    }
+    if (pathname === '/dashboard' && !user.tourVisited.tests && !isDismissed('tests')) {
+      return { key: 'tests', text: 'Первая тема пройдена! Открывай вкладку «Тесты», и я покажу, как проверить свои знания.', targetSelector: '[data-tour-target="nav-tests"]' }
     }
   }
 
@@ -94,15 +103,6 @@ function computeStep(user) {
     }
   }
 
-  const testsUnlocked = !getTabLockInfo('tests', user).locked
-  if (testsUnlocked && !user.tourVisited.tests && !isDismissed('tests')) {
-    return {
-      key: 'tests',
-      text: 'Ты закрыл первый раздел — открылись «Тесты ЦТ»! Попробуй пробный тест по этому разделу.',
-      targetSelector: '[data-tour-target="nav-tests"]',
-      visitOnRoute: '/tests',
-    }
-  }
   return null
 }
 
@@ -120,7 +120,7 @@ export default function TourGuide() {
   // Как только пользователь реально ЗАШЁЛ в режим соотнесения (а не просто
   // навёлся на кнопку), подсказку прячем сразу — не дожидаясь завершения
   const onLessonRoute = location.pathname.startsWith('/lesson') || Boolean(activeGameSession)
-  const step = computeStep(user)
+  const step = computeStep(user, location.pathname)
   // Для шагов с hideOnceVisited (см. computeStep) подсказка прячется, как
   // только ученик один раз открыл нужный экран/режим — даже если не довёл
   // дело до конца. Тур при этом логически остаётся на том же шаге (ждёт
@@ -153,12 +153,17 @@ export default function TourGuide() {
           break
         }
       }
-      setRect(found ? { top: found.top, left: found.left, width: found.width, height: found.height } : null)
+      setRect((previous) => {
+        if (!found) return null
+        const { top, left, width, height } = found
+        return previous?.top === top && previous.left === left && previous.width === width && previous.height === height
+          ? previous : { top, left, width, height }
+      })
       rafRef.current = requestAnimationFrame(loop)
     }
     rafRef.current = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(rafRef.current)
-  }, [step, onLessonRoute, hiddenBecauseAlreadyVisited, location.pathname])
+  }, [step?.targetSelector, onLessonRoute, hiddenBecauseAlreadyVisited, location.pathname])
 
 
   // Не определяем факт выбора по GET /reminders/get: сервер возвращает
@@ -246,6 +251,7 @@ export default function TourGuide() {
             <div className="min-w-0 flex-1">
               <p className="text-[10.5px] font-bold mb-0.5" style={{ color: 'var(--secondary)' }}>Квант</p>
               <p className="text-[13px] leading-snug pr-4" style={{ color: 'var(--ink)' }}>{step.text}</p>
+              {step.key === 'testsIntro' && <button className="pointer-events-auto mt-2 font-bold text-sm" onClick={() => dismissTourStep('testsIntro')}>Понятно</button>}
               {step.key === 'reminders' && <div className="pointer-events-auto mt-3 flex flex-col gap-2">
                 <input aria-label="Время напоминания" type="time" value={reminderTime} onChange={(e) => setReminderTime(e.target.value)} className="rounded-xl p-2" style={{ background: 'var(--surface-muted)', color: 'var(--ink)' }} />
                 <button disabled={savingReminder} onClick={() => finishReminderPrompt(true)} className="rounded-xl py-2 font-bold text-white" style={{ background: 'var(--primary)' }}>Выбрать время</button>
