@@ -1,3 +1,4 @@
+import BoostyDonationId from '../components/BoostyDonationId'
 import StarsDonationButton from '../components/StarsDonationButton'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
@@ -383,6 +384,7 @@ function SubscriptionTab({ user }) {
 
         {user.donationSupported && <p className="text-sm mb-3">Спасибо! Твой донат подтверждён.</p>}
         <StarsDonationButton />
+        <BoostyDonationId />
         <a
           href={donationUrl}
           target="_blank"

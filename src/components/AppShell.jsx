@@ -68,9 +68,8 @@ export default function AppShell({ children, withBottomNav = true }) {
     <div className="min-h-screen w-full flex justify-start items-start" style={{ background: 'var(--bg)' }}>
       {withBottomNav && <Sidebar />}
 
-      <div className="w-full flex justify-start md:flex-1 md:min-w-0">
         <div
-          className="relative w-full max-w-[430px] md:max-w-none min-h-screen flex flex-col"
+          className="relative flex-1 min-w-0 min-h-screen flex flex-col"
           style={{ background: 'var(--bg)', boxShadow: inTelegram ? 'none' : '0 0 60px rgba(31,34,90,0.06)' }}
         >
           {isDesktop && (
@@ -87,7 +86,6 @@ export default function AppShell({ children, withBottomNav = true }) {
           )}
           <div className={`flex-1 flex flex-col ${withBottomNav ? 'pb-20 md:pb-8' : ''} md:pt-2`}>{children}</div>
         </div>
-      </div>
     </div>
   )
 }

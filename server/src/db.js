@@ -171,6 +171,9 @@ async function runInit() {
       BEGIN
         UPDATE users SET gems = gems - NEW.cost, freezes = freezes + 1 WHERE telegram_id = NEW.telegram_id;
       END`,
+    'CREATE TABLE IF NOT EXISTS boosty_receipts (blog TEXT NOT NULL, sale_id TEXT NOT NULL, telegram_id TEXT NOT NULL, PRIMARY KEY(blog,sale_id))',
+    'CREATE INDEX IF NOT EXISTS idx_boosty_user ON boosty_receipts(telegram_id)',
+    "CREATE TABLE IF NOT EXISTS boosty_sync (blog TEXT PRIMARY KEY, cursor TEXT NOT NULL DEFAULT '')",
     `CREATE TABLE IF NOT EXISTS star_donation_orders (
       id TEXT PRIMARY KEY, telegram_id TEXT NOT NULL, amount INTEGER NOT NULL,
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -235,10 +238,14 @@ const starTotal = `(SELECT COALESCE(SUM(o.amount), 0) FROM star_donation_orders 
   JOIN star_donation_receipts r ON r.order_id = o.id
   WHERE o.telegram_id = users.telegram_id AND r.refunded = 0)`
 
+const boostyReceipt = '(SELECT sale_id FROM boosty_receipts WHERE telegram_id = users.telegram_id ORDER BY rowid DESC LIMIT 1)'
+
 function donationStatus(row) {
   const donatedStars = Number(row.donated_stars)
-  const boostySupported = Boolean(row.donation_verified)
-  return { donatedStars, boostySupported, donationSupported: boostySupported || donatedStars > 0 }
+  const boostyManual = Boolean(row.donation_verified)
+  const boostySaleId = row.boosty_sale_id || null
+  const boostySupported = boostyManual || Boolean(boostySaleId)
+  return { donatedStars, boostyManual, boostySaleId, boostySupported, donationSupported: boostySupported || donatedStars > 0 }
 }
 
 function rowToProfile(row) {
@@ -283,7 +290,7 @@ function rowToProfile(row) {
 
 export async function getUser(telegramId) {
   await init()
-  const res = await client.execute({ sql: `SELECT *, ${starTotal} AS donated_stars FROM users WHERE telegram_id = ?`, args: [telegramId] })
+  const res = await client.execute({ sql: `SELECT *, ${starTotal} AS donated_stars, ${boostyReceipt} AS boosty_sale_id FROM users WHERE telegram_id = ?`, args: [telegramId] })
   return rowToProfile(res.rows[0])
 }
 
@@ -420,7 +427,7 @@ export async function getAllUsers() {
     SELECT telegram_id, telegram_username, name, avatar_id, subject, points, gems,
            streak, freezes, league_index, last_active_date, created_at, updated_at,
            completed_lessons, subscription, subject_subscriptions, donation_verified, selected_subjects, onboarded_subjects,
-           ${starTotal} AS donated_stars
+           ${starTotal} AS donated_stars, ${boostyReceipt} AS boosty_sale_id
     FROM users
     ORDER BY updated_at DESC
   `)

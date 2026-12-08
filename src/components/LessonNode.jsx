@@ -30,7 +30,7 @@ export default function LessonNode({ lesson, status, offsetX, onClick, accuracy 
       className="absolute flex flex-col items-center"
       style={{
         left: `calc(50% + ${offsetX}px)`,
-        transform: 'translateX(-50%)',
+        x: '-50%',
         top: 0,
       }}
     >

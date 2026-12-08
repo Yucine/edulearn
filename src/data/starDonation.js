@@ -1,1 +1,2 @@
-export const DONATION_STARS = 50
+export const DONATION_STARS = 250
+export const STAR_AMOUNTS = [DONATION_STARS, 500, 1000]

@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react'
-import { DONATION_STARS } from '../data/starDonation'
+import { DONATION_STARS, STAR_AMOUNTS } from '../data/starDonation'
 import { useAppStore } from '../store/useAppStore'
 import { api } from '../utils/api'
 import { getTelegramWebApp } from '../utils/telegram'
 
 export default function StarsDonationButton() {
+  const [amount, setAmount] = useState(DONATION_STARS)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const opening = useRef(false)
@@ -21,7 +22,7 @@ export default function StarsDonationButton() {
     setBusy(true)
     setMessage('')
     try {
-      const invoice = await api.createStarDonation()
+      const invoice = await api.createStarDonation(amount)
       if (!invoice?.url) throw new Error('Не удалось создать счёт. Попробуй позже.')
       const result = await new Promise((resolve) => telegram.openInvoice(invoice.url, resolve))
       if (result === 'cancelled') return
@@ -48,10 +49,16 @@ export default function StarsDonationButton() {
   }
 
   return <div className="w-full max-w-[320px] mx-auto mb-3">
+    <label className="mb-2 flex items-center justify-center gap-2 text-sm">
+      Сумма доната
+      <select value={amount} disabled={busy} onChange={(e) => setAmount(Number(e.target.value))} className="rounded-lg px-2 py-1" style={{ background: 'var(--surface)', color: 'var(--ink)' }}>
+        {STAR_AMOUNTS.map((value) => <option key={value} value={value}>{value} ⭐</option>)}
+      </select>
+    </label>
     <button type="button" onClick={donate} disabled={busy}
       className="w-full py-3.5 rounded-2xl font-bold text-white disabled:opacity-70"
       style={{ background: 'var(--primary)' }}>
-      {busy ? 'Ожидаем оплату…' : `Telegram Stars · ${DONATION_STARS} ⭐`}
+      {busy ? 'Ожидаем оплату…' : `Telegram Stars · ${amount} ⭐`}
     </button>
     {message && <p role="status" className="mt-2 text-sm">{message}</p>}
   </div>

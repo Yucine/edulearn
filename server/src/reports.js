@@ -8,12 +8,12 @@ export async function saveReport(telegramId, { kind, message, context }) {
   })
 }
 
-export async function listReports(before) {
+export async function listReports(before, kind = null) {
   await init()
   const { rows } = await client.execute({
     sql: `SELECT id, telegram_id, kind, message, context, created_at FROM reports
-          WHERE (? IS NULL OR id < ?) ORDER BY id DESC LIMIT 51`,
-    args: [before, before],
+          WHERE (? IS NULL OR id < ?) AND (? IS NULL OR kind = ?) ORDER BY id DESC LIMIT 51`,
+    args: [before, before, kind, kind],
   })
   return {
     reports: rows.slice(0, 50).map((row) => ({ ...row, context: row.context && JSON.parse(row.context) })),

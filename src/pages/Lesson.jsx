@@ -423,7 +423,7 @@ function LessonRunner({ lesson, subjectId }) {
         </div>
       </div>
 
-      <div className="flex-1 px-5 py-4 md:px-10 md:py-8 md:max-w-[920px] md:w-full md:mx-auto">
+      <div className="flex-1 px-5 py-4 md:px-10 md:py-8 w-full min-w-0">
         <AnimatePresence mode="wait">
           {phase === 'theory' && lessonTheory[theoryIdx] && (
             <motion.div

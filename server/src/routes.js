@@ -1,4 +1,6 @@
 import { answerDonationCheckout, callTelegram, createStarDonation, donationPaid, recordStarDonation } from './starDonations.js'
+import { STAR_AMOUNTS, DONATION_STARS } from '../../src/data/starDonation.js'
+import { syncBoostyDonations } from './boostyDonations.js'
 import { Router } from 'express'
 import { createRequire } from 'node:module'
 import { dismissTourSteps, getUser, upsertUser, getLeagueRoster, getAllUsers, getReminderSettings, saveReminderSettings } from './db.js'
@@ -21,7 +23,9 @@ router.post('/donations/stars', requireTelegramAuth, async (req, res) => {
   if (!process.env.TELEGRAM_BOT_TOKEN || !process.env.TELEGRAM_WEBHOOK_SECRET) {
     return res.status(503).json({ error: 'Приём Stars пока не настроен' })
   }
-  res.json(await createStarDonation(String(req.telegramUser.id)))
+  const { amount = DONATION_STARS } = req.body
+  if (!STAR_AMOUNTS.includes(amount)) return res.status(400).json({ error: 'Выбери доступную сумму в Stars' })
+  res.json(await createStarDonation(String(req.telegramUser.id), amount))
 })
 
 router.post('/donations/stars/status', requireTelegramAuth, async (req, res) => {
@@ -111,7 +115,14 @@ router.post('/reminders/dispatch', async (req, res, next) => {
     const token = process.env.TELEGRAM_BOT_TOKEN
     if (!token) return res.status(503).json({ error: 'TELEGRAM_BOT_TOKEN is not configured' })
     const appUrl = process.env.WEB_APP_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL && `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`)
-    res.json(await dispatchNotifications(token, appUrl))
+    const [notifications, boosty] = await Promise.all([
+      dispatchNotifications(token, appUrl),
+      process.env.BOOSTY_ACCESS_TOKEN ? syncBoostyDonations().catch(error => {
+        console.error('Сверка Бусти:', error.message)
+        return { error: 'Ошибка сверки Бусти' }
+      }) : null,
+    ])
+    res.json({ ...notifications, boosty })
   } catch (err) { next(err) }
 })
 
@@ -155,9 +166,10 @@ router.post('/admin/subjects/archive', requireManager, async (req, res) => {
 })
 
 router.post('/admin/reports', requireManager, async (req, res) => {
-  const { before = null } = req.body
+  const { before = null, kind = null } = req.body
+  if (kind !== null && !['bug', 'question', 'payment'].includes(kind)) return res.status(400).json({ error: 'Неизвестный тип обращения' })
   if (before !== null && (!Number.isSafeInteger(before) || before < 1)) return res.status(400).json({ error: 'Некорректная страница обращений' })
-  res.json(await listReports(before))
+  res.json(await listReports(before, kind))
 })
 
 router.post('/reports', requireTelegramAuth, async (req, res) => {

@@ -1,3 +1,4 @@
+import BoostyDonationId from './BoostyDonationId'
 import StarsDonationButton from './StarsDonationButton'
 import { motion } from 'framer-motion'
 import Icon from './Icon'
@@ -45,6 +46,7 @@ export default function AdModal({ mode = 'donation', onClose }) {
       ) : (
         <>
           <StarsDonationButton />
+          <BoostyDonationId />
           {DONATION_URL && (
             <a
               href={DONATION_URL}

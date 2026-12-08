@@ -15,17 +15,17 @@ export async function callTelegram(method, params) {
   return data.result
 }
 
-export async function createStarDonation(telegramId) {
+export async function createStarDonation(telegramId, amount = DONATION_STARS) {
   await init()
   const orderId = 'donation:' + randomUUID()
   await client.execute({
     sql: 'INSERT INTO star_donation_orders (id, telegram_id, amount) VALUES (?, ?, ?)',
-    args: [orderId, telegramId, DONATION_STARS],
+    args: [orderId, telegramId, amount],
   })
   const url = await callTelegram('createInvoiceLink', {
     title: 'Поддержать Гамму', description: 'Разовый донат на новые уроки и задания.',
     payload: orderId, currency: 'XTR', provider_token: '',
-    prices: [{ label: 'Донат', amount: DONATION_STARS }],
+    prices: [{ label: 'Донат', amount }],
   })
   return { orderId, url }
 }
@@ -41,7 +41,7 @@ async function matchOrder(telegramId, payment) {
 }
 
 export async function answerDonationCheckout(query) {
-  const ok = await matchOrder(query.from.id, query)
+  const ok = query.total_amount >= DONATION_STARS && await matchOrder(query.from.id, query)
   await callTelegram('answerPreCheckoutQuery', {
     pre_checkout_query_id: query.id, ok,
     ...(!ok && { error_message: 'Открой свой счёт в разделе поддержки Гаммы.' }),

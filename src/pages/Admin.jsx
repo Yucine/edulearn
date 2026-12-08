@@ -158,6 +158,22 @@ export default function Admin() {
 }
 
 function ReportsTab({ email, password }) {
+  const [kind, setKind] = useState('')
+  return <div className="flex flex-col gap-3">
+    <label className="flex items-center gap-2 text-sm font-bold">
+      Тип обращения
+      <select value={kind} onChange={(event) => setKind(event.target.value)} className="rounded-xl p-2" style={{ background: 'var(--surface)' }}>
+        <option value="">Все обращения</option>
+        <option value="question">Жалобы на вопросы</option>
+        <option value="bug">Ошибки приложения</option>
+        <option value="payment">Вопросы по оплате</option>
+      </select>
+    </label>
+    <ReportList key={kind} email={email} password={password} kind={kind || null} />
+  </div>
+}
+
+function ReportList({ email, password, kind }) {
   const [reports, setReports] = useState([])
   const [hasMore, setHasMore] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -165,7 +181,7 @@ function ReportsTab({ email, password }) {
 
   useEffect(() => {
     let active = true
-    api.adminReports(email, password).then((result) => {
+    api.adminReports(email, password, null, kind).then((result) => {
       if (!active) return
       setReports(result.reports)
       setHasMore(result.hasMore)
@@ -175,13 +191,13 @@ function ReportsTab({ email, password }) {
       if (active) setLoading(false)
     })
     return () => { active = false }
-  }, [email, password])
+  }, [email, password, kind])
 
   const loadMore = async () => {
     setLoading(true)
     setError('')
     try {
-      const result = await api.adminReports(email, password, reports[reports.length - 1].id)
+      const result = await api.adminReports(email, password, reports[reports.length - 1].id, kind)
       setReports((current) => [...current, ...result.reports])
       setHasMore(result.hasMore)
     } catch (failure) {
@@ -285,7 +301,7 @@ function UsersTab({ email, password }) {
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px]" style={{ color: 'var(--ink-faint)' }}>
-              {u.boostySupported && <span>Бусти · подтверждено</span>}
+              {u.boostySupported && <span>{u.boostySaleId ? 'Бусти · платёж №' + u.boostySaleId : 'Бусти · подтверждено вручную'}</span>}
               {u.donatedStars > 0 && <span>Telegram Stars · {u.donatedStars} ⭐</span>}
               {!u.donationSupported && <span>Нет подтверждённого доната</span>}
               {u.telegramUsername && <span>@{u.telegramUsername}</span>}
@@ -342,7 +358,7 @@ function UsersTab({ email, password }) {
 function UserEditSheet({ user, email, password, onClose, onSaved }) {
   const subjects = useAppStore((s) => s.subjects)
   const [name, setName] = useState(user.name || '')
-  const [donationSupported, setDonationSupported] = useState(Boolean(user.boostySupported))
+  const [donationSupported, setDonationSupported] = useState(Boolean(user.boostyManual))
   const [openSubjectIds, setOpenSubjectIds] = useState(user.selectedSubjects || [])
   const [subjectSubscriptions, setSubjectSubscriptions] = useState(() => ({ ...(user.subjectSubscriptions || {}) }))
   const [saving, setSaving] = useState(false)
@@ -368,7 +384,7 @@ function UserEditSheet({ user, email, password, onClose, onSaved }) {
     try {
       const res = await api.adminUpdateUser(email, password, user.telegramId, {
         name,
-        ...(donationSupported !== user.boostySupported && { donationSupported }),
+        ...(donationSupported !== user.boostyManual && { donationSupported }),
         selectedSubjects: openSubjectIds,
         subjectSubscriptions: Object.fromEntries(openSubjectIds.map((id) => [id, subjectSubscriptions[id] || { tier: 'free' }])),
       })
@@ -405,7 +421,7 @@ function UserEditSheet({ user, email, password, onClose, onSaved }) {
 
         <label className="flex items-center gap-2 text-sm mb-1">
           <input type="checkbox" checked={donationSupported} onChange={(e) => setDonationSupported(e.target.checked)} />
-          Донат на Бусти подтверждён
+          Подтвердить донат на Бусти вручную
         </label>
 
         <p className="text-[11px] font-bold mb-1.5" style={{ color: 'var(--ink-faint)' }}>Доступ к предметам</p>

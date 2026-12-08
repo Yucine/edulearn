@@ -125,7 +125,7 @@ export { getDevTelegramId }
 
 export const api = {
   // Есть ли уже профиль этого telegram-пользователя в общей базе
-  createStarDonation: () => apiPost('/api/donations/stars', {}),
+  createStarDonation: (amount) => apiPost('/api/donations/stars', { amount }),
   starDonationStatus: (orderId) => apiPost('/api/donations/stars/status', { orderId }),
   authMe: () => apiPost('/api/auth/me', {}),
 
@@ -171,7 +171,7 @@ export const api = {
   // ADMIN_EMAIL/ADMIN_PASSWORD создают первый аккаунт при запуске сервера)
   adminLogin: (email, password) => apiPostRaw('/api/admin/login', { email, password }),
   adminUsers: (email, password) => apiPostRaw('/api/admin/users', { email, password }),
-  adminReports: (email, password, before) => apiPostRaw('/api/admin/reports', { email, password, before }),
+  adminReports: (email, password, before, kind) => apiPostRaw('/api/admin/reports', { email, password, before, kind }),
   adminSubjects: (email, password) => apiPostRaw('/api/admin/subjects', { email, password }),
   adminCreateSubject: (email, password, name, id) => apiPostRaw('/api/admin/subjects/create', { email, password, name, id }),
   adminArchiveSubject: (email, password, id, archived) => apiPostRaw('/api/admin/subjects/archive', { email, password, id, archived }),
