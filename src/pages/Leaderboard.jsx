@@ -91,7 +91,7 @@ export default function Leaderboard() {
   const myRank = isOwnLeague ? ranked.findIndex((u) => u.isMe) + 1 : null
   const total = ranked.length
   const isAlone = isOwnLeague && total === 1
-  const inPromoteZone = isOwnLeague && !isAlone && myRank <= PROMOTE_COUNT
+  const inPromoteZone = isOwnLeague && myRank > 0 && !isAlone && myRank <= PROMOTE_COUNT
   const inDemoteZone = isOwnLeague && !isAlone && myRank > total - DEMOTE_COUNT
   const myReward = isOwnLeague && !isAlone ? rewardForRank(myRank) : null
 
@@ -103,6 +103,8 @@ export default function Leaderboard() {
 
   return (
     <div className="px-4 pt-4 pb-6">
+      <h1 className="font-display text-[22px] font-bold">Таблица лидеров</h1>
+      <p className="subtitle mb-4">Участники лиг и награды недели</p>
       {showQuantumIntro && <div className="mb-4 rounded-3xl p-3.5 flex items-start gap-2.5" style={{ background: 'var(--surface)', border: '2px solid var(--secondary)', boxShadow: 'var(--shadow-pop)' }}>
         <div className="w-14 h-14 flex items-center justify-center shrink-0"><Mascot pose="idea" size={64} /></div>
         <div className="min-w-0 flex-1">
@@ -111,7 +113,7 @@ export default function Leaderboard() {
           <button onClick={() => { setShowQuantumIntro(false); markTourVisited('leaderboard') }} className="mt-3 w-full rounded-xl py-2 font-bold text-white" style={{ background: 'var(--primary)' }}>Всё понятно</button>
         </div>
       </div>}
-      <h1 className="font-display text-[22px] font-bold mb-3">Таблица лидеров</h1>
+
 
       {/* Лестница лиг — весь путь от бронзы до алмаза, каждая лига кликабельна */}
       <div className="flex gap-2 overflow-x-auto pb-1 mb-3 no-scrollbar">
@@ -120,13 +122,14 @@ export default function Leaderboard() {
           const isViewed = i === viewedLeagueIndex
           return (
             <button
-              key={league.name}
+              aria-pressed={isViewed} key={league.name}
               onClick={() => setViewedLeagueIndex(i)}
-              className="shrink-0 rounded-2xl px-3 py-2.5 flex flex-col items-center gap-1"
+              className="rounded-2xl px-1 py-2.5 flex flex-col items-center gap-1"
               style={{
-                background: isViewed ? 'linear-gradient(135deg, var(--secondary), var(--primary))' : 'var(--surface)',
+                background: isViewed ? 'var(--hero)' : 'var(--surface)',
                 boxShadow: 'var(--shadow-card)',
-                minWidth: 76,
+                minWidth: 0,
+                flex: 1,
                 opacity: isViewed ? 1 : 0.7,
                 border: isCurrent && !isViewed ? '2px solid var(--secondary)' : '2px solid transparent',
               }}
@@ -155,23 +158,12 @@ export default function Leaderboard() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.2 }}
       >
-        <div
-          className="rounded-2xl p-4 mb-3 flex items-center gap-3"
-          style={{ background: 'linear-gradient(135deg, var(--secondary), var(--primary))' }}
-        >
-          <Icon name={viewedLeague.icon || 'Award'} size={32} className="shrink-0" style={{ color: '#fff' }} />
-          <div className="min-w-0">
-            <p className="text-white font-display font-bold text-[17px]">{viewedLeague.name}</p>
-            <p className="text-white/75 text-[12px]">
-              {isOwnLeague ? `Ты на ${myRank}-м месте из ${total}` : `${total} участников`}
-            </p>
-          </div>
-        </div>
+        <p className="subtitle mb-3">{viewedLeague.name} · {isOwnLeague && myRank > 0 ? `Место ${myRank} из ${total}` : `${total} участников`}</p>
 
         {/* Объяснение механики — только для своей лиги, для чужой не имеет смысла */}
         {isAlone ? (
           <div className="rounded-2xl p-3.5 mb-4 flex items-center gap-3" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}>
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ background: 'rgba(79,93,255,0.1)' }}>
+            <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ background: 'var(--orange-soft)' }}>
               <Icon name="User" size={18} style={{ color: 'var(--primary)' }} />
             </div>
             <div className="min-w-0">
@@ -183,7 +175,7 @@ export default function Leaderboard() {
           <div className="rounded-2xl p-3.5 mb-4 flex items-center gap-3" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}>
             <div
               className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-              style={{ background: inPromoteZone ? 'rgba(31,190,114,0.12)' : inDemoteZone ? 'rgba(255,90,110,0.12)' : 'var(--surface-muted)' }}
+              style={{ background: inPromoteZone ? 'var(--blue-soft)' : inDemoteZone ? 'var(--gold-soft)' : 'var(--surface-muted)' }}
             >
               <Icon
                 name={inPromoteZone ? 'TrendingUp' : inDemoteZone ? 'TrendingDown' : 'Minus'}
@@ -213,6 +205,7 @@ export default function Leaderboard() {
                 </>
               )}
             </div>
+            <Mascot className="ml-auto shrink-0" pose={inPromoteZone ? 'excited' : inDemoteZone ? 'sad' : 'confident'} size={60}/>
           </div>
         ) : (
           <div className="rounded-2xl p-3.5 mb-4 flex items-center gap-3" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}>
@@ -244,7 +237,7 @@ export default function Leaderboard() {
                   key={r.label}
                   className="flex-1 rounded-xl py-2.5 flex flex-col items-center gap-1"
                   style={{
-                    background: isMine ? 'rgba(31,190,114,0.1)' : 'var(--surface-muted)',
+                    background: isMine ? 'var(--blue-soft)' : 'var(--surface-muted)',
                     border: isMine ? '2px solid var(--mint)' : '2px solid transparent',
                   }}
                 >
@@ -290,16 +283,16 @@ function RosterList({ ranked, total, isOwnLeague }) {
           <div key={u.id}>
             {showPromoteDivider && (
               <div className="flex items-center gap-2 my-1.5 px-1">
-                <div className="flex-1 h-px" style={{ background: 'rgba(31,190,114,0.3)' }} />
+                <div className="flex-1 h-px" style={{ background: 'var(--blue-soft)' }} />
                 <span className="text-[10.5px] font-bold" style={{ color: 'var(--mint)' }}>зона повышения выше</span>
-                <div className="flex-1 h-px" style={{ background: 'rgba(31,190,114,0.3)' }} />
+                <div className="flex-1 h-px" style={{ background: 'var(--blue-soft)' }} />
               </div>
             )}
             {showDemoteDivider && (
               <div className="flex items-center gap-2 my-1.5 px-1">
-                <div className="flex-1 h-px" style={{ background: 'rgba(255,90,110,0.3)' }} />
+                <div className="flex-1 h-px" style={{ background: 'var(--gold-soft)' }} />
                 <span className="text-[10.5px] font-bold" style={{ color: 'var(--coral)' }}>зона понижения ниже</span>
-                <div className="flex-1 h-px" style={{ background: 'rgba(255,90,110,0.3)' }} />
+                <div className="flex-1 h-px" style={{ background: 'var(--gold-soft)' }} />
               </div>
             )}
             <motion.div
@@ -308,7 +301,7 @@ function RosterList({ ranked, total, isOwnLeague }) {
               transition={{ delay: Math.min(i * 0.03, 0.3) }}
               className="flex items-center gap-3 px-3.5 py-3 rounded-2xl"
               style={{
-                background: u.isMe ? 'rgba(79,93,255,0.08)' : 'var(--surface)',
+                background: u.isMe ? 'var(--orange-soft)' : 'var(--surface)',
                 border: u.isMe ? '2px solid var(--primary)' : '2px solid transparent',
                 boxShadow: u.isMe ? 'none' : 'var(--shadow-card)',
               }}
@@ -332,7 +325,7 @@ function RosterList({ ranked, total, isOwnLeague }) {
                 <Icon name="Star" size={13} /> {u.points}
               </div>
               {isOwnLeague && rewardForRank(rank) && (
-                <div className="flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10.5px] font-bold shrink-0" style={{ background: 'rgba(23,184,196,0.12)', color: 'var(--cyan)' }}>
+                <div className="flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10.5px] font-bold shrink-0" style={{ background: 'var(--blue-soft)', color: 'var(--cyan)' }}>
                   <Icon name="Gem" size={11} /> {rewardForRank(rank).gems}
                 </div>
               )}

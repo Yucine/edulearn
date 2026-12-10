@@ -5,7 +5,10 @@ import { useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAppStore } from '../store/useAppStore'
 import shopData from '../data/shop.json'
-import leaderboardData from '../data/leaderboard.json'
+import { syncTelegramTheme } from '../utils/telegram'
+import { SUBSCRIPTION_LABELS, normalizeSubscriptionTier } from '../utils/subscription'
+import { useSubscriptionTier } from '../utils/useSubscriptionTier'
+import { api } from '../utils/api'
 import { getAllAchievements } from '../utils/allAchievements'
 import Icon from '../components/Icon'
 import Mascot from '../components/Mascot'
@@ -39,21 +42,26 @@ export default function Profile() {
 
   const openInfo = (e, base) => setActiveInfo({ ...base, anchorRect: e.currentTarget.getBoundingClientRect() })
 
-  const rank = useMemo(() => {
-    const currentLeagueUsers = leaderboardData.leagues[leaderboardData.currentLeagueIndex].users
-    const all = [...currentLeagueUsers, { id: 'me', points: user.points }].sort((a, b) => b.points - a.points)
-    return all.findIndex((u) => u.id === 'me') + 1
-  }, [user.points])
+  const [rank, setRank] = useState(null)
+  useEffect(() => {
+    let current = true
+    setRank(null)
+    if (user.telegramId) api.fetchLeaderboard().then((data) => {
+      const index = data?.users?.slice().sort((a,b) => b.points - a.points).findIndex((u) => String(u.id) === String(user.telegramId))
+      if (current && index >= 0) setRank(index + 1)
+    }).catch(() => {})
+    return () => { current = false }
+  }, [user.telegramId, user.points])
 
   return (
     <div className="pb-4">
-      {/* Header card */}
+      <header className="page-heading"><h1>Профиль</h1><button aria-label="Настройки" onClick={() => setTab('settings')}><Icon name="Settings" size={20}/></button></header>
       <div className="px-4 pt-4 pb-3">
-        <div className="rounded-3xl p-5 flex items-center gap-4" style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))' }}>
+        <div className="rounded-3xl p-5 flex items-center gap-4" style={{ background: 'linear-gradient(135deg, var(--primary), #C85D2A)' }}>
           <AvatarBadge avatarId={user.avatarId} streak={user.streak} size={64} />
           <div className="flex-1 min-w-0">
             <p className="font-display font-bold text-[18px] text-white truncate">{user.name || 'Ученик'}</p>
-            <p className="text-white/75 text-[12.5px]">Место в лиге: #{rank}</p>
+            <p className="text-white/75 text-[12.5px]">{rank ? 'Место в лиге: #' + rank : 'Место в лиге пока недоступно'}</p>
             {latestAchievement && <span title={latestAchievement} className="mt-1 inline-block max-w-full truncate rounded-full px-2 py-0.5 align-top text-[11px] font-bold" style={{ background: 'rgba(255,255,255,0.2)', color: '#fff' }}>
               {latestAchievement}
             </span>}
@@ -64,7 +72,7 @@ export default function Profile() {
           <StatChip
             icon="Star" label="Очки" value={user.points} color="var(--primary)"
             onClick={(e) => openInfo(e, {
-              icon: 'Star', color: 'var(--primary)', bg: 'rgba(79,93,255,0.12)',
+              icon: 'Star', color: 'var(--primary)', bg: 'var(--orange-soft)',
               title: 'Очки',
               description: 'Получаешь за пройденные уроки, тесты и карточки. Чем больше очков — тем выше место в таблице лидеров.',
             })}
@@ -72,7 +80,7 @@ export default function Profile() {
           <StatChip
             icon="Flame" label="Стрик" value={user.streak} color="var(--amber)"
             onClick={(e) => openInfo(e, {
-              icon: 'Flame', color: 'var(--amber)', bg: 'rgba(255,176,32,0.12)',
+              icon: 'Flame', color: 'var(--amber)', bg: 'var(--gold-soft)',
               title: 'Стрик',
               description: extendedToday
                 ? 'Серия дней подряд с занятиями. Сегодняшний день уже засчитан.'
@@ -82,7 +90,7 @@ export default function Profile() {
           <StatChip
             icon="Snowflake" label="Заморозки" value={user.freezes} color="var(--cyan)"
             onClick={(e) => openInfo(e, {
-              icon: 'Snowflake', color: 'var(--cyan)', bg: 'rgba(23,184,196,0.12)',
+              icon: 'Snowflake', color: 'var(--cyan)', bg: 'var(--blue-soft)',
               title: 'Заморозки',
               description: 'Если пропустишь день занятий, заморозка автоматически спасёт стрик от обнуления. Пополняются за достижения и в магазине.',
             })}
@@ -90,7 +98,7 @@ export default function Profile() {
           <StatChip
             icon="Gem" label="Кристаллы" value={user.gems} color="var(--cyan)"
             onClick={(e) => openInfo(e, {
-              icon: 'Gem', color: 'var(--cyan)', bg: 'rgba(23,184,196,0.12)',
+              icon: 'Gem', color: 'var(--cyan)', bg: 'var(--blue-soft)',
               title: 'Кристаллы',
               description: 'Тратятся в магазине на аватарки и бустеры. Получаешь за улучшение личных рекордов и достижения.',
             })}
@@ -102,7 +110,7 @@ export default function Profile() {
 
       {/* Daily & weekly goals — только на вкладке "Обзор" */}
       {tab === 'overview' && (
-        <div className="px-4 mb-4 flex flex-col gap-2.5">
+        <div className="px-4 mb-4 grid grid-cols-2 gap-2.5">
           <div className="rounded-2xl p-4" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}>
             <div className="flex items-center justify-between mb-2">
               <p className="font-bold text-[14px]">Цель дня</p>
@@ -113,7 +121,7 @@ export default function Profile() {
             <div className="h-2.5 rounded-full overflow-hidden" style={{ background: 'var(--border)' }}>
               <motion.div
                 className="h-full rounded-full"
-                style={{ background: 'linear-gradient(90deg, var(--amber), #FF7A45)' }}
+                style={{ background: 'linear-gradient(90deg, var(--amber), var(--primary))' }}
                 animate={{ width: `${Math.min(100, ((user.lessonsDoneToday || 0) / (user.lessonsPerDay || 1)) * 100)}%` }}
               />
             </div>
@@ -129,7 +137,7 @@ export default function Profile() {
             <div className="h-2.5 rounded-full overflow-hidden" style={{ background: 'var(--border)' }}>
               <motion.div
                 className="h-full rounded-full"
-                style={{ background: 'linear-gradient(90deg, var(--primary), var(--secondary))' }}
+                style={{ background: 'linear-gradient(90deg, var(--primary), #C85D2A)' }}
                 animate={{ width: `${Math.min(100, (user.lessonsDoneThisWeek / user.lessonsPerWeek) * 100)}%` }}
               />
             </div>
@@ -162,7 +170,7 @@ export default function Profile() {
             </button>
           )
         })}
-        <button onClick={() => setTab('settings')} aria-label="Настройки" title="Настройки" className="shrink-0 w-11 h-11 rounded-xl flex items-center justify-center" style={{ background: tab === 'settings' ? 'var(--primary)' : 'var(--surface-muted)', color: tab === 'settings' ? '#fff' : 'var(--ink)' }}><Icon name="Settings" size={19} /></button>
+
       </div>
 
       {tab === 'overview' && <OverviewTab user={user} />}
@@ -215,7 +223,7 @@ function OverviewTab({ user }) {
         ) : (
           <div className="grid grid-cols-2 gap-2.5">
             {lastFive.map((ach) => (
-              <div key={ach.id} className="rounded-2xl p-3 flex items-start gap-2" style={{ background: 'rgba(139,92,246,0.08)' }}>
+              <div key={ach.id} className="rounded-2xl p-3 flex items-start gap-2" style={{ background: 'var(--lilac-soft)' }}>
                 <Icon name={ach.icon} size={18} style={{ color: 'var(--secondary)' }} />
                 <div>
                   <p className="text-[12px] font-bold leading-tight">{ach.name}</p>
@@ -363,11 +371,19 @@ function ShopTab({ user }) {
 
 function SubscriptionTab({ user }) {
   const subjects = useAppStore((s) => s.subjects)
+  const tier = useSubscriptionTier(user)
+  const entry = user.subjectSubscriptions?.[user.subject]
+  const expired = normalizeSubscriptionTier(entry?.tier) === 'fan' && tier === 'free' && entry?.expiresAt
   const donationUrl = import.meta.env.VITE_DONATION_URL || 'https://boosty.to/'
   const subjectName = subjects.find((s) => s.id === user.subject)?.name || user.subject || 'текущий предмет'
 
   return (
     <div className="px-4 pb-6">
+      <section className="subscription-hero">
+        <Mascot pose={expired ? 'sad' : 'confident'} size={92}/>
+        <p>{subjectName}</p><h2>{expired ? 'Подписка завершилась' : 'Тариф «' + SUBSCRIPTION_LABELS[tier] + '»'}</h2>
+        {entry?.expiresAt && <p>{expired ? 'Дата окончания' : 'Действует до'} · {entry.expiresAt}</p>}
+      </section>
       <div
         className="rounded-[28px] p-6 text-center overflow-hidden relative"
         style={{
@@ -431,6 +447,7 @@ function SettingsTab() {
   const toggleTheme = () => {
     const next = !dark; setDark(next)
     if (next) document.documentElement.dataset.theme = 'dark'; else delete document.documentElement.dataset.theme
+    syncTelegramTheme()
     try { localStorage.setItem('eduquest-theme', next ? 'dark' : 'light') } catch {}
   }
   const updateReminder = async (nextEnabled, nextTime) => {
@@ -446,7 +463,7 @@ function SettingsTab() {
       <div className="rounded-2xl p-4" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}>
         <div className="flex items-center justify-between gap-3">
           <div><p className="font-bold text-[14px]">Тёмная тема</p><p className="text-[12px] mt-1" style={{ color: 'var(--ink-soft)' }}>Измени оформление приложения</p></div>
-          <button onClick={toggleTheme} className="w-11 h-11 rounded-xl flex items-center justify-center" style={{ background: 'var(--surface-muted)' }}><Icon name={dark ? 'Sun' : 'Moon'} size={19} /></button>
+          <button aria-label="Тёмная тема" aria-pressed={dark} onClick={toggleTheme} className="w-11 h-11 rounded-xl flex items-center justify-center" style={{ background: 'var(--surface-muted)' }}><Icon name={dark ? 'Sun' : 'Moon'} size={19} /></button>
         </div>
       </div>
       <div className="rounded-2xl p-4" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}>

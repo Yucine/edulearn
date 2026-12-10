@@ -30,12 +30,7 @@ export function initTelegram() {
 
   // Красим системные элементы Telegram под наш дизайн, а не наоборот —
   // так фирменный стиль Gamma.exe не теряется
-  try {
-    tg.setHeaderColor?.('#4F5DFF')
-    tg.setBackgroundColor?.('#F5F6FC')
-  } catch {
-    // старые версии клиента Telegram могут не поддерживать метод — не критично
-  }
+  syncTelegramTheme()
 
   // Реальная высота видимой области Telegram отличается от 100vh (мешает
   // системная панель телеграма) — держим актуальное значение в CSS-переменной
@@ -44,6 +39,16 @@ export function initTelegram() {
   }
   applyViewportHeight()
   tg.onEvent?.('viewportChanged', applyViewportHeight)
+}
+
+export function syncTelegramTheme() {
+  const bg = document.documentElement.dataset.theme === 'dark' ? '#171D23' : '#F7F6F2'
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg)
+  try {
+    const tg = getTelegramWebApp()
+    tg?.setHeaderColor?.(bg)
+    tg?.setBackgroundColor?.(bg)
+  } catch { /* Older clients may only support named colors. */ }
 }
 
 // Управление системной кнопкой "Назад" Telegram — показываем её на

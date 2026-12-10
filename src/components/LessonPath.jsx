@@ -132,7 +132,7 @@ export default function LessonPath({ course, completedLessons, onLessonClick, us
         height={layout.totalHeight}
         style={{ overflow: 'visible' }}
       >
-        <path d={pathD} stroke="var(--border)" strokeWidth="6" strokeLinecap="round" fill="none" strokeDasharray="1,18" />
+        <path d={pathD} stroke="var(--path-line)" strokeWidth="4" strokeLinecap="round" fill="none" strokeDasharray="1,12" />
       </svg>
 
       {layout.sectionHeaders.map((h) => (
@@ -209,7 +209,7 @@ export default function LessonPath({ course, completedLessons, onLessonClick, us
               boxShadow: 'var(--shadow-card)',
             }}
           >
-            <div className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" style={{ background: 'rgba(79,93,255,0.10)' }}>
+            <div className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" style={{ background: 'var(--orange-soft)' }}>
               <Icon name="PlusCircle" size={23} style={{ color: 'var(--primary)' }} />
             </div>
             <div className="min-w-0 flex-1">

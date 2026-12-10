@@ -7,15 +7,6 @@ const TYPE_META = {
   final: { icon: 'Crown', color: 'var(--amber)' },
 }
 
-// Цвет пройденного урока — по проценту правильных ответов, а не просто
-// "готово/не готово": сразу видно, где стоит вернуться и повторить
-function accuracyGradient(accuracy) {
-  if (accuracy >= 90) return 'linear-gradient(135deg, var(--mint), #17A862)'
-  if (accuracy >= 80) return 'linear-gradient(135deg, #8BC34A, var(--mint))'
-  if (accuracy >= 60) return 'linear-gradient(135deg, var(--amber), #FF7A45)'
-  return 'linear-gradient(135deg, var(--coral), #E23B52)'
-}
-
 export default function LessonNode({ lesson, status, offsetX, onClick, accuracy = 100, reason }) {
   // status: 'locked' | 'current' | 'done'
   const meta = TYPE_META[lesson.type] || TYPE_META.new
@@ -45,16 +36,16 @@ export default function LessonNode({ lesson, status, offsetX, onClick, accuracy 
             status === 'locked'
               ? 'var(--surface-muted)'
               : status === 'done'
-              ? accuracyGradient(accuracy)
-              : `linear-gradient(135deg, ${meta.color}, var(--secondary))`,
+              ? 'var(--blue-soft)'
+              : status === 'available' ? 'var(--blue)' : 'var(--primary)',
           boxShadow: status === 'locked' ? 'none' : 'var(--shadow-pop)',
-          border: status === 'locked' ? '2px dashed var(--border)' : 'none',
+          border: status === 'locked' ? '1px solid var(--border)' : 'none',
         }}
       >
         <Icon
           name={status === 'locked' ? 'Lock' : status === 'done' ? 'Check' : meta.icon}
           size={isFinal ? 30 : 24}
-          style={{ color: status === 'locked' ? 'var(--ink-faint)' : '#fff' }}
+          style={{ color: status === 'locked' ? 'var(--ink-faint)' : status === 'done' ? 'var(--mint)' : '#fff' }}
           strokeWidth={2.6}
         />
         {status === 'current' && (
@@ -67,10 +58,11 @@ export default function LessonNode({ lesson, status, offsetX, onClick, accuracy 
         )}
       </div>
       <span
-        className="font-bold mt-1 text-center w-full line-clamp-3 leading-[1.12] [overflow-wrap:anywhere] rounded-md bg-[var(--bg)]"
+        className="font-bold mt-1 text-center w-full line-clamp-3 leading-[1.12] [overflow-wrap:anywhere] rounded-md "
         style={{ fontSize: titleSize, color: status === 'locked' ? 'var(--ink-faint)' : 'var(--ink)' }}
       >
         {lesson.title}
+        <small className="block mt-1">{status === 'done' ? accuracy + '%' : status === 'current' ? 'Текущий урок' : ''}</small>
       </span>
     </motion.button>
   )

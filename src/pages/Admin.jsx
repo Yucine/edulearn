@@ -1,3 +1,4 @@
+import Button from '../components/Button'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../utils/api'
@@ -85,7 +86,7 @@ export default function Admin() {
           <button onClick={() => navigate('/profile')} className="flex items-center gap-1 text-[13px] font-semibold mb-6" style={{ color: 'var(--ink-soft)' }}>
             <Icon name="ChevronLeft" size={16} /> Назад в профиль
           </button>
-          <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4" style={{ background: 'linear-gradient(135deg, var(--secondary), var(--primary))' }}>
+          <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4" style={{ background: 'linear-gradient(135deg, #C85D2A, var(--primary))' }}>
             <Icon name="Lock" size={24} style={{ color: '#fff' }} />
           </div>
           <h1 className="font-display text-[20px] font-bold mb-1">Вход для менеджера</h1>
@@ -111,21 +112,16 @@ export default function Admin() {
             style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
           />
           {error && <p className="text-[12.5px] font-semibold mb-3" style={{ color: 'var(--coral)' }}>{error}</p>}
-          <button
-            onClick={login}
-            disabled={!email.trim() || !password.trim() || loading}
-            className="w-full py-3.5 rounded-2xl font-bold text-white disabled:opacity-40"
-            style={{ background: 'var(--primary)' }}
-          >
+          <Button onClick={login} busy={loading} disabled={!email.trim() || !password.trim()} className="w-full">
             {loading ? 'Проверяю…' : 'Войти'}
-          </button>
+          </Button>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1260px] px-3 py-4 sm:px-6 lg:px-10 lg:py-8">
+    <div className="admin-page mx-auto w-full max-w-[1440px] px-3 py-4 sm:px-6 lg:px-10 lg:py-8">
       <header className="mb-4 flex items-center justify-between gap-3 border-b border-[var(--border)] pb-4 lg:mb-6">
         <div className="flex items-center gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--primary)] text-white"><Icon name="LayoutGrid" size={20} /></span>
@@ -278,7 +274,8 @@ function UsersTab({ email, password }) {
         <button onClick={reload} className="grid size-10 place-items-center rounded-xl bg-[var(--surface-muted)]" aria-label="Обновить список"><Icon name="RotateCcw" size={16} /></button>
       </div>
       <p className="my-1 text-xs text-[var(--ink-soft)]">Показано {filteredUsers.length} из {users.length}</p>
-      <div className="grid gap-3 xl:grid-cols-2">
+      <div className="admin-roster">
+      <div className="roster-head" aria-hidden="true"><span>Пользователь</span><span>Тариф и поддержка</span><span>Активность</span></div>
       {filteredUsers.map((u) => {
         const subjectMeta = subjects.find((s) => s.id === u.subject)
         const openSubjects = subjects.filter((s) => (u.selectedSubjects || []).includes(s.id))
@@ -286,36 +283,16 @@ function UsersTab({ email, password }) {
           <button
             key={u.telegramId}
             onClick={() => setEditingUser(u)}
-            className="min-w-0 rounded-2xl border border-[var(--border)] p-4 text-left hover:border-[var(--primary)] [overflow-wrap:anywhere]"
+            className="admin-user min-w-0 rounded-2xl border border-[var(--border)] p-4 text-left hover:border-[var(--primary)] [overflow-wrap:anywhere]"
             style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}
           >
-            <div className="flex items-center justify-between mb-1.5">
+            <div className="min-w-0">
               <p className="font-bold text-[14px]">{u.name || 'Ученик'}</p>
-              <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full" style={{ background: 'var(--surface-muted)', color: 'var(--ink-soft)' }}>
-                {(() => {
-                  const tier = getSubscriptionForSubject(u, u.subject)
-                  const expiresAt = u.subjectSubscriptions?.[u.subject]?.expiresAt
-                  return `${SUBSCRIPTION_LABELS[tier]}${tier === 'fan' && expiresAt ? ` до ${expiresAt.split('-').reverse().join('.')}` : ''}`
-                })()}
-              </span>
-            </div>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px]" style={{ color: 'var(--ink-faint)' }}>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px]" style={{ color: 'var(--ink-faint)' }}>
               {u.telegramUsername && <span>@{u.telegramUsername}</span>}
               <span>ID {u.telegramId}</span>
             </div>
-            <div className="my-2 flex flex-wrap gap-2 rounded-xl bg-[var(--surface-muted)] px-3 py-2 text-xs">
-              {u.boostySupported && <span>{u.boostySaleId ? 'Бусти · платёж №' + u.boostySaleId : 'Бусти · подтверждено вручную'}</span>}
-              {u.donatedStars > 0 && <span>Telegram Stars · {u.donatedStars} ⭐</span>}
-              {!u.donationSupported && <span>Нет подтверждённого доната</span>}
-            </div>
-            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--ink-soft)]">
-              <span className="flex items-center gap-1"><Icon name="Star" size={12} /> {u.points}</span>
-              <span className="flex items-center gap-1"><Icon name="Flame" size={12} /> {u.streak}</span>
-              <span className="flex items-center gap-1"><Icon name="Gem" size={12} /> {u.gems}</span>
-              <span className="flex items-center gap-1"><Icon name="Trophy" size={12} /> {u.lessonsCompleted} уроков</span>
-
-            </div>
-            {openSubjects.length > 0 && (
+              {openSubjects.length > 0 && (
               <div className="flex flex-wrap gap-1.5 mt-2">
                 {openSubjects.map((s) => (
                   <span
@@ -333,7 +310,31 @@ function UsersTab({ email, password }) {
                 <Icon name={subjectMeta.icon} size={12} /> {subjectMeta.name}
               </span>
             )}
-            <span className="mt-3 block text-[11px] text-[var(--ink-faint)]">Обновлён {new Date(u.updatedAt).toLocaleString('ru-RU')}</span>
+            </div>
+            <div>
+              <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full" style={{ background: 'var(--surface-muted)', color: 'var(--ink-soft)' }}>
+                {(() => {
+                  const tier = getSubscriptionForSubject(u, u.subject)
+                  const expiresAt = u.subjectSubscriptions?.[u.subject]?.expiresAt
+                  return `${SUBSCRIPTION_LABELS[tier]}${tier === 'fan' && expiresAt ? ` до ${expiresAt.split('-').reverse().join('.')}` : ''}`
+                })()}
+              </span>
+              <div className="my-2 flex flex-wrap gap-2 rounded-xl bg-[var(--surface-muted)] px-3 py-2 text-xs">
+              {u.boostySupported && <span>{u.boostySaleId ? 'Бусти · платёж №' + u.boostySaleId : 'Бусти · подтверждено вручную'}</span>}
+              {u.donatedStars > 0 && <span>Telegram Stars · {u.donatedStars} ⭐</span>}
+              {!u.donationSupported && <span>Нет подтверждённого доната</span>}
+            </div>
+            </div>
+            <div>
+              <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--ink-soft)]">
+              <span className="flex items-center gap-1"><Icon name="Star" size={12} /> {u.points}</span>
+              <span className="flex items-center gap-1"><Icon name="Flame" size={12} /> {u.streak}</span>
+              <span className="flex items-center gap-1"><Icon name="Gem" size={12} /> {u.gems}</span>
+              <span className="flex items-center gap-1"><Icon name="Trophy" size={12} /> {u.lessonsCompleted} уроков</span>
+
+            </div>
+              <span className="mt-3 block text-[11px] text-[var(--ink-faint)]">Обновлён {new Date(u.updatedAt).toLocaleString('ru-RU')}</span>
+            </div>
           </button>
         )
       })}
@@ -451,7 +452,12 @@ function UserEditSheet({ user, email, password, onClose, onSaved }) {
                     {checked && <Icon name="Check" size={13} style={{ color: '#fff' }} />}
                   </div>
                 </button>
-
+                {checked && <div className="subscription-fields">
+                  <label>Тариф<select value={subjectSubscriptions[s.id]?.tier === 'premium' ? 'fan' : subjectSubscriptions[s.id]?.tier || 'free'} onChange={(e) => updateSubjectSubscription(s.id, { tier: e.target.value })}>
+                    {SUBSCRIPTION_TIERS.map((tier) => <option key={tier} value={tier}>{SUBSCRIPTION_LABELS[tier]}</option>)}
+                  </select></label>
+                  {['fan','premium'].includes(subjectSubscriptions[s.id]?.tier) && <label>Действует до<input required type="date" value={subjectSubscriptions[s.id]?.expiresAt || ''} onChange={(e) => updateSubjectSubscription(s.id, { expiresAt: e.target.value })}/></label>}
+                </div>}
               </div>
             )
           })}
