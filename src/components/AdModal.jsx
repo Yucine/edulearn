@@ -16,7 +16,7 @@ export default function AdModal({ mode = 'donation', onClose }) {
   return (
     <motion.div
       className="fixed inset-0 z-[70] flex flex-col items-center justify-center px-6 text-center"
-      style={{ background: isSocial ? 'linear-gradient(180deg, #20262D, #39434C)' : 'linear-gradient(180deg, #C85D2A, var(--primary))' }}
+      style={{ background: isSocial ? 'var(--hero)' : 'var(--primary)' }}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}

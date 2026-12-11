@@ -4,9 +4,9 @@ import Icon from './Icon'
 // Рамка аватара меняет цвет в зависимости от текущего стрика —
 // простая, но наглядная механика прогрессии статуса
 function frameColorForStreak(streak) {
-  if (streak >= 30) return { border: 'linear-gradient(135deg,var(--gold),var(--primary))', label: 'Легенда' }
-  if (streak >= 14) return { border: 'linear-gradient(135deg,var(--secondary),var(--blue))', label: 'Мастер' }
-  if (streak >= 7) return { border: 'linear-gradient(135deg,var(--blue),var(--mint))', label: 'Про' }
+  if (streak >= 30) return { border: 'var(--gold)', label: 'Легенда' }
+  if (streak >= 14) return { border: 'var(--secondary)', label: 'Мастер' }
+  if (streak >= 7) return { border: 'var(--mint)', label: 'Про' }
   if (streak >= 3) return { border: 'var(--primary)', label: 'Новичок+' }
   return { border: 'var(--border)', label: 'Новичок' }
 }

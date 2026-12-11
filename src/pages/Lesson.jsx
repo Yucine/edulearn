@@ -394,24 +394,17 @@ function LessonRunner({ lesson, subjectId }) {
       {/* Верхняя панель с прогрессом */}
       <header className="lesson-heading">
         <button aria-label="Выйти из урока" onClick={requestExitLesson}><Icon name="X" size={22}/></button>
-        <h1>{lesson.title}</h1>
+        <ProgressBar className="lesson-progress" label="Прогресс урока" value={progressPct}/>
         <span>{Math.min(currentStepNum, totalSteps)} из {totalSteps}</span>
         {phase === 'tasks' && (revealTask || activeTask) && <ReportButton key={(revealTask || activeTask).id} source="lesson" subjectId={subjectId} item={lesson} task={revealTask || activeTask}/>}
-        <ProgressBar className="lesson-progress" label="Прогресс урока" value={progressPct}/>
       </header>
 
       <div className="px-5 pt-1">
-        <div className="flex flex-wrap justify-center items-center gap-2 mb-1.5 min-w-0">
-          <div className="basis-full text-center"><span className="inline-flex items-center justify-center whitespace-nowrap text-[10.5px] font-bold px-2 py-1 rounded-full" style={{ background: 'var(--orange-soft)', color: 'var(--primary)' }}>
-            {lesson.type === 'new' ? 'Новая тема' : lesson.type === 'reinforce' ? 'Закрепление' : 'Итоговое занятие'}
-          </span></div>
-          {lesson.topicTitle && (
-            <span className="text-[11px] truncate" style={{ color: 'var(--ink-soft)' }}>{lesson.topicTitle}</span>
-          )}
+        <div className="lesson-tools flex flex-wrap justify-end items-center gap-2 mb-1.5 min-w-0">
           {phase === 'tasks' && activeTask && !revealTask && (
             <>
-            <button type="button" onClick={() => setShowSecondChanceConfirm(true)} disabled={Number(ownedBoosters['sh-second-chance'] || 0) < 1 || secondChanceArmed} className="ml-auto shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold disabled:opacity-35" style={{ color: 'var(--primary)' }} title="Активировать второй шанс"><Icon name="RotateCcw" size={15} /> ×{ownedBoosters['sh-second-chance'] || 0}</button>
-            <button type="button" onClick={() => setShowBearConfirm(true)} disabled={Number(ownedBoosters['sh-bear'] || 0) < 1 || hintLevel >= 1} className="ml-auto shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold disabled:opacity-35" style={{ color: 'var(--amber)' }} title="Показать подсказку за бустер"><Icon name="Lightbulb" size={15} /> ×{ownedBoosters['sh-bear'] || 0}</button>
+            <button type="button" onClick={() => setShowSecondChanceConfirm(true)} disabled={Number(ownedBoosters['sh-second-chance'] || 0) < 1 || secondChanceArmed} className="shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold disabled:opacity-35" style={{ color: 'var(--primary)' }} title="Активировать второй шанс"><Icon name="RotateCcw" size={15} /> ×{ownedBoosters['sh-second-chance'] || 0}</button>
+            <button type="button" onClick={() => setShowBearConfirm(true)} disabled={Number(ownedBoosters['sh-bear'] || 0) < 1 || hintLevel >= 1} className="shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold disabled:opacity-35" style={{ color: 'var(--amber)' }} title="Показать подсказку за бустер"><Icon name="Lightbulb" size={15} /> ×{ownedBoosters['sh-bear'] || 0}</button>
             </>
           )}
         </div>
@@ -429,7 +422,7 @@ function LessonRunner({ lesson, subjectId }) {
             >
               <div
                 className="w-14 h-14 rounded-2xl flex items-center justify-center mb-5"
-                style={{ background: 'linear-gradient(135deg, var(--primary), #C85D2A)' }}
+                style={{ background: 'var(--primary)' }}
               >
                 <Icon name="Sparkles" size={26} style={{ color: '#fff' }} />
               </div>
@@ -548,7 +541,7 @@ function LessonRunner({ lesson, subjectId }) {
       </aside></div>
 
       {phase === 'tasks' && revealTask && (
-        <div className="sticky bottom-0 z-20 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]" style={{ background: 'linear-gradient(180deg, rgba(247,248,255,0), var(--bg) 28%)' }}>
+        <div className="sticky bottom-0 z-20 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]" style={{ background: 'var(--bg)' }}>
           <button onClick={handleRevealContinue} className="w-full py-3.5 rounded-2xl font-bold text-white flex items-center justify-center gap-2" style={{ background: 'var(--primary)', boxShadow: 'var(--shadow-pop)' }}>
             Понятно, дальше <Icon name="ChevronRight" size={18} />
           </button>
@@ -556,7 +549,7 @@ function LessonRunner({ lesson, subjectId }) {
       )}
 
       {phase === 'tasks' && !revealTask && pendingCorrect !== null && (
-        <div className="sticky bottom-0 z-20 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]" style={{ background: 'linear-gradient(180deg, rgba(247,248,255,0), var(--bg) 28%)' }}>
+        <div className="sticky bottom-0 z-20 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]" style={{ background: 'var(--bg)' }}>
           <button
             onClick={handleContinue}
             className="w-full py-3.5 rounded-2xl font-bold text-white flex items-center justify-center gap-2"
@@ -568,7 +561,7 @@ function LessonRunner({ lesson, subjectId }) {
       )}
 
       {phase === 'theory' && (
-        <div className="sticky bottom-0 z-20 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]" style={{ background: 'linear-gradient(180deg, rgba(247,248,255,0), var(--bg) 28%)' }}>
+        <div className="sticky bottom-0 z-20 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]" style={{ background: 'var(--bg)' }}>
           <button
             onClick={advanceTheory}
             className="w-full py-3.5 rounded-2xl font-bold text-white flex items-center justify-center gap-2"

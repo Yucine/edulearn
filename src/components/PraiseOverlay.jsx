@@ -18,7 +18,7 @@ export default function PraiseOverlay({ text }) {
         >
           <motion.div
             className="absolute inset-0"
-            style={{ background: 'radial-gradient(circle at center, var(--orange-soft), transparent 65%)' }}
+            style={{ background: 'var(--orange-soft)' }}
           />
 
           {Array.from({ length: 8 }).map((_, i) => (
@@ -46,7 +46,7 @@ export default function PraiseOverlay({ text }) {
           >
             <div
               className="w-16 h-16 rounded-full flex items-center justify-center"
-              style={{ background: 'linear-gradient(135deg, var(--primary), #C85D2A)', boxShadow: 'var(--shadow-pop)' }}
+              style={{ background: 'var(--primary)', boxShadow: 'var(--shadow-pop)' }}
             >
               <Icon name="Sparkles" size={30} style={{ color: '#fff' }} />
             </div>

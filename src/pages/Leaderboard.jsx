@@ -172,7 +172,7 @@ export default function Leaderboard() {
             </div>
           </div>
         ) : isOwnLeague ? (
-          <div className="rounded-2xl p-3.5 mb-4 flex items-center gap-3" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}>
+          <div className={`${inPromoteZone ? 'promotion-banner ' : ''}rounded-2xl p-3.5 mb-4 flex items-center gap-3`} style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}>
             <div
               className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
               style={{ background: inPromoteZone ? 'var(--blue-soft)' : inDemoteZone ? 'var(--gold-soft)' : 'var(--surface-muted)' }}

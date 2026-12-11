@@ -204,15 +204,20 @@ export default function TourGuide() {
     <>
       {rect && (
         <div className="fixed inset-0 z-[44]" style={{ pointerEvents: 'none' }}>
-          <div className="absolute pointer-events-none" style={{ top: 0, left: 0, right: 0, height: Math.max(0, rect.top - pad), background: overlayColor }} />
-          <div className="absolute pointer-events-none" style={{ top: rect.top + rect.height + pad, left: 0, right: 0, bottom: 0, background: overlayColor }} />
-          <div className="absolute pointer-events-none" style={{ top: rect.top - pad, left: 0, width: Math.max(0, rect.left - pad), height: rect.height + pad * 2, background: overlayColor }} />
-          <div className="absolute pointer-events-none" style={{ top: rect.top - pad, left: rect.left + rect.width + pad, right: 0, height: rect.height + pad * 2, background: overlayColor }} />
-
-          <div className="absolute pointer-events-none" style={{ top: rect.top - pad, left: rect.left - pad, width: holeRadius, height: holeRadius, background: `radial-gradient(circle at bottom right, transparent 0 ${holeRadius}px, ${overlayColor} ${holeRadius}px 100%)` }} />
-          <div className="absolute pointer-events-none" style={{ top: rect.top - pad, left: rect.left + rect.width + pad - holeRadius, width: holeRadius, height: holeRadius, background: `radial-gradient(circle at bottom left, transparent 0 ${holeRadius}px, ${overlayColor} ${holeRadius}px 100%)` }} />
-          <div className="absolute pointer-events-none" style={{ top: rect.top + rect.height + pad - holeRadius, left: rect.left - pad, width: holeRadius, height: holeRadius, background: `radial-gradient(circle at top right, transparent 0 ${holeRadius}px, ${overlayColor} ${holeRadius}px 100%)` }} />
-          <div className="absolute pointer-events-none" style={{ top: rect.top + rect.height + pad - holeRadius, left: rect.left + rect.width + pad - holeRadius, width: holeRadius, height: holeRadius, background: `radial-gradient(circle at top left, transparent 0 ${holeRadius}px, ${overlayColor} ${holeRadius}px 100%)` }} />
+          <svg className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
+            <path fill={overlayColor} fillRule="evenodd" d={
+              `M0 0H${window.innerWidth}V${window.innerHeight}H0Z ` +
+              `M${rect.left - pad + holeRadius} ${rect.top - pad}` +
+              `h${rect.width + pad * 2 - holeRadius * 2}` +
+              `a${holeRadius} ${holeRadius} 0 0 1 ${holeRadius} ${holeRadius}` +
+              `v${rect.height + pad * 2 - holeRadius * 2}` +
+              `a${holeRadius} ${holeRadius} 0 0 1 ${-holeRadius} ${holeRadius}` +
+              `h${-(rect.width + pad * 2 - holeRadius * 2)}` +
+              `a${holeRadius} ${holeRadius} 0 0 1 ${-holeRadius} ${-holeRadius}` +
+              `v${-(rect.height + pad * 2 - holeRadius * 2)}` +
+              `a${holeRadius} ${holeRadius} 0 0 1 ${holeRadius} ${-holeRadius}Z`
+            } />
+          </svg>
 
           <motion.div
             className="absolute"

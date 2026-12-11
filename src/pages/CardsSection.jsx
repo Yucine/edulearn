@@ -123,7 +123,7 @@ function ModeSelect({ topic, onSelect, onBack }) {
       <button
         disabled={!sessionCardCount} onClick={() => setPreviewMode('flip')}
         className="rounded-2xl p-5 text-left"
-        style={{ background: 'linear-gradient(135deg, var(--primary), #C85D2A)' }}
+        style={{ background: 'var(--primary)' }}
       >
         <Icon name="LayoutGrid" size={26} style={{ color: '#fff' }} />
         <p className="font-display font-bold text-[17px] text-white mt-2">Флеш-карточки</p>
@@ -260,7 +260,7 @@ function FlipMode({ topic, subjectId, onExit }) {
         >
           <div
             className="absolute inset-0 rounded-3xl flex flex-col items-center justify-center p-6 text-center"
-            style={{ background: 'linear-gradient(135deg, var(--primary), #C85D2A)', backfaceVisibility: 'hidden', boxShadow: 'var(--shadow-pop)' }}
+            style={{ background: 'var(--primary)', backfaceVisibility: 'hidden', boxShadow: 'var(--shadow-pop)' }}
           >
             <p className="text-white/70 text-[11px] font-bold uppercase tracking-wide mb-2"><RichText>{topic.title}</RichText></p>
             <AnimatePresence mode="wait">
@@ -534,7 +534,7 @@ function ResultCard({ title, stats, gems, isImprovement, isPerfect, onExit }) {
       className="rounded-3xl p-7 text-center"
       style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}
     >
-      <div className="w-16 h-16 rounded-full mx-auto flex items-center justify-center mb-4" style={{ background: 'linear-gradient(135deg, var(--mint), var(--blue))' }}>
+      <div className="w-16 h-16 rounded-full mx-auto flex items-center justify-center mb-4" style={{ background: 'var(--mint)' }}>
         <Icon name="Sparkles" size={28} style={{ color: '#fff' }} />
       </div>
       <h2 className="font-display text-[20px] font-bold mb-1">{title}</h2>

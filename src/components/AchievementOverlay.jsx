@@ -21,7 +21,7 @@ export default function AchievementOverlay({ achievement, onDone }) {
   return (
     <motion.div
       className="fixed inset-0 z-[70] flex flex-col items-center justify-center px-6"
-      style={{ background: 'linear-gradient(180deg, #39434C, #20262D)' }}
+      style={{ background: 'var(--hero)' }}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}

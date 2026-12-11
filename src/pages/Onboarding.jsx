@@ -101,7 +101,7 @@ export default function Onboarding() {
   }
 
   return (
-    <div className="onboarding min-h-screen flex flex-col px-6 py-8 md:px-10 md:py-10 md:max-w-[680px] md:mx-auto md:w-full" style={{ background: 'linear-gradient(180deg, var(--orange-soft), var(--bg) 40%)' }}>
+    <div className="onboarding min-h-screen flex flex-col px-6 py-8 md:px-10 md:py-10 md:max-w-[680px] md:mx-auto md:w-full" style={{ background: 'var(--bg)' }}>
       {step > STEP_WELCOME && (
         <div className="flex gap-1.5 mb-6">
           {(telegramUser

@@ -13,7 +13,7 @@ export default function StreakUpOverlay({ streak, onDone }) {
   return (
     <motion.div
       className="fixed inset-0 z-[60] flex flex-col items-center justify-center px-6"
-      style={{ background: 'linear-gradient(180deg, var(--gold), var(--primary))' }}
+      style={{ background: 'var(--gold)' }}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}

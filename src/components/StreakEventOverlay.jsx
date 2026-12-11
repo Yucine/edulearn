@@ -13,7 +13,7 @@ export default function StreakEventOverlay({ event, onDone }) {
       aria-modal="true"
       aria-labelledby="streak-event-title"
       className="fixed inset-0 z-[100] flex flex-col items-center justify-center px-6 text-center text-white"
-      style={{ background: frozen ? 'linear-gradient(160deg, #3F678B, #243442)' : 'linear-gradient(160deg, #96451F, #3B2B23)' }}
+      style={{ background: frozen ? 'var(--cyan)' : 'var(--accent-ink)' }}
       initial={reducedMotion ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
     >
