@@ -19,10 +19,10 @@ export function Field({ label, hint, children }) {
   )
 }
 
-export function TextInput({ value, onChange, placeholder, mono }) {
+export function TextInput({ value, onChange, placeholder, mono, type = "text" }) {
   return (
     <input
-      type="text"
+      type={type}
       value={value ?? ''}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}

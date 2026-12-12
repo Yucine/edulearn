@@ -47,27 +47,9 @@ export default function Profile() {
 
   return (
     <div className="pb-4">
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
-      <header className="page-heading profile-actions"><button aria-label="Настройки" onClick={() => setTab('settings')}><Icon name="Settings" size={20}/></button></header>
-      <div className="px-4 pt-4 pb-3">
-        <div className="rounded-3xl p-5 flex items-center gap-4" style={{ background: 'var(--primary)' }}>
-=======
       {/* Header card */}
       <div className="px-4 pt-4 pb-3">
         <div className="rounded-3xl p-5 flex items-center gap-4" style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))' }}>
->>>>>>> parent of 8775d9b (редизайн)
-=======
-      {/* Header card */}
-      <div className="px-4 pt-4 pb-3">
-        <div className="rounded-3xl p-5 flex items-center gap-4" style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))' }}>
->>>>>>> parent of 8775d9b (редизайн)
-=======
-      {/* Header card */}
-      <div className="px-4 pt-4 pb-3">
-        <div className="rounded-3xl p-5 flex items-center gap-4" style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))' }}>
->>>>>>> parent of 8775d9b (редизайн)
           <AvatarBadge avatarId={user.avatarId} streak={user.streak} size={64} />
           <div className="flex-1 min-w-0">
             <p className="font-display font-bold text-[18px] text-white truncate">{user.name || 'Ученик'}</p>
@@ -131,19 +113,7 @@ export default function Profile() {
             <div className="h-2.5 rounded-full overflow-hidden" style={{ background: 'var(--border)' }}>
               <motion.div
                 className="h-full rounded-full"
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
-                style={{ background: 'var(--primary)' }}
-=======
                 style={{ background: 'linear-gradient(90deg, var(--amber), #FF7A45)' }}
->>>>>>> parent of 8775d9b (редизайн)
-=======
-                style={{ background: 'linear-gradient(90deg, var(--amber), #FF7A45)' }}
->>>>>>> parent of 8775d9b (редизайн)
-=======
-                style={{ background: 'linear-gradient(90deg, var(--amber), #FF7A45)' }}
->>>>>>> parent of 8775d9b (редизайн)
                 animate={{ width: `${Math.min(100, ((user.lessonsDoneToday || 0) / (user.lessonsPerDay || 1)) * 100)}%` }}
               />
             </div>
@@ -159,19 +129,7 @@ export default function Profile() {
             <div className="h-2.5 rounded-full overflow-hidden" style={{ background: 'var(--border)' }}>
               <motion.div
                 className="h-full rounded-full"
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
-                style={{ background: 'var(--primary)' }}
-=======
                 style={{ background: 'linear-gradient(90deg, var(--primary), var(--secondary))' }}
->>>>>>> parent of 8775d9b (редизайн)
-=======
-                style={{ background: 'linear-gradient(90deg, var(--primary), var(--secondary))' }}
->>>>>>> parent of 8775d9b (редизайн)
-=======
-                style={{ background: 'linear-gradient(90deg, var(--primary), var(--secondary))' }}
->>>>>>> parent of 8775d9b (редизайн)
                 animate={{ width: `${Math.min(100, (user.lessonsDoneThisWeek / user.lessonsPerWeek) * 100)}%` }}
               />
             </div>

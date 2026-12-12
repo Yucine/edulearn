@@ -85,19 +85,7 @@ export default function Admin() {
           <button onClick={() => navigate('/profile')} className="flex items-center gap-1 text-[13px] font-semibold mb-6" style={{ color: 'var(--ink-soft)' }}>
             <Icon name="ChevronLeft" size={16} /> Назад в профиль
           </button>
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
-          <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4" style={{ background: 'var(--primary)' }}>
-=======
           <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4" style={{ background: 'linear-gradient(135deg, var(--secondary), var(--primary))' }}>
->>>>>>> parent of 8775d9b (редизайн)
-=======
-          <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4" style={{ background: 'linear-gradient(135deg, var(--secondary), var(--primary))' }}>
->>>>>>> parent of 8775d9b (редизайн)
-=======
-          <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4" style={{ background: 'linear-gradient(135deg, var(--secondary), var(--primary))' }}>
->>>>>>> parent of 8775d9b (редизайн)
             <Icon name="Lock" size={24} style={{ color: '#fff' }} />
           </div>
           <h1 className="font-display text-[20px] font-bold mb-1">Вход для менеджера</h1>
@@ -487,7 +475,7 @@ function TextSearch({ value, onChange, placeholder }) {
   return (
     <div className="relative">
       <Icon name="Search" size={14} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--ink-faint)' }} />
-      <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="w-full pl-9 pr-3 py-2.5 rounded-xl border text-[12.5px] outline-none" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }} />
+      <input type="search" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="w-full pl-9 pr-3 py-2.5 rounded-xl border text-[12.5px] outline-none" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }} />
     </div>
   )
 }

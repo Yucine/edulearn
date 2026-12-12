@@ -1,14 +1,3 @@
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
-import Icon from '../components/Icon'
-import ProgressBar from '../components/ProgressBar'
-=======
->>>>>>> parent of 8775d9b (редизайн)
-=======
->>>>>>> parent of 8775d9b (редизайн)
-=======
->>>>>>> parent of 8775d9b (редизайн)
 import { useEffect, useState } from 'react'
 import { useAppStore } from '../store/useAppStore'
 import { getCourseStructure } from '../utils/course'
@@ -24,7 +13,6 @@ export default function Dashboard() {
   const user = useAppStore((s) => s.user)
   const subjects = useAppStore((s) => s.subjects)
   const setSubject = useAppStore((s) => s.setSubject)
-  const [visibleSection, setVisibleSection] = useState(null)
   const [selected, setSelected] = useState(null) // { lesson, status }
   const [newSubjectId, setNewSubjectId] = useState(null) // предмет, для которого сейчас идёт мини-онбординг
   const [showPicker, setShowPicker] = useState(false) // список предметов для добавления (по кнопке "+")
@@ -43,8 +31,7 @@ export default function Dashboard() {
       if (targetLesson) {
         const node = document.getElementById(`lesson-path-node-${targetLesson}`)
         if (node) {
-          const headerHeight = document.querySelector('.dashboard-sticky-header')?.getBoundingClientRect().height || 0
-          const top = node.getBoundingClientRect().top + window.scrollY - headerHeight - 16
+          const top = node.getBoundingClientRect().top + window.scrollY - Math.min(180, window.innerHeight * 0.22)
           window.scrollTo({ top: Math.max(0, top), behavior: 'auto' })
           return true
         }
@@ -94,19 +81,7 @@ export default function Dashboard() {
         <div className="daily-goal-card px-4 pt-2 pb-1">
           <div
             className="rounded-2xl px-4 py-3 flex items-center justify-between"
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
-            style={{ background: 'var(--primary)' }}
-=======
             style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))' }}
->>>>>>> parent of 8775d9b (редизайн)
-=======
-            style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))' }}
->>>>>>> parent of 8775d9b (редизайн)
-=======
-            style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))' }}
->>>>>>> parent of 8775d9b (редизайн)
           >
             <div>
               <p className="text-white/80 text-[11px] font-semibold">Цель дня</p>
@@ -131,27 +106,8 @@ export default function Dashboard() {
             </div>
           </div>
         </div>
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
-        {hasLessons && visibleSection && <div className="current-section-banner">
-          <Icon name={visibleSection.icon || 'BookOpen'} size={18} />
-          <span>{visibleSection.title}</span>
-        </div>}
-      </div>
-      <section className="learning-path">
-=======
       </div>
 
->>>>>>> parent of 8775d9b (редизайн)
-=======
-      </div>
-
->>>>>>> parent of 8775d9b (редизайн)
-=======
-      </div>
-
->>>>>>> parent of 8775d9b (редизайн)
       {user.subject && !hasLessons ? (
         <div role="status" className="p-6 text-center text-sm">
           {!settled ? 'Загружаем уроки…' : loadResult.ok ? 'В этом предмете пока нет уроков.' : <>
@@ -162,7 +118,6 @@ export default function Dashboard() {
       ) : user.subject ? <LessonPath
         key={user.subject}
         course={course}
-        onSectionChange={setVisibleSection}
         completedLessons={user.completedLessons}
         onLessonClick={(lesson, status, reason) => setSelected({ lesson, status, reason })}
         subjectId={user.subject}

@@ -217,7 +217,7 @@ export default function CourseEditor({ data, onChange }) {
 
           <div className="rounded-xl p-2" style={{ background: 'var(--bg)' }}>
             <div className="flex items-center gap-2 mb-2">
-              <div className="flex-1"><TextInput value={query} onChange={setQuery} placeholder="Поиск урока…" /></div>
+              <div className="flex-1"><TextInput type="search" value={query} onChange={setQuery} placeholder="Поиск урока…" /></div>
               <button onClick={addLesson} disabled={!selectedTopic} className="px-3 py-2 rounded-xl text-[12px] font-bold text-white flex items-center gap-1.5 disabled:opacity-40" style={{ background: 'var(--primary)' }}><Icon name="Plus" size={14} /> Урок</button>
             </div>
             {selectedTopic && <div className="mb-2 px-1 text-[11px]" style={{ color: 'var(--ink-faint)' }}>{selectedSection?.title} / {selectedTopic.title}</div>}

@@ -117,19 +117,7 @@ function ModeSelect({ topic, onSelect, onBack }) {
       <button
         onClick={() => setPreviewMode('flip')}
         className="rounded-2xl p-5 text-left"
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
-        style={{ background: 'var(--primary)' }}
-=======
         style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))' }}
->>>>>>> parent of 8775d9b (редизайн)
-=======
-        style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))' }}
->>>>>>> parent of 8775d9b (редизайн)
-=======
-        style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))' }}
->>>>>>> parent of 8775d9b (редизайн)
       >
         <Icon name="LayoutGrid" size={26} style={{ color: '#fff' }} />
         <p className="font-display font-bold text-[17px] text-white mt-2">Флеш-карточки</p>
@@ -264,19 +252,7 @@ function FlipMode({ topic, subjectId, onExit }) {
         >
           <div
             className="absolute inset-0 rounded-3xl flex flex-col items-center justify-center p-6 text-center"
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
-            style={{ background: 'var(--primary)', backfaceVisibility: 'hidden', boxShadow: 'var(--shadow-pop)' }}
-=======
             style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))', backfaceVisibility: 'hidden', boxShadow: 'var(--shadow-pop)' }}
->>>>>>> parent of 8775d9b (редизайн)
-=======
-            style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))', backfaceVisibility: 'hidden', boxShadow: 'var(--shadow-pop)' }}
->>>>>>> parent of 8775d9b (редизайн)
-=======
-            style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))', backfaceVisibility: 'hidden', boxShadow: 'var(--shadow-pop)' }}
->>>>>>> parent of 8775d9b (редизайн)
           >
             <p className="text-white/70 text-[11px] font-bold uppercase tracking-wide mb-2"><RichText>{topic.title}</RichText></p>
             <AnimatePresence mode="wait">
@@ -550,19 +526,7 @@ function ResultCard({ title, stats, gems, isImprovement, isPerfect, onExit }) {
       className="rounded-3xl p-7 text-center"
       style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}
     >
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
-      <div className="w-16 h-16 rounded-full mx-auto flex items-center justify-center mb-4" style={{ background: 'var(--mint)' }}>
-=======
       <div className="w-16 h-16 rounded-full mx-auto flex items-center justify-center mb-4" style={{ background: 'linear-gradient(135deg, var(--mint), #17A862)' }}>
->>>>>>> parent of 8775d9b (редизайн)
-=======
-      <div className="w-16 h-16 rounded-full mx-auto flex items-center justify-center mb-4" style={{ background: 'linear-gradient(135deg, var(--mint), #17A862)' }}>
->>>>>>> parent of 8775d9b (редизайн)
-=======
-      <div className="w-16 h-16 rounded-full mx-auto flex items-center justify-center mb-4" style={{ background: 'linear-gradient(135deg, var(--mint), #17A862)' }}>
->>>>>>> parent of 8775d9b (редизайн)
         <Icon name="Sparkles" size={28} style={{ color: '#fff' }} />
       </div>
       <h2 className="font-display text-[20px] font-bold mb-1">{title}</h2>

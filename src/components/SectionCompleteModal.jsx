@@ -10,19 +10,7 @@ export default function SectionCompleteModal({ notice, onTakeTest, onSkip }) {
   return (
     <motion.div
       className="fixed inset-0 z-[60] flex flex-col items-center justify-center px-6 text-center"
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
-      style={{ background: 'var(--primary)' }}
-=======
       style={{ background: 'linear-gradient(180deg, var(--secondary), var(--primary))' }}
->>>>>>> parent of 8775d9b (редизайн)
-=======
-      style={{ background: 'linear-gradient(180deg, var(--secondary), var(--primary))' }}
->>>>>>> parent of 8775d9b (редизайн)
-=======
-      style={{ background: 'linear-gradient(180deg, var(--secondary), var(--primary))' }}
->>>>>>> parent of 8775d9b (редизайн)
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
