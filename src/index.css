@@ -1,49 +1,40 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
 @import "tailwindcss";
 
 /* ============================================================
    Дизайн-токены приложения Gamma.exe
    ============================================================ */
 :root {
-  --bg: #F7F6F2;
-  --muted: #737C84;
-  --faint: #A3ABB1;
-  --blue: #5D86AA;
-  --gold: #E7B75B;
-  --orange-soft: #FFF0E6;
-  --blue-soft: #EAF2F8;
-  --gold-soft: #FFF5DE;
-  --lilac-soft: #F0EFF8;
-  --accent-ink: #96451F;
-  --hero: #20262D;
+  --bg: #F5F6FF;
   --surface: #FFFFFF;
-  --surface-muted: #F0EEE8;
+  --surface-muted: #F0F1FF;
 
-  --primary: #EF7B3D;
-  --primary-dark: #C85D2A;
-  --secondary: #8E88B7;
-  --secondary-dark: #635D89;
+  /* Исходная дружелюбная сине-фиолетовая палитра уроков */
+  --primary: #4F5DFF;
+  --primary-dark: #3947E8;
+  --secondary: #8057F5;
+  --secondary-dark: #6943D8;
 
-  --mint: #3F678B;         /* верные ответы / успех */
-  --coral: #AE4934;        /* ошибки */
-  --amber: #A17427;        /* стрик / огонь */
-  --cyan: #3F678B;         /* кристаллы */
+  --mint: #1FBE72;         /* верные ответы / успех */
+  --coral: #FF5A6E;        /* ошибки */
+  --amber: #FFB020;        /* стрик / огонь */
+  --cyan: #17B8C4;         /* кристаллы */
 
-  --ink: #20262D;
-  --ink-soft: #606A72;
-  --ink-faint: #737C84;
+  --ink: #24243D;
+  --ink-soft: #777B9B;
+  --ink-faint: #A7AAC5;
 
-  --border: #E7E5DF;
+  --border: #E2E5F7;
 
   --radius-sm: 12px;
-  --radius-md: 16px;
-  --radius-lg: 24px;
+  --radius-md: 18px;
+  --radius-lg: 26px;
   --radius-pill: 999px;
 
-  --shadow-card: 0 0 0 1px var(--border), 0 4px 14px rgb(32 38 45 / 4%);
-  --shadow-pop: 0 10px 24px rgba(32,38,45, 0.12);
+  --shadow-card: 0 2px 10px rgba(92, 67, 124, 0.055), 0 1px 2px rgba(92,67,124,0.035);
+  --shadow-pop: 0 10px 24px rgba(92, 67, 124, 0.12);
 
-  --font-display: 'Inter', system-ui, sans-serif;
+  --font-display: 'Baloo 2', 'Inter', system-ui, sans-serif;
   --font-body: 'Inter', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', 'Space Mono', monospace;
 }
@@ -120,30 +111,93 @@ button {
 /* Тёмная тема — те же компоненты используют токены, поэтому тема переключается целиком. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #171D23;
-  --orange-soft: #3B2B23;
-  --blue-soft: #243442;
-  --gold-soft: #3B3425;
-  --lilac-soft: #333142;
-  --accent-ink: #F2A16E;
-  --mint: #9EBED8;
-  --cyan: #9EBED8;
-  --amber: #E7B75B;
-  --coral: #F1A78C;
-  --hero: #2A343E;
-  --surface: #222A32;
-  --surface-muted: #2A343E;
-  --primary: #EF7B3D;
-  --primary-dark: #F2A16E;
-  --secondary: #B7AFDA;
-  --secondary-dark: #CEC9E7;
-  --ink: #F4F2ED;
-  --ink-soft: #AAB3BA;
-  --ink-faint: #95A1AB;
-  --border: #39434C;
+  --bg: #171A2B;
+  --surface: #22263B;
+  --surface-muted: #2D324B;
+  --primary: #A8B0FF;
+  --primary-dark: #8D98FF;
+  --secondary: #B39AFF;
+  --secondary-dark: #C7B8FF;
+  --ink: #F5F6FF;
+  --ink-soft: #C0C5E0;
+  --ink-faint: #8F96B8;
+  --border: #3A405C;
   --shadow-card: 0 2px 12px rgba(8,4,14,.16);
   --shadow-pop: 0 10px 24px rgba(8,4,14,.25);
 }
+
+/* На компьютере интерфейс ощущается как приложение: случайное выделение
+   текста отключено, при этом поля ввода остаются редактируемыми. */
+@media (hover: hover) and (pointer: fine) and (min-width: 900px) {
+  body, #root, #root *:not(input):not(textarea):not([contenteditable="true"]) {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  input, textarea, [contenteditable="true"] {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+}
+
+/* Responsive layout: the desktop class describes input capability, while the
+   actual viewport width decides between desktop and compact/mobile layout.
+   Matching breakpoints avoid the 760–767px gap where neither layout fit well. */
+@media (hover: hover) and (pointer: fine) {
+  html.eduquest-desktop #root,
+  html.eduquest-desktop body { width: 100%; min-width: 0; }
+  html.eduquest-desktop .hidden.md\:flex { display: flex !important; }
+  html.eduquest-desktop .md\:hidden { display: none !important; }
+}
+
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  html.eduquest-desktop .max-w-\[430px\] { max-width: none !important; }
+  html.eduquest-desktop .md\:max-w-none { max-width: none !important; }
+  html.eduquest-desktop .md\:flex-1 { flex: 1 1 0% !important; }
+  html.eduquest-desktop .md\:min-w-0 { min-width: 0 !important; }
+  html.eduquest-desktop .md\:pt-2 { padding-top: .5rem !important; }
+  html.eduquest-desktop .md\:pb-8 { padding-bottom: 2rem !important; }
+}
+
+/* When a desktop user narrows the window, smoothly fall back to the same
+   compact composition as a phone without leaving side gutters or overflow. */
+@media (max-width: 767px) {
+  html.eduquest-desktop #root,
+  html.eduquest-desktop body { width: 100%; min-width: 0; }
+  html.eduquest-desktop .max-w-\[430px\] { max-width: none !important; }
+  html.eduquest-desktop .hidden.md\:flex { display: none !important; }
+  html.eduquest-desktop .md\:hidden { display: flex !important; }
+  html.eduquest-desktop .md\:flex-1 { flex: initial !important; }
+  html.eduquest-desktop .md\:min-w-0 { min-width: initial !important; }
+}
+
+/* Avoid abrupt width jumps on the shell and cards during window resizing. */
+#root, #root main, #root [data-responsive-shell] {
+  transition: padding 160ms ease, gap 160ms ease, max-width 160ms ease;
+}
+
+/* Desktop header: keep greeting/avatar on the first row and align resource
+   counters with the subject pills on the second row. */
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .top-stats-bar { position: relative; min-height: 68px; }
+  .top-stats-values {
+    position: absolute;
+    top: 61px;
+    right: 16px;
+    z-index: 2;
+  }
+  .dashboard-sticky-header .top-stats-values { gap: 8px; }
+  .dashboard-sticky-header .top-stats-values button { padding: 6px 10px; }
+  .dashboard-sticky-header .top-stats-values + * { min-width: 0; }
+  .dashboard-sticky-header .top-stats-bar + div { padding-right: 250px; }
+}
+
+/* The daily goal remains colorful in light mode, but its gradient is calmer
+   in dark mode so it doesn't glow against the dark canvas. */
+:root[data-theme="dark"] .daily-goal-card > div {
+  background: linear-gradient(135deg, #4A4F91 0%, #62518F 100%) !important;
+}
+:root[data-theme="dark"] .daily-goal-card > div > div:first-child p:first-child { color: rgba(255,255,255,.78) !important; }
+:root[data-theme="dark"] .daily-goal-card > div > div:first-child p:last-child { color: rgba(255,255,255,.68) !important; }
 
 .match-task { margin-inline: auto; }
 .match-task .grid > div > button { text-align: center; }
@@ -156,8 +210,8 @@ button {
   transition: background-color 180ms ease, color 180ms ease;
 }
 :root[data-theme="dark"] .boot-splash {
-  background: #171D23 !important;
-  color: #F7F6F2;
+  background: #171A2B !important;
+  color: #F5F6FF;
 }
 
 /* Matching activity stays centered in wide desktop layouts instead of stretching
@@ -172,6 +226,7 @@ button {
     margin-inline: auto;
   }
 }
+<<<<<<< HEAD
 
 :root {
   --path-line: color-mix(in srgb, var(--primary) 36%, var(--border));
@@ -366,3 +421,5 @@ nav a[aria-current=page]{background:var(--orange-soft);color:var(--accent-ink)!i
   .home-aside {grid-area:2/2}
   .dashboard-sticky-header .daily-goal-card {padding:8px 16px 4px}
 }
+=======
+>>>>>>> parent of 8775d9b (редизайн)

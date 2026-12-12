@@ -1,6 +1,5 @@
 import Icon from '../Icon'
-import { Field, TextInput, TextArea, EntityCard, AddButton } from './fields'
-import { listOps, makeId } from './listEditing'
+import { Field, TextInput, TextArea, EntityCard, AddButton, listOps, makeId } from './fields'
 
 // {subject, sections: [{id, title, icon, notes: [{
 //   id, title, summary, legacy premiumOnly,

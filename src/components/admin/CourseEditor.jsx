@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react'
 import Icon from '../Icon'
 import RichText from '../RichText'
-import { Field, TextInput, TextArea, NumberInput, Select, BoolSelect, Toggle, EntityCard, AddButton } from './fields'
-import { listOps, makeId } from './listEditing'
+import { Field, TextInput, TextArea, NumberInput, Select, BoolSelect, Toggle, EntityCard, AddButton, listOps, makeId } from './fields'
 
 const LESSON_TYPES = [
   { value: 'new', label: 'Новая тема' },
@@ -225,7 +224,7 @@ export default function CourseEditor({ data, onChange }) {
             <div className="flex flex-col gap-1.5">
               {filteredLessons.map((lesson, i) => (
                 <div key={lesson.id} className="rounded-xl p-2.5 flex items-center gap-2" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}>
-                  <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style={{ background: lesson.type === 'final' ? 'rgba(244,122,98,.12)' : 'var(--orange-soft)', color: lesson.type === 'final' ? 'var(--coral)' : 'var(--primary)' }}><Icon name={lesson.type === 'final' ? 'Trophy' : lesson.type === 'reinforce' ? 'RotateCcw' : 'BookOpen'} size={15} /></div>
+                  <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style={{ background: lesson.type === 'final' ? 'rgba(244,122,98,.12)' : 'rgba(79,93,255,.09)', color: lesson.type === 'final' ? 'var(--coral)' : 'var(--primary)' }}><Icon name={lesson.type === 'final' ? 'Trophy' : lesson.type === 'reinforce' ? 'RotateCcw' : 'BookOpen'} size={15} /></div>
                   <button onClick={() => openLesson(lesson)} className="text-left min-w-0 flex-1"><span className="block text-[12.5px] font-bold truncate">{lesson.title || 'Без названия'}</span><span className="block text-[10.5px]" style={{ color: 'var(--ink-faint)' }}>{LESSON_TYPES.find((t) => t.value === lesson.type)?.label || 'Урок'} · {(lesson.tasks || []).length} заданий · {(lesson.theory || []).length} страниц</span></button>
                   <div className="flex items-center gap-0.5"><button onClick={() => moveLesson((selectedTopic.lessons || []).findIndex((l) => l.id === lesson.id), -1)} className="p-1 disabled:opacity-20" disabled={i === 0}><Icon name="ChevronUp" size={12} /></button><button onClick={() => moveLesson((selectedTopic.lessons || []).findIndex((l) => l.id === lesson.id), 1)} className="p-1 disabled:opacity-20" disabled={i === filteredLessons.length - 1}><Icon name="ChevronDown" size={12} /></button><button onClick={() => duplicateLesson(lesson)} className="p-1" title="Дублировать"><Icon name="Copy" size={12} /></button><button onClick={() => deleteLesson(lesson.id)} className="p-1" title="Удалить" style={{ color: 'var(--coral)' }}><Icon name="Trash2" size={12} /></button></div>
                 </div>

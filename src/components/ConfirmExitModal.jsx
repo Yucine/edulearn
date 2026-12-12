@@ -1,4 +1,3 @@
-import Button from './Button'
 import { motion, AnimatePresence } from 'framer-motion'
 import Icon from './Icon'
 
@@ -8,7 +7,7 @@ export default function ConfirmExitModal({ open, onConfirm, onCancel }) {
       {open && (
         <motion.div
           className="fixed inset-0 z-[60] flex items-center justify-center px-6"
-          style={{ background: 'rgba(21,25,34,0.5)' }}
+          style={{ background: 'rgba(20,20,50,0.5)' }}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -24,7 +23,7 @@ export default function ConfirmExitModal({ open, onConfirm, onCancel }) {
           >
             <div
               className="w-14 h-14 rounded-full mx-auto flex items-center justify-center mb-4"
-              style={{ background: 'var(--gold-soft)' }}
+              style={{ background: 'rgba(255,90,110,0.12)' }}
             >
               <Icon name="X" size={26} style={{ color: 'var(--coral)' }} />
             </div>
@@ -33,7 +32,13 @@ export default function ConfirmExitModal({ open, onConfirm, onCancel }) {
               Текущий прогресс не сохранится, если ты сейчас выйдешь.
             </p>
             <div className="flex gap-2.5">
-              <Button variant="secondary" className="flex-1" onClick={onCancel}>Остаться</Button>
+              <button
+                onClick={onCancel}
+                className="flex-1 py-3 rounded-2xl font-bold text-[13.5px]"
+                style={{ background: 'var(--surface-muted)', color: 'var(--ink)' }}
+              >
+                Остаться
+              </button>
               <button
                 onClick={onConfirm}
                 className="flex-1 py-3 rounded-2xl font-bold text-[13.5px] text-white"

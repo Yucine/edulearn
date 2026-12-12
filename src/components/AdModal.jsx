@@ -16,7 +16,11 @@ export default function AdModal({ mode = 'donation', onClose }) {
   return (
     <motion.div
       className="fixed inset-0 z-[70] flex flex-col items-center justify-center px-6 text-center"
+<<<<<<< HEAD
       style={{ background: isSocial ? 'var(--hero)' : 'var(--primary)' }}
+=======
+      style={{ background: isSocial ? 'linear-gradient(180deg, #4A2B70, #6A4A8A)' : 'linear-gradient(180deg, #FFB020, #FF7A45)' }}
+>>>>>>> parent of 8775d9b (редизайн)
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -39,7 +43,7 @@ export default function AdModal({ mode = 'donation', onClose }) {
 
       {isSocial ? (
         SOCIAL_URL ? (
-          <a href={SOCIAL_URL} target="_blank" rel="noreferrer" onClick={onClose} className="w-full max-w-[280px] py-3.5 rounded-2xl font-bold mb-3 text-center" style={{ background: '#fff', color: '#20262D' }}>
+          <a href={SOCIAL_URL} target="_blank" rel="noreferrer" onClick={onClose} className="w-full max-w-[280px] py-3.5 rounded-2xl font-bold mb-3 text-center" style={{ background: '#fff', color: '#4A2B70' }}>
             Подписаться на соцсети
           </a>
         ) : null
@@ -54,7 +58,7 @@ export default function AdModal({ mode = 'donation', onClose }) {
               rel="noreferrer"
               onClick={onClose}
               className="w-full max-w-[280px] py-3.5 rounded-2xl font-bold mb-3 text-center"
-              style={{ background: '#fff', color: 'var(--primary)' }}
+              style={{ background: '#fff', color: '#FF7A45' }}
             >
               Поддержать на Бусти
             </a>

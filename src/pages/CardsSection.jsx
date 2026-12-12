@@ -1,6 +1,3 @@
-import Button from '../components/Button'
-import ProgressBar from '../components/ProgressBar'
-import { matchesMaterial } from '../utils/materialSearch'
 import MaterialLoadState from '../components/MaterialLoadState'
 import { useMaterialContent } from '../utils/useMaterialContent'
 import RichText from '../components/RichText'
@@ -62,7 +59,7 @@ const MATCH_DURATION = 60
 
 // Раздел "Карточки" внутри объединённой страницы "Материалы" — предмет
 // выбирается снаружи (общий переключатель на всю страницу материалов)
-export default function CardsSection({ subjectId, query, onDepthChange }) {
+export default function CardsSection({ subjectId, onDepthChange }) {
   const [topicId, setTopicId] = useState(null)
   const [session, setSession] = useState(null)
   const mode = session?.mode // null | 'flip' | 'match'
@@ -86,7 +83,7 @@ export default function CardsSection({ subjectId, query, onDepthChange }) {
   return (
     <div>
       {!topic && !subjectData.topics.length && <MaterialLoadState subject={subjectId} kind="flashcards" empty="Карточек пока нет." />}
-      {!topic && <TopicSelect query={query} subjectData={subjectData} onSelect={setTopicId} />}
+      {!topic && <TopicSelect subjectData={subjectData} onSelect={setTopicId} />}
       {topic && !mode && <ModeSelect topic={topic} onSelect={(mode) => setSession({ mode, topic })} onBack={() => setTopicId(null)} />}
       {topic && mode === 'flip' && <FlipMode topic={topic} subjectId={subjectId} onExit={() => setSession(null)} />}
       {topic && mode === 'match' && <MatchMode topic={topic} subjectId={subjectId} onExit={() => setSession(null)} />}
@@ -94,14 +91,11 @@ export default function CardsSection({ subjectId, query, onDepthChange }) {
   )
 }
 
-function TopicSelect({ subjectData, query, onSelect }) {
-  const records = useAppStore((s) => s.user.bestFlashcardFlipByTopic)
-  const topics = subjectData.topics.filter((t) => matchesMaterial(query, t.title, t.cards))
+function TopicSelect({ subjectData, onSelect }) {
   return (
     <div className="flex flex-col gap-2.5">
-      {query && !topics.length && subjectData.topics.length > 0 && <p role="status">Тем по этому запросу нет.</p>}
-      {topics.map((t,i) => (
-        <MaterialListItem index={i} progress={records[t.id]?.total ? records[t.id].known / records[t.id].total : 0} key={t.id} title={t.title} subtitle={`Карточки · ${t.cards.length}`} onClick={() => onSelect(t.id)} />
+      {subjectData.topics.map((t) => (
+        <MaterialListItem key={t.id} title={t.title} subtitle={`Карточки · ${t.cards.length}`} onClick={() => onSelect(t.id)} />
       ))}
     </div>
   )
@@ -121,9 +115,13 @@ function ModeSelect({ topic, onSelect, onBack }) {
       </button>
 
       <button
-        disabled={!sessionCardCount} onClick={() => setPreviewMode('flip')}
+        onClick={() => setPreviewMode('flip')}
         className="rounded-2xl p-5 text-left"
+<<<<<<< HEAD
         style={{ background: 'var(--primary)' }}
+=======
+        style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))' }}
+>>>>>>> parent of 8775d9b (редизайн)
       >
         <Icon name="LayoutGrid" size={26} style={{ color: '#fff' }} />
         <p className="font-display font-bold text-[17px] text-white mt-2">Флеш-карточки</p>
@@ -134,7 +132,7 @@ function ModeSelect({ topic, onSelect, onBack }) {
       </button>
 
       <button
-        disabled={!sessionCardCount} onClick={() => setPreviewMode('match')}
+        onClick={() => setPreviewMode('match')}
         data-tour-target="match-mode-button"
         className="rounded-2xl p-5 text-left border-2"
         style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
@@ -149,7 +147,6 @@ function ModeSelect({ topic, onSelect, onBack }) {
         )}
       </button>
 
-      {!sessionCardCount && <p className="subtitle" role="status">В этой теме пока нет карточек.</p>}
       {previewMode === 'flip' && (
         <PreviewSheet
           badge="Карточки"
@@ -249,18 +246,21 @@ function FlipMode({ topic, subjectId, onExit }) {
         </div>
       </div>
 
-      <ProgressBar className="mb-5" label="Прогресс сессии" value={idx + 1} total={session.length}/>
-      <div className="[perspective:1200px] mb-6" style={{ height: 'clamp(240px, 42dvh, 420px)' }}>
-        <motion.button aria-label="Перевернуть карточку"
+      <div className="[perspective:1200px] mb-6" style={{ height: 220 }}>
+        <motion.div
           onClick={() => !transitioning && setFlipped((f) => !f)}
           animate={{ rotateY: flipped ? 180 : 0 }}
           transition={{ duration: 0.18 }}
-          className="flash-face relative w-full h-full cursor-pointer"
+          className="relative w-full h-full cursor-pointer"
           style={{ transformStyle: 'preserve-3d' }}
         >
           <div
             className="absolute inset-0 rounded-3xl flex flex-col items-center justify-center p-6 text-center"
+<<<<<<< HEAD
             style={{ background: 'var(--primary)', backfaceVisibility: 'hidden', boxShadow: 'var(--shadow-pop)' }}
+=======
+            style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))', backfaceVisibility: 'hidden', boxShadow: 'var(--shadow-pop)' }}
+>>>>>>> parent of 8775d9b (редизайн)
           >
             <p className="text-white/70 text-[11px] font-bold uppercase tracking-wide mb-2"><RichText>{topic.title}</RichText></p>
             <AnimatePresence mode="wait">
@@ -293,20 +293,20 @@ function FlipMode({ topic, subjectId, onExit }) {
               </motion.div>
             </AnimatePresence>
           </div>
-        </motion.button>
+        </motion.div>
       </div>
 
       {flipped ? (
         <div className="flex gap-3">
-          <button onClick={() => mark(false)} className="flex-1 py-3.5 rounded-2xl font-bold" style={{ background: 'var(--gold-soft)', color: 'var(--coral)' }}>
+          <button onClick={() => mark(false)} className="flex-1 py-3.5 rounded-2xl font-bold" style={{ background: 'rgba(255,90,110,0.1)', color: 'var(--coral)' }}>
             Не знал
           </button>
-          <button onClick={() => mark(true)} className="flex-1 py-3.5 rounded-2xl font-bold" style={{ background: 'var(--blue-soft)', color: 'var(--mint)' }}>
+          <button onClick={() => mark(true)} className="flex-1 py-3.5 rounded-2xl font-bold" style={{ background: 'rgba(31,190,114,0.1)', color: 'var(--mint)' }}>
             Знал
           </button>
         </div>
       ) : (
-        <Button className="w-full" disabled={transitioning} onClick={() => setFlipped(true)}>Показать ответ</Button>
+        <p className="text-center text-[12.5px]" style={{ color: 'var(--ink-faint)' }}>Переверни карточку, чтобы увидеть формулу</p>
       )}
     </div>
   )
@@ -446,7 +446,7 @@ function MatchMode({ topic, subjectId, onExit }) {
       <ConfirmExitModal open={showConfirm} onConfirm={onExit} onCancel={() => setShowConfirm(false)} />
       <div className="flex items-center justify-between mb-4">
         <button onClick={requestExit}><Icon name="ChevronLeft" /></button>
-        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full font-mono-num font-bold text-[13px]" style={{ background: timeLeft <= 10 ? 'var(--gold-soft)' : 'var(--surface-muted)', color: timeLeft <= 10 ? 'var(--coral)' : 'var(--ink)' }}>
+        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full font-mono-num font-bold text-[13px]" style={{ background: timeLeft <= 10 ? 'rgba(255,90,110,0.12)' : 'var(--surface-muted)', color: timeLeft <= 10 ? 'var(--coral)' : 'var(--ink)' }}>
           <Icon name="Timer" size={15} /> {timeLeft}с
         </div>
       </div>
@@ -474,7 +474,7 @@ function MatchMode({ topic, subjectId, onExit }) {
                     className="flex min-h-[76px] w-full items-center justify-center rounded-2xl border-2 p-3.5 text-center"
                     style={{
                       borderColor: isDone ? 'var(--mint)' : isSelected ? 'var(--primary)' : 'var(--border)',
-                      background: isDone ? 'var(--blue-soft)' : isSelected ? 'var(--orange-soft)' : 'var(--surface)',
+                      background: isDone ? 'rgba(31,190,114,0.08)' : isSelected ? 'rgba(79,93,255,0.08)' : 'var(--surface)',
                     }}
                   >
                     <Formula latex={card.expr || card.latex} fallback={card.formula} size="sm" color="var(--secondary-dark)" />
@@ -507,7 +507,7 @@ function MatchMode({ topic, subjectId, onExit }) {
                   className="rounded-2xl p-3.5 min-h-[76px] flex items-center justify-center text-center border-2"
                   style={{
                     borderColor: isDone ? 'var(--mint)' : isSelected ? 'var(--primary)' : 'var(--border)',
-                    background: isDone ? 'var(--blue-soft)' : isSelected ? 'var(--orange-soft)' : 'var(--surface)',
+                    background: isDone ? 'rgba(31,190,114,0.08)' : isSelected ? 'rgba(79,93,255,0.08)' : 'var(--surface)',
                   }}
                 >
                   <span className="text-[12.5px] font-semibold"><RichText>{card.name}</RichText></span>
@@ -534,7 +534,11 @@ function ResultCard({ title, stats, gems, isImprovement, isPerfect, onExit }) {
       className="rounded-3xl p-7 text-center"
       style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}
     >
+<<<<<<< HEAD
       <div className="w-16 h-16 rounded-full mx-auto flex items-center justify-center mb-4" style={{ background: 'var(--mint)' }}>
+=======
+      <div className="w-16 h-16 rounded-full mx-auto flex items-center justify-center mb-4" style={{ background: 'linear-gradient(135deg, var(--mint), #17A862)' }}>
+>>>>>>> parent of 8775d9b (редизайн)
         <Icon name="Sparkles" size={28} style={{ color: '#fff' }} />
       </div>
       <h2 className="font-display text-[20px] font-bold mb-1">{title}</h2>
@@ -551,7 +555,7 @@ function ResultCard({ title, stats, gems, isImprovement, isPerfect, onExit }) {
       </div>
 
       {gems > 0 ? (
-        <div className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full font-bold mb-6" style={{ background: 'var(--blue-soft)', color: 'var(--cyan)' }}>
+        <div className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full font-bold mb-6" style={{ background: 'rgba(23,184,196,0.1)', color: 'var(--cyan)' }}>
           <Icon name="Gem" size={16} /> +{gems} кристаллов
         </div>
       ) : !isPerfect ? (

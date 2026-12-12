@@ -23,7 +23,7 @@ export default function TrueFalseTask({ task, hintLevel, onAnswer, hideFeedback 
       <TaskImage task={task} />
 
       {hintLevel >= 1 && ((task.hint1 ?? task.hint) || (hintLevel >= 2 && task.hint2)) && (
-        <div className="flex items-start gap-2 mt-3 mb-2 p-3 rounded-xl" style={{ background: 'var(--gold-soft)' }}>
+        <div className="flex items-start gap-2 mt-3 mb-2 p-3 rounded-xl" style={{ background: 'rgba(255,176,32,0.12)' }}>
           <Icon name="Lightbulb" size={16} style={{ color: 'var(--amber)' }} className="mt-0.5 shrink-0" />
           <p className="text-[13px]" style={{ color: 'var(--ink-soft)' }}><RichText>{hintLevel >= 2 && task.hint2 ? task.hint2 : (task.hint1 ?? task.hint)}</RichText></p>
         </div>
@@ -53,7 +53,7 @@ export default function TrueFalseTask({ task, hintLevel, onAnswer, hideFeedback 
               className="flex-1 py-4 rounded-2xl font-bold text-[15px] border-2"
               style={{
                 borderColor: showCorrectPick ? 'var(--mint)' : showWrong ? 'var(--coral)' : showNeutralPick ? 'var(--primary)' : 'var(--border)',
-                background: showCorrectPick ? 'var(--blue-soft)' : showWrong ? 'var(--gold-soft)' : showNeutralPick ? 'var(--orange-soft)' : 'var(--surface)',
+                background: showCorrectPick ? 'rgba(31,190,114,0.1)' : showWrong ? 'rgba(255,90,110,0.1)' : showNeutralPick ? 'rgba(79,93,255,0.08)' : 'var(--surface)',
               }}
             >
               {opt.label}

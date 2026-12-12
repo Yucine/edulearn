@@ -21,7 +21,11 @@ export default function AchievementOverlay({ achievement, onDone }) {
   return (
     <motion.div
       className="fixed inset-0 z-[70] flex flex-col items-center justify-center px-6"
+<<<<<<< HEAD
       style={{ background: 'var(--hero)' }}
+=======
+      style={{ background: 'linear-gradient(180deg, #6A4A8A, #4A2B70)' }}
+>>>>>>> parent of 8775d9b (редизайн)
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}

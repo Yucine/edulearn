@@ -1,4 +1,4 @@
-import BottomSheet from './BottomSheet'
+import { motion, AnimatePresence } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
 import Icon from './Icon'
 
@@ -13,9 +13,27 @@ export default function LessonPreviewSheet({ lesson, status, reason, accuracy, o
   if (!lesson) return null
 
   return (
-    <BottomSheet label={lesson.title} onClose={onClose}>
+    <AnimatePresence>
+      <motion.div
+        className="fixed inset-0 z-50 flex items-end justify-center"
+        style={{ background: 'rgba(20,20,50,0.42)' }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        onClick={onClose}
+      >
+        <motion.div
+          className="max-h-[90dvh] overflow-y-auto [overflow-wrap:anywhere] w-full max-w-[430px] rounded-t-[28px] p-6 pb-8"
+          style={{ background: 'var(--surface)' }}
+          initial={{ y: '100%' }}
+          animate={{ y: 0 }}
+          exit={{ y: '100%' }}
+          transition={{ type: 'spring', damping: 28, stiffness: 300 }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="w-10 h-1.5 rounded-full mx-auto mb-5" style={{ background: 'var(--border)' }} />
 
-          <div className="flex flex-col items-start text-left gap-1 mb-1">
+          <div className="flex flex-col items-center text-center gap-1 mb-1">
             <span
               className="text-[11px] font-bold px-2 py-0.5 rounded-full"
               style={{ background: 'var(--surface-muted)', color: 'var(--primary)' }}
@@ -27,11 +45,10 @@ export default function LessonPreviewSheet({ lesson, status, reason, accuracy, o
             </span>
           </div>
 
-          <h2 className="text-left font-display text-[22px] font-bold mb-4" style={{ color: 'var(--ink)' }}>
+          <h2 className="text-center font-display text-[22px] font-bold mb-4" style={{ color: 'var(--ink)' }}>
             {lesson.title}
           </h2>
 
-          {lesson.description && <p className="subtitle mb-4">{lesson.description}</p>}
           <div className="flex gap-3 mb-6">
             <div className="flex-1 rounded-2xl p-3 flex flex-col items-center gap-1" style={{ background: 'var(--surface-muted)' }}>
               <Icon name="Timer" size={18} style={{ color: 'var(--ink-soft)' }} />
@@ -70,7 +87,7 @@ export default function LessonPreviewSheet({ lesson, status, reason, accuracy, o
               {typeof accuracy === 'number' && (
                 <div
                   className="w-full rounded-2xl py-3 px-4 mb-3 flex items-center justify-between"
-                  style={{ background: accuracy >= 80 ? 'var(--blue-soft)' : 'var(--surface-muted)' }}
+                  style={{ background: accuracy >= 80 ? 'rgba(31,190,114,0.08)' : 'var(--surface-muted)' }}
                 >
                   <div className="flex items-center gap-2">
                     <Icon name={accuracy >= 80 ? 'Check' : 'Info'} size={16} style={{ color: accuracy >= 80 ? 'var(--mint)' : 'var(--ink-soft)' }} />
@@ -90,6 +107,8 @@ export default function LessonPreviewSheet({ lesson, status, reason, accuracy, o
               </button>
             </>
           )}
-    </BottomSheet>
+        </motion.div>
+      </motion.div>
+    </AnimatePresence>
   )
 }

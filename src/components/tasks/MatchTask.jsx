@@ -152,7 +152,7 @@ export default function MatchTask({ task, hintLevel, onAnswer }) {
       </p>
 
       {hintLevel >= 1 && ((task.hint1 ?? task.hint) || (hintLevel >= 2 && task.hint2)) && (
-        <div className="flex items-start gap-2 mb-2 p-3 rounded-xl" style={{ background: 'var(--gold-soft)' }}>
+        <div className="flex items-start gap-2 mb-2 p-3 rounded-xl" style={{ background: 'rgba(255,176,32,0.12)' }}>
           <Icon name="Lightbulb" size={16} style={{ color: 'var(--amber)' }} className="mt-0.5 shrink-0" />
           <p className="text-[13px]" style={{ color: 'var(--ink-soft)' }}><RichText>{hintLevel >= 2 && task.hint2 ? task.hint2 : (task.hint1 ?? task.hint)}</RichText></p>
         </div>
@@ -173,7 +173,7 @@ export default function MatchTask({ task, hintLevel, onAnswer }) {
                 className="w-full min-w-0 px-2 sm:px-3 py-3 rounded-xl text-left border-2 min-h-[52px] flex items-center justify-center break-words"
                 style={{
                   borderColor: isDone ? 'var(--mint)' : isSelected ? 'var(--primary)' : 'var(--border)',
-                  background: isDone ? 'var(--blue-soft)' : isSelected ? 'var(--orange-soft)' : 'var(--surface)',
+                  background: isDone ? 'rgba(31,190,114,0.1)' : isSelected ? 'rgba(79,93,255,0.08)' : 'var(--surface)',
                   opacity: isDone ? 0.38 : 1,
                 }}
               >
@@ -196,7 +196,7 @@ export default function MatchTask({ task, hintLevel, onAnswer }) {
                 className="w-full min-w-0 px-2 sm:px-3 py-3 rounded-xl text-[13px] font-semibold text-left border-2 min-h-[52px] flex items-center break-words"
                 style={{
                   borderColor: isDone ? 'var(--mint)' : isWrong ? 'var(--coral)' : isSelected ? 'var(--primary)' : 'var(--border)',
-                  background: isDone ? 'var(--blue-soft)' : isWrong ? 'var(--gold-soft)' : isSelected ? 'var(--orange-soft)' : 'var(--surface)',
+                  background: isDone ? 'rgba(31,190,114,0.1)' : isWrong ? 'rgba(255,90,110,0.1)' : isSelected ? 'rgba(79,93,255,0.08)' : 'var(--surface)',
                   opacity: isDone ? 0.38 : 1,
                 }}
               >

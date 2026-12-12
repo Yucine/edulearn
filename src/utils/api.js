@@ -24,11 +24,9 @@ function getInitData() {
 // В продакшн-сборке (import.meta.env.DEV === false) это всегда пусто —
 // сервер в NODE_ENV=production и вовсе игнорирует devTelegramId (см.
 // server/src/telegramAuth.js), так что это не открывает лазейку в проде.
-let sessionDevId = null
 function getDevTelegramId() {
   if (!import.meta.env.DEV || typeof window === 'undefined') return null
-  sessionDevId = new URLSearchParams(window.location.search).get('devTelegramId') || sessionDevId
-  return sessionDevId
+  return new URLSearchParams(window.location.search).get('devTelegramId')
 }
 
 async function apiPost(path, body, options) {

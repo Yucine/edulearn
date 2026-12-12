@@ -101,7 +101,11 @@ export default function Onboarding() {
   }
 
   return (
+<<<<<<< HEAD
     <div className="onboarding min-h-screen flex flex-col px-6 py-8 md:px-10 md:py-10 md:max-w-[680px] md:mx-auto md:w-full" style={{ background: 'var(--bg)' }}>
+=======
+    <div className="min-h-screen flex flex-col px-6 py-8 md:px-10 md:py-10 md:max-w-[1000px] md:mx-auto md:w-full" style={{ background: 'linear-gradient(180deg, #F0EAF6, var(--bg) 40%)' }}>
+>>>>>>> parent of 8775d9b (редизайн)
       {step > STEP_WELCOME && (
         <div className="flex gap-1.5 mb-6">
           {(telegramUser
@@ -121,9 +125,9 @@ export default function Onboarding() {
                 initial={{ scale: 0.6, rotate: -10 }}
                 animate={{ scale: 1, rotate: 0 }}
                 transition={{ type: 'spring', stiffness: 200, damping: 12 }}
-                className="welcome-mascot flex items-center justify-center mb-5"
+                className="w-28 h-28 flex items-center justify-center mb-5"
               >
-                <Mascot pose="confident" size={200} animate />
+                <Mascot pose="confident" size={118} animate />
               </motion.div>
               <h1 className="font-display text-[26px] font-bold mb-3">Привет, меня зовут Квант!</h1>
               <p className="text-[15px] leading-relaxed max-w-[320px]" style={{ color: 'var(--ink-soft)' }}>

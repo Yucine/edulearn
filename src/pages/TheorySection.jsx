@@ -1,4 +1,3 @@
-import { matchesMaterial } from '../utils/materialSearch'
 import MaterialLoadState from '../components/MaterialLoadState'
 import { useMaterialContent } from '../utils/useMaterialContent'
 import { useEffect, useState } from 'react'
@@ -13,17 +12,14 @@ import MaterialListItem from '../components/MaterialListItem'
 
 // Раздел "Теория" внутри объединённой страницы "Материалы" — предмет
 // выбирается снаружи (общий переключатель на всю страницу материалов)
-export default function TheorySection({ subjectId, query, onDepthChange }) {
+export default function TheorySection({ subjectId, onDepthChange }) {
   const [noteId, setNoteId] = useState(null)
   const [sectionId, setSectionId] = useState(null)
   useMaterialContent(subjectId, 'theory')
 
   const data = getTheory(subjectId)
-  const sections = data.sections.filter((section) => matchesMaterial(query, section.title, section.notes))
   const activeSection = data.sections.find((section) => section.id === sectionId)
   const activeNote = activeSection?.notes.find((note) => note.id === noteId)
-  const visibleNotes = activeSection?.notes.filter((note) => matchesMaterial(query, activeSection.title, note)) || []
-  const noteIndex = visibleNotes.findIndex((note) => note.id === noteId)
   const youtubeEmbedUrl = (url) => {
     if (!url) return null
     try {
@@ -68,9 +64,8 @@ export default function TheorySection({ subjectId, query, onDepthChange }) {
       {!activeSection && (
         <div className="flex flex-col gap-2.5">
           {!data.sections.length && <MaterialLoadState subject={subjectId} kind="theory" empty="Конспектов пока нет." />}
-          {query && !sections.length && data.sections.length > 0 && <p role="status">Конспектов по этому запросу нет.</p>}
-          {sections.map((section,i) => (
-            <MaterialListItem index={i} key={section.id} title={section.title} subtitle={`Темы · ${section.notes.length}`} onClick={() => setSectionId(section.id)} />
+          {data.sections.map((section) => (
+            <MaterialListItem key={section.id} title={section.title} subtitle={`Темы · ${section.notes.length}`} onClick={() => setSectionId(section.id)} />
           ))}
         </div>
       )}
@@ -84,7 +79,7 @@ export default function TheorySection({ subjectId, query, onDepthChange }) {
             <Icon name={activeSection.icon || 'BookOpen'} size={21} style={{ color: 'var(--primary)' }} /> <RichText>{activeSection.title}</RichText>
           </h2>
           <div className="flex flex-col gap-2.5">
-            {visibleNotes.map((note) => (
+            {activeSection.notes.map((note) => (
               <MaterialListItem key={note.id} title={note.title} subtitle={note.summary} onClick={() => setNoteId(note.id)} />
             ))}
             {!activeSection.notes.length && <p className="text-sm" style={{ color: 'var(--ink-soft)' }}>В этом разделе пока нет тем.</p>}
@@ -106,7 +101,7 @@ export default function TheorySection({ subjectId, query, onDepthChange }) {
           </div>
 
           {/* Видео показывается только если менеджер добавил корректную ссылку. */}
-          {videoEmbedUrl && <div className="rounded-2xl mb-5 overflow-hidden relative" style={{ background: 'var(--hero)', aspectRatio: '16/9' }}>
+          {videoEmbedUrl && <div className="rounded-2xl mb-5 overflow-hidden relative" style={{ background: '#22263B', aspectRatio: '16/9' }}>
             <iframe src={videoEmbedUrl} title={`Видеоразбор: ${activeNote.title}`} className="absolute inset-0 w-full h-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
           </div>}
 
@@ -126,7 +121,7 @@ export default function TheorySection({ subjectId, query, onDepthChange }) {
                   />
                 )}
                 {(block.latex || block.formula) && (
-                  <div className="rounded-2xl py-4 text-center" style={{ background: 'var(--blue-soft)' }}>
+                  <div className="rounded-2xl py-4 text-center" style={{ background: 'var(--surface-muted)' }}>
                     <Formula latex={block.latex} fallback={block.formula} size="md" color="var(--primary)" />
                   </div>
                 )}
@@ -135,7 +130,7 @@ export default function TheorySection({ subjectId, query, onDepthChange }) {
           </div>
 
           {activeNote.example && (
-            <div className="rounded-2xl p-4" style={{ background: 'var(--lilac-soft)', border: '1px solid var(--lilac-soft)' }}>
+            <div className="rounded-2xl p-4" style={{ background: 'rgba(139,92,246,0.06)', border: '1px solid rgba(139,92,246,0.2)' }}>
               <p className="font-bold text-[13.5px] mb-2 flex items-center gap-1.5" style={{ color: 'var(--secondary)' }}>
                 <Icon name="Lightbulb" size={16} /> Разбор задачи
               </p>
@@ -153,10 +148,6 @@ export default function TheorySection({ subjectId, query, onDepthChange }) {
               </div>
             </div>
           )}
-          {visibleNotes.length > 1 && <nav aria-label="Конспекты раздела" className="note-navigation">
-            <button disabled={noteIndex <= 0} onClick={() => setNoteId(visibleNotes[noteIndex - 1].id)}>← Предыдущий</button>
-            <button disabled={noteIndex >= visibleNotes.length - 1} onClick={() => setNoteId(visibleNotes[noteIndex + 1].id)}>Следующий →</button>
-          </nav>}
         </motion.div>
       )}
     </div>

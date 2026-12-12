@@ -1,4 +1,3 @@
-import Button from '../Button'
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import Icon from '../Icon'
@@ -13,7 +12,6 @@ import RichText from '../RichText'
 export default function ChoiceTask({ task, hintLevel, onAnswer, hideFeedback = false, deferFormula = false }) {
   const [picked, setPicked] = useState(null)
 
-  const [selected, setSelected] = useState(null)
   const submit = (idx) => {
     if (picked !== null) return
     setPicked(idx)
@@ -31,7 +29,7 @@ export default function ChoiceTask({ task, hintLevel, onAnswer, hideFeedback = f
       <TaskImage task={task} />
 
       {hintLevel >= 1 && ((task.hint1 ?? task.hint) || (hintLevel >= 2 && task.hint2)) && (
-        <div className="flex items-start gap-2 mt-3 mb-2 p-3 rounded-xl" style={{ background: 'var(--gold-soft)' }}>
+        <div className="flex items-start gap-2 mt-3 mb-2 p-3 rounded-xl" style={{ background: 'rgba(255,176,32,0.12)' }}>
           <Icon name="Lightbulb" size={16} style={{ color: 'var(--amber)' }} className="mt-0.5 shrink-0" />
           <p className="text-[13px]" style={{ color: 'var(--ink-soft)' }}><RichText>{hintLevel >= 2 && task.hint2 ? task.hint2 : (task.hint1 ?? task.hint)}</RichText></p>
         </div>
@@ -47,29 +45,26 @@ export default function ChoiceTask({ task, hintLevel, onAnswer, hideFeedback = f
           const isPicked = picked === idx
           const showCorrectPick = !hideFeedback && isPicked && idx === task.correct
           const showWrong = !hideFeedback && isPicked && idx !== task.correct
-          const showNeutralPick = (hideFeedback && isPicked) || (picked === null && selected === idx)
+          const showNeutralPick = hideFeedback && isPicked
           return (
             <motion.button
               key={idx}
-              aria-pressed={showNeutralPick || isPicked}
-              onClick={() => hideFeedback ? submit(idx) : setSelected(idx)}
+              onClick={() => submit(idx)}
               disabled={picked !== null}
               animate={showWrong ? { x: [0, -8, 8, -6, 6, 0] } : {}}
               transition={{ duration: 0.4 }}
-              className="choice-option w-full text-left px-4 py-3.5 rounded-2xl font-semibold text-[14.5px] border-2 transition-colors"
+              className="w-full text-left px-4 py-3.5 rounded-2xl font-semibold text-[14.5px] border-2 transition-colors"
               style={{
                 borderColor: showCorrectPick ? 'var(--mint)' : showWrong ? 'var(--coral)' : showNeutralPick ? 'var(--primary)' : 'var(--border)',
-                background: showCorrectPick ? 'var(--blue-soft)' : showWrong ? 'var(--gold-soft)' : showNeutralPick ? 'var(--orange-soft)' : 'var(--surface)',
+                background: showCorrectPick ? 'rgba(31,190,114,0.1)' : showWrong ? 'rgba(255,90,110,0.1)' : showNeutralPick ? 'rgba(79,93,255,0.08)' : 'var(--surface)',
                 color: 'var(--ink)',
               }}
             >
-              <span className="option-letter">{String.fromCharCode(65 + idx)}</span><RichText>{opt}</RichText>
-              {isPicked && !hideFeedback && <Icon name={showWrong ? 'X' : 'Check'} size={18}/>}
+              <RichText>{opt}</RichText>
             </motion.button>
           )
         })}
       </div>
-      {!hideFeedback && picked === null && <Button className="w-full mt-4" disabled={selected === null} onClick={() => submit(selected)}>Проверить ответ</Button>}
     </div>
   )
 }

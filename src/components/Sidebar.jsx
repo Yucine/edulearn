@@ -2,6 +2,7 @@ import { NavLink } from 'react-router-dom'
 import { useState } from 'react'
 import { useAppStore } from '../store/useAppStore'
 import Icon from './Icon'
+import AvatarBadge from './AvatarBadge'
 import StatInfoModal from './StatInfoModal'
 import LockedTabToast from './LockedTabToast'
 import { NAV_TABS } from '../data/navTabs'
@@ -20,13 +21,28 @@ export default function Sidebar() {
 
   return (
     <aside
-      className="hidden md:flex flex-col shrink-0 w-48 xl:w-64 h-screen sticky top-0 overflow-y-auto px-4 py-6"
+      className="hidden md:flex flex-col shrink-0 w-64 h-screen sticky top-0 overflow-y-auto px-4 py-6"
       style={{ borderRight: '1px solid var(--border)', background: 'var(--surface)' }}
     >
       <div className="flex items-center gap-2 px-2 mb-8">
         <img src="/Gamma.exe.png" alt="Gamma.exe" className="w-9 h-9 object-contain" />
         <p className="font-display font-bold text-[17px]">Gamma.exe</p>
       </div>
+
+      <NavLink
+        to="/profile"
+        onClick={(e) => handleNavClick(e, '/profile')}
+        className="flex items-center gap-2.5 px-2 mb-6 rounded-xl py-2 -mx-0.5"
+        style={{ background: 'var(--surface-muted)' }}
+      >
+        <AvatarBadge avatarId={user.avatarId} streak={user.streak} size={38} />
+        <div className="min-w-0">
+          <p className="font-bold text-[13.5px] truncate">{user.name || 'Ученик'}</p>
+          <p className="text-[11px] flex items-center gap-1" style={{ color: 'var(--ink-soft)' }}>
+            <Icon name="Star" size={11} /> {user.points} · <Icon name="Gem" size={11} /> {user.gems}
+          </p>
+        </div>
+      </NavLink>
 
       <nav className="flex flex-col gap-1">
         {NAV_TABS.map((tab) => {
@@ -54,7 +70,7 @@ export default function Sidebar() {
               data-tour-target={`nav-${tab.to.slice(1)}`}
               className="flex items-center gap-3 px-3 py-2.5 rounded-xl font-semibold text-[14px] transition-colors"
               style={({ isActive }) => ({
-                background: isActive ? 'var(--orange-soft)' : 'transparent',
+                background: isActive ? 'rgba(79,93,255,0.1)' : 'transparent',
                 color: isActive ? 'var(--primary)' : 'var(--ink-soft)',
               })}
             >
@@ -72,7 +88,7 @@ export default function Sidebar() {
         <button
           onClick={(e) =>
             setActiveInfo({
-              icon: 'Flame', color: 'var(--amber)', bg: 'var(--gold-soft)',
+              icon: 'Flame', color: 'var(--amber)', bg: 'rgba(255,176,32,0.12)',
               title: 'Стрик',
               description: extendedToday
                 ? 'Серия дней подряд с занятиями. Сегодняшний день уже засчитан.'
@@ -81,7 +97,7 @@ export default function Sidebar() {
             })
           }
           className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl"
-          style={{ background: extendedToday ? 'var(--gold-soft)' : 'var(--surface-muted)' }}
+          style={{ background: extendedToday ? 'rgba(255,176,32,0.1)' : 'var(--surface-muted)' }}
         >
           <Icon name="Flame" size={16} style={{ color: extendedToday ? 'var(--amber)' : 'var(--ink-faint)' }} />
           <span className="text-[12.5px] font-bold" style={{ color: extendedToday ? 'var(--amber)' : 'var(--ink-faint)' }}>Стрик: {user.streak} {user.streak === 1 ? 'день' : 'дней'}</span>

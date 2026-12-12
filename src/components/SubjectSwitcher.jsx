@@ -19,8 +19,8 @@ export default function SubjectSwitcher({ activeSubject, onSelect, onboardedSubj
             onClick={() => onSelect(s.id)}
             className="flex items-center gap-1.5 px-3 py-2 rounded-full shrink-0 font-semibold text-[12.5px] border-2 transition-colors"
             style={{
-              borderColor: active ? 'var(--primary)' : 'var(--border)',
-              background: active ? 'var(--primary)' : 'var(--surface)',
+              borderColor: active ? s.color : 'var(--border)',
+              background: active ? s.color : 'var(--surface)',
               color: active ? '#fff' : 'var(--ink-soft)',
             }}
           >

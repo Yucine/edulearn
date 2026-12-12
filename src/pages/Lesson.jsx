@@ -1,4 +1,3 @@
-import ProgressBar from '../components/ProgressBar'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -6,7 +5,6 @@ import { useAppStore } from '../store/useAppStore'
 import { findLessonAnySubject, getLessonAccessStatus } from '../utils/course'
 import { primeCourseCache } from '../utils/courseCache'
 import { syncTelegramBackButton } from '../utils/telegram'
-import Mascot from '../components/Mascot'
 import Icon from '../components/Icon'
 import Formula from '../components/Formula'
 import RichText from '../components/RichText'
@@ -108,8 +106,6 @@ export default function Lesson() {
 
 function LessonRunner({ lesson, subjectId }) {
   const navigate = useNavigate()
-  const [startedAt] = useState(Date.now)
-  const [elapsed, setElapsed] = useState(0)
   const lessonTheory = Array.isArray(lesson.theory) ? lesson.theory : []
   const lessonTasks = Array.isArray(lesson.tasks) ? lesson.tasks : []
   const completeLesson = useAppStore((s) => s.completeLesson)
@@ -241,7 +237,6 @@ function LessonRunner({ lesson, subjectId }) {
     }
 
     completionStartedRef.current = true
-    setElapsed(Math.round((Date.now() - startedAt) / 1000))
     completeLesson(lesson, { mistakes: mistakesTotal, correctFirstTry, totalTasks: lessonTasks.length }, subjectId)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, isQueueEmpty, lesson, taskPass, mistakeIds, lastLessonResult])
@@ -369,7 +364,7 @@ function LessonRunner({ lesson, subjectId }) {
   const progressPct = Math.min(100, Math.round((currentStepNum / totalSteps) * 100))
 
   return (
-    <div className="lesson-runner min-h-screen flex flex-col" style={{ background: 'var(--bg)' }}>
+    <div className="min-h-screen flex flex-col" style={{ background: 'var(--bg)' }}>
       <PraiseOverlay text={milestone} />
       {showSecondChanceConfirm && (
         <div className="fixed inset-0 z-[90] flex items-center justify-center p-5" style={{ background: 'rgba(10,12,20,.65)' }}>
@@ -392,6 +387,7 @@ function LessonRunner({ lesson, subjectId }) {
       <ConfirmExitModal open={showExitConfirm} onConfirm={confirmExitLesson} onCancel={() => setShowExitConfirm(false)} />
 
       {/* Верхняя панель с прогрессом */}
+<<<<<<< HEAD
       <header className="lesson-heading">
         <button aria-label="Выйти из урока" onClick={requestExitLesson}><Icon name="X" size={22}/></button>
         <ProgressBar className="lesson-progress" label="Прогресс урока" value={progressPct}/>
@@ -401,6 +397,35 @@ function LessonRunner({ lesson, subjectId }) {
 
       <div className="px-5 pt-1">
         <div className="lesson-tools flex flex-wrap justify-end items-center gap-2 mb-1.5 min-w-0">
+=======
+      <div className="px-4 pt-4 pb-2 flex items-center gap-3">
+        <button onClick={requestExitLesson} className="shrink-0">
+          <Icon name="X" size={22} style={{ color: 'var(--ink-soft)' }} />
+        </button>
+        <div className="relative flex-1">
+          <div className="h-2.5 overflow-hidden rounded-full" style={{ background: 'var(--border)' }}>
+            <motion.div className="h-full rounded-full" style={{ background: 'var(--primary)' }} animate={{ width: `${progressPct}%` }} transition={{ duration: 0.4 }} />
+          </div>
+          {phase === 'tasks' && (revealTask || activeTask) && (
+            <div className="absolute right-0 top-1/2 z-10 -translate-y-1/2 rounded-full" style={{ background: 'var(--bg)' }}>
+              <ReportButton key={(revealTask || activeTask).id} source="lesson" subjectId={subjectId} item={lesson} task={revealTask || activeTask} />
+            </div>
+          )}
+        </div>
+        <span className="text-[12px] font-bold shrink-0" style={{ color: 'var(--ink-soft)' }}>
+          {Math.min(currentStepNum, totalSteps)} из {totalSteps}
+        </span>
+      </div>
+
+      <div className="px-5 pt-1">
+        <div className="flex flex-wrap justify-center items-center gap-2 mb-1.5 min-w-0">
+          <div className="basis-full text-center"><span className="inline-flex items-center justify-center whitespace-nowrap text-[10.5px] font-bold px-2 py-1 rounded-full" style={{ background: 'rgba(79,93,255,0.09)', color: 'var(--primary)' }}>
+            {lesson.type === 'new' ? 'Новая тема' : lesson.type === 'reinforce' ? 'Закрепление' : 'Итоговое занятие'}
+          </span></div>
+          {lesson.topicTitle && (
+            <span className="text-[11px] truncate" style={{ color: 'var(--ink-soft)' }}>{lesson.topicTitle}</span>
+          )}
+>>>>>>> parent of 8775d9b (редизайн)
           {phase === 'tasks' && activeTask && !revealTask && (
             <>
             <button type="button" onClick={() => setShowSecondChanceConfirm(true)} disabled={Number(ownedBoosters['sh-second-chance'] || 0) < 1 || secondChanceArmed} className="shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold disabled:opacity-35" style={{ color: 'var(--primary)' }} title="Активировать второй шанс"><Icon name="RotateCcw" size={15} /> ×{ownedBoosters['sh-second-chance'] || 0}</button>
@@ -410,7 +435,7 @@ function LessonRunner({ lesson, subjectId }) {
         </div>
       </div>
 
-      <div className="lesson-workspace"><section className="lesson-question flex-1 px-5 py-4 md:px-10 md:py-8 w-full min-w-0">
+      <div className="flex-1 px-5 py-4 md:px-10 md:py-8 w-full min-w-0">
         <AnimatePresence mode="wait">
           {phase === 'theory' && lessonTheory[theoryIdx] && (
             <motion.div
@@ -422,7 +447,11 @@ function LessonRunner({ lesson, subjectId }) {
             >
               <div
                 className="w-14 h-14 rounded-2xl flex items-center justify-center mb-5"
+<<<<<<< HEAD
                 style={{ background: 'var(--primary)' }}
+=======
+                style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))' }}
+>>>>>>> parent of 8775d9b (редизайн)
               >
                 <Icon name="Sparkles" size={26} style={{ color: '#fff' }} />
               </div>
@@ -488,7 +517,7 @@ function LessonRunner({ lesson, subjectId }) {
                 </div>
               )}
               {(revealTask.latex || revealTask.formula) && (
-                <div className="rounded-2xl py-3 text-center" style={{ background: 'var(--orange-soft)' }}>
+                <div className="rounded-2xl py-3 text-center" style={{ background: 'rgba(79,93,255,0.08)' }}>
                   <Formula latex={revealTask.latex} fallback={revealTask.formula} color="var(--primary)" />
                 </div>
               )}
@@ -510,9 +539,9 @@ function LessonRunner({ lesson, subjectId }) {
                   <motion.div
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
-                    role="status" className="mt-4 p-3 rounded-2xl flex items-center gap-3"
+                    className="mt-4 p-3 rounded-2xl flex items-center gap-3"
                     style={{
-                      background: pendingCorrect ? 'var(--blue-soft)' : 'var(--gold-soft)',
+                      background: pendingCorrect ? 'rgba(31,190,114,0.08)' : 'rgba(255,90,110,0.08)',
                     }}
                   >
                     {!pendingCorrect && <img src="/mascot/sad.webp" alt="Квант поддерживает после ошибки" className="w-14 h-14 object-contain shrink-0" />}
@@ -529,16 +558,7 @@ function LessonRunner({ lesson, subjectId }) {
             </motion.div>
           )}
         </AnimatePresence>
-      </section>
-      <aside className="lesson-guide panel">
-        <Mascot pose={pendingCorrect === true ? 'happy' : 'thinking'} size={112}/>
-        <h2>Квант</h2>
-        {hintLevel > 0 && activeTask && <p className="guide-hint"><RichText>{hintLevel >= 2 && activeTask.hint2 || activeTask.hint1 || activeTask.hint}</RichText></p>}
-        {phase === 'tasks' && hintLevel >= 2 && (activeTask?.latex || activeTask?.formula) && <div className="guide-hint"><h3>Правило</h3><Formula latex={activeTask.latex} fallback={activeTask.formula}/></div>}
-        <h3>Структура урока</h3>
-        <ol>{lessonTheory.map((item,i) => <li key={'theory'+i} aria-current={phase === 'theory' && i === theoryIdx ? 'step' : undefined}><RichText>{item.heading}</RichText></li>)}
-          {lessonTasks.map((item,i) => <li key={item.id} aria-current={phase === 'tasks' && item.id === activeTaskId ? 'step' : undefined}>{solvedIds.includes(item.id) && '✓ '}Задание {i+1}</li>)}</ol>
-      </aside></div>
+      </div>
 
       {phase === 'tasks' && revealTask && (
         <div className="sticky bottom-0 z-20 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]" style={{ background: 'var(--bg)' }}>
@@ -575,7 +595,7 @@ function LessonRunner({ lesson, subjectId }) {
 
       {rewardStep === 'stats' && currentLessonResult && (
         <RewardModal
-          result={currentLessonResult} elapsed={elapsed} correct={correctFirstTry} total={lessonTasks.length}
+          result={currentLessonResult}
           onContinue={() => advanceReward('stats')}
         />
       )}

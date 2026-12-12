@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import Mascot from './Mascot'
+import Icon from './Icon'
 
 const ENCOURAGEMENTS_HIGH = ['Блестяще! Ты почти не ошибался', 'Идеальный урок!', 'Так держать, ты в отличной форме']
 const ENCOURAGEMENTS_MID = ['Хорошая работа!', 'Отличный прогресс', 'Ты справляешься всё лучше']
@@ -15,13 +15,13 @@ function encouragement(accuracy) {
   return pick(ENCOURAGEMENTS_LOW)
 }
 
-export default function RewardModal({ result, onContinue, elapsed, correct, total }) {
+export default function RewardModal({ result, onContinue }) {
   if (!result) return null
 
   return (
     <motion.div
       className="fixed inset-0 z-50 flex items-center justify-center px-6"
-      style={{ background: 'rgba(21,25,34,0.55)' }}
+      style={{ background: 'rgba(20,20,50,0.55)' }}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
     >
@@ -37,20 +37,47 @@ export default function RewardModal({ result, onContinue, elapsed, correct, tota
           animate={{ scale: 1, opacity: 1 }}
           transition={{ delay: 0.15, type: 'spring', stiffness: 300, damping: 12 }}
           className="w-24 h-24 rounded-3xl mx-auto flex items-center justify-center mb-3"
-          style={{ background: 'var(--blue-soft)', boxShadow: 'var(--shadow-pop)' }}
+          style={{ background: 'rgba(31,190,114,0.12)', boxShadow: 'var(--shadow-pop)' }}
         >
-          <Mascot pose="excited" size={112}/>
+          <Icon name="Trophy" size={48} style={{ color: 'var(--mint)' }} />
         </motion.div>
 
         <h2 className="font-display text-[24px] font-bold mb-1">Урок пройден!</h2>
         <p className="text-[13px] mb-5" style={{ color: 'var(--ink-soft)' }}>{encouragement(result.accuracy)}</p>
 
-        <div className="reward-summary"><p>Награда за урок</p><strong>+{result.earnedPoints} XP</strong><strong>+{result.earnedGems} ◈</strong></div>
-        <dl className="reward-metrics">
-          <div><dt>С первого раза</dt><dd>{correct}/{total}</dd></div>
-          <div><dt>Время</dt><dd>{Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, '0')}</dd></div>
-          <div><dt>Точность</dt><dd>{result.accuracy}%</dd></div>
-        </dl>
+        <div className="flex justify-center gap-2 mb-3">
+          <motion.div
+            initial={{ y: 10, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ delay: 0.28 }}
+            className="flex-1 rounded-2xl py-2.5"
+            style={{ background: 'var(--surface-muted)' }}
+          >
+            <p className="font-mono-num font-bold text-[18px]" style={{ color: 'var(--ink)' }}>{result.accuracy}%</p>
+            <p className="text-[10.5px] font-semibold" style={{ color: 'var(--ink-soft)' }}>точность</p>
+          </motion.div>
+          <motion.div
+            initial={{ y: 10, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ delay: 0.36 }}
+            className="flex-1 rounded-2xl py-2.5"
+            style={{ background: 'rgba(79,93,255,0.1)' }}
+          >
+            <p className="font-mono-num font-bold text-[18px]" style={{ color: 'var(--primary)' }}>+{result.earnedPoints}</p>
+            <p className="text-[10.5px] font-semibold" style={{ color: 'var(--primary)' }}>очков</p>
+          </motion.div>
+          <motion.div
+            initial={{ y: 10, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ delay: 0.44 }}
+            className="flex-1 rounded-2xl py-2.5"
+            style={{ background: 'rgba(23,184,196,0.1)' }}
+          >
+            <p className="font-mono-num font-bold text-[18px]" style={{ color: 'var(--cyan)' }}>+{result.earnedGems}</p>
+            <p className="text-[10.5px] font-semibold" style={{ color: 'var(--cyan)' }}>кристаллов</p>
+          </motion.div>
+        </div>
+
         <button
           onClick={onContinue}
           className="w-full mt-3 py-3.5 rounded-2xl font-bold text-white"

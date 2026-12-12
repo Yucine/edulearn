@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import Sidebar from './Sidebar'
-import { isTelegramMiniApp, getTelegramWebApp, syncTelegramTheme } from '../utils/telegram'
+import { isTelegramMiniApp, getTelegramWebApp } from '../utils/telegram'
 
 // Оболочка приложения:
 // - На мобильном (< lg): классический "телефонный" узкий столбец, контент
@@ -15,7 +15,6 @@ export default function AppShell({ children, withBottomNav = true }) {
 
   useEffect(() => {
     try { if (localStorage.getItem('eduquest-theme') === 'dark') document.documentElement.dataset.theme = 'dark' } catch {}
-    syncTelegramTheme()
     const tg = getTelegramWebApp()
     // On desktop, ask Telegram to expand the Mini App window (not fullscreen).
     // Layout then follows the actual viewport width so manually narrowing the
@@ -85,7 +84,7 @@ export default function AppShell({ children, withBottomNav = true }) {
               {isFullscreen ? 'Выйти из полного экрана' : 'На весь экран'}
             </button>
           )}
-          <div className={`app-content flex-1 flex flex-col ${withBottomNav ? 'pb-20 md:pb-8' : ''} md:pt-2`}>{children}</div>
+          <div className={`flex-1 flex flex-col ${withBottomNav ? 'pb-20 md:pb-8' : ''} md:pt-2`}>{children}</div>
         </div>
     </div>
   )

@@ -13,7 +13,11 @@ export default function StreakUpOverlay({ streak, onDone }) {
   return (
     <motion.div
       className="fixed inset-0 z-[60] flex flex-col items-center justify-center px-6"
+<<<<<<< HEAD
       style={{ background: 'var(--gold)' }}
+=======
+      style={{ background: 'linear-gradient(180deg, #FFB020, #FF7A45)' }}
+>>>>>>> parent of 8775d9b (редизайн)
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -76,7 +80,7 @@ export default function StreakUpOverlay({ streak, onDone }) {
         transition={{ delay: 1 }}
         onClick={onDone}
         className="mt-9 px-8 py-3.5 rounded-2xl font-bold text-[15px]"
-        style={{ background: '#fff', color: 'var(--primary)' }}
+        style={{ background: '#fff', color: '#FF7A45' }}
       >
         Продолжить
       </motion.button>

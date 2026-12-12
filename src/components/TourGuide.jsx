@@ -190,7 +190,7 @@ export default function TourGuide() {
   if (!step || onLessonRoute || hiddenBecauseAlreadyVisited) return null
 
   const pad = 8
-  const overlayColor = 'rgba(21,25,34,0.6)'
+  const overlayColor = 'rgba(20,20,50,0.6)'
 
   let holeRadius = 18
   if (rect) {
@@ -228,7 +228,7 @@ export default function TourGuide() {
               height: rect.height + pad * 2,
               borderRadius: holeRadius,
               border: '3px solid #fff',
-              boxShadow: '0 0 0 4px var(--accent-ink)',
+              boxShadow: '0 0 0 4px var(--secondary)',
               pointerEvents: 'none',
             }}
             animate={{ scale: [1, 1.04, 1] }}
@@ -246,7 +246,7 @@ export default function TourGuide() {
             exit={{ opacity: 0, y: -10, scale: 0.95 }}
             transition={{ type: 'spring', stiffness: 300, damping: 24 }}
             className="pointer-events-none w-full max-w-[380px] rounded-3xl p-3.5 flex items-start gap-2.5 relative"
-            style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-pop)', border: '2px solid var(--accent-ink)' }}
+            style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-pop)', border: '2px solid var(--secondary)' }}
           >
             <div
               className="w-14 h-14 flex items-center justify-center shrink-0"
@@ -254,7 +254,7 @@ export default function TourGuide() {
               <Mascot pose={step.key === 'pick-match' ? 'idea' : 'thinking'} size={64} />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-[10.5px] font-bold mb-0.5" style={{ color: 'var(--accent-ink)' }}>Квант</p>
+              <p className="text-[10.5px] font-bold mb-0.5" style={{ color: 'var(--secondary)' }}>Квант</p>
               <p className="text-[13px] leading-snug pr-4" style={{ color: 'var(--ink)' }}>{step.text}</p>
               {step.key === 'testsIntro' && <button className="pointer-events-auto mt-3 w-full rounded-xl py-2 font-bold text-white" style={{ background: 'var(--primary)' }} onClick={() => dismissTourStep('testsIntro')}>Всё понятно</button>}
               {step.key === 'reminders' && <div className="pointer-events-auto mt-3 flex flex-col gap-2">

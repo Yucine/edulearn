@@ -1,5 +1,4 @@
-import { Field, TextInput, EntityCard, AddButton } from './fields'
-import { listOps, makeId } from './listEditing'
+import { Field, TextInput, EntityCard, AddButton, listOps, makeId } from './fields'
 
 // {subject, topics: [{id, title, cards: [{id, name, latex, expr}]}]}
 export default function FlashcardsEditor({ data, onChange }) {
