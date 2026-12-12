@@ -394,28 +394,17 @@ function LessonRunner({ lesson, subjectId }) {
       {/* Верхняя панель с прогрессом */}
       <header className="lesson-heading">
         <button aria-label="Выйти из урока" onClick={requestExitLesson}><Icon name="X" size={22}/></button>
-        <h1>{lesson.title}</h1>
+        <ProgressBar className="lesson-progress" label="Прогресс урока" value={progressPct}/>
         <span>{Math.min(currentStepNum, totalSteps)} из {totalSteps}</span>
         {phase === 'tasks' && (revealTask || activeTask) && <ReportButton key={(revealTask || activeTask).id} source="lesson" subjectId={subjectId} item={lesson} task={revealTask || activeTask}/>}
-        <ProgressBar className="lesson-progress" label="Прогресс урока" value={progressPct}/>
       </header>
 
-      <div className="px-5 pt-1">
-        <div className="flex flex-wrap justify-center items-center gap-2 mb-1.5 min-w-0">
-          <div className="basis-full text-center"><span className="inline-flex items-center justify-center whitespace-nowrap text-[10.5px] font-bold px-2 py-1 rounded-full" style={{ background: 'var(--orange-soft)', color: 'var(--primary)' }}>
-            {lesson.type === 'new' ? 'Новая тема' : lesson.type === 'reinforce' ? 'Закрепление' : 'Итоговое занятие'}
-          </span></div>
-          {lesson.topicTitle && (
-            <span className="text-[11px] truncate" style={{ color: 'var(--ink-soft)' }}>{lesson.topicTitle}</span>
-          )}
-          {phase === 'tasks' && activeTask && !revealTask && (
-            <>
-            <button type="button" onClick={() => setShowSecondChanceConfirm(true)} disabled={Number(ownedBoosters['sh-second-chance'] || 0) < 1 || secondChanceArmed} className="ml-auto shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold disabled:opacity-35" style={{ color: 'var(--primary)' }} title="Активировать второй шанс"><Icon name="RotateCcw" size={15} /> ×{ownedBoosters['sh-second-chance'] || 0}</button>
-            <button type="button" onClick={() => setShowBearConfirm(true)} disabled={Number(ownedBoosters['sh-bear'] || 0) < 1 || hintLevel >= 1} className="ml-auto shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold disabled:opacity-35" style={{ color: 'var(--amber)' }} title="Показать подсказку за бустер"><Icon name="Lightbulb" size={15} /> ×{ownedBoosters['sh-bear'] || 0}</button>
-            </>
-          )}
+      {phase === 'tasks' && activeTask && !revealTask && (
+        <div className="flex justify-end items-center gap-2 px-5">
+          <button type="button" onClick={() => setShowSecondChanceConfirm(true)} disabled={Number(ownedBoosters['sh-second-chance'] || 0) < 1 || secondChanceArmed} className="shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold disabled:opacity-35" style={{ color: 'var(--primary)' }} title="Активировать второй шанс"><Icon name="RotateCcw" size={15} /> ×{ownedBoosters['sh-second-chance'] || 0}</button>
+          <button type="button" onClick={() => setShowBearConfirm(true)} disabled={Number(ownedBoosters['sh-bear'] || 0) < 1 || hintLevel >= 1} className="shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold disabled:opacity-35" style={{ color: 'var(--amber)' }} title="Показать подсказку за бустер"><Icon name="Lightbulb" size={15} /> ×{ownedBoosters['sh-bear'] || 0}</button>
         </div>
-      </div>
+      )}
 
       <div className="lesson-workspace"><section className="lesson-question flex-1 px-5 py-4 md:px-10 md:py-8 w-full min-w-0">
         <AnimatePresence mode="wait">

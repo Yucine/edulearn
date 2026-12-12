@@ -130,6 +130,7 @@ async function runInit() {
     settings_version: 'INTEGER NOT NULL DEFAULT 0',
   })
   await ensureColumns('users', {
+    tests_unlocked: 'INTEGER NOT NULL DEFAULT 0',
     subscription: "TEXT NOT NULL DEFAULT 'free'",
     subject_subscriptions: "TEXT NOT NULL DEFAULT '{}'",
     donation_verified: 'INTEGER NOT NULL DEFAULT 0',
@@ -272,6 +273,7 @@ function rowToProfile(row) {
     streakEvent: row.streak_event ? JSON.parse(row.streak_event) : null,
     leagueIndex: Number(row.league_index),
     lastActiveDate: row.last_active_date,
+    testsUnlocked: Boolean(row.tests_unlocked),
     completedLessons: JSON.parse(row.completed_lessons || '[]'),
     achievementsUnlocked: JSON.parse(row.achievements_unlocked || '[]'),
     tourDismissed: JSON.parse(row.tour_dismissed || '[]'),
@@ -361,7 +363,7 @@ export async function upsertUser(telegramId, fields, existingHint) {
           telegram_username = ?, name = ?, avatar_id = ?, subject = ?, primary_subject = ?,
           selected_subjects = ?, onboarded_subjects = ?, goal = ?, minutes_per_day = ?,
           lessons_per_week = ?, lessons_per_day = ?, points = ?, gems = ?,
-          league_index = ?, completed_lessons = ?, achievements_unlocked = ?,
+          league_index = ?, tests_unlocked = MAX(tests_unlocked, ?), completed_lessons = ?, achievements_unlocked = ?,
           subscription = ?, subject_subscriptions = ?, donation_verified = COALESCE(?, donation_verified), unlocked_avatars = ?, owned_boosters = ?, lesson_accuracy = ?,
           best_flashcard_flip = ?, best_flashcard_match = ?, best_test_score = ?, updated_at = ?
         WHERE telegram_id = ?
@@ -370,7 +372,7 @@ export async function upsertUser(telegramId, fields, existingHint) {
         merged.telegram_username, merged.name, merged.avatar_id, merged.subject, merged.primary_subject,
         merged.selected_subjects, merged.onboarded_subjects, merged.goal, merged.minutes_per_day,
         merged.lessons_per_week, merged.lessons_per_day, merged.points, merged.gems,
-        merged.league_index, merged.completed_lessons, merged.achievements_unlocked,
+        merged.league_index, Number(fields.testsUnlocked === true), merged.completed_lessons, merged.achievements_unlocked,
         merged.subscription, merged.subject_subscriptions, merged.donation_verified, merged.unlocked_avatars, merged.owned_boosters, merged.lesson_accuracy,
         merged.best_flashcard_flip, merged.best_flashcard_match, merged.best_test_score, now, telegramId,
       ],

@@ -1,4 +1,5 @@
 import { getCourseStructure } from './course'
+import { getCachedCourse, getCourseOutline } from './courseCache'
 
 // Правила постепенного открытия функционала:
 // - Уроки — доступны всегда
@@ -15,24 +16,20 @@ function pluralLessons(n) {
   return `${n} уроков`
 }
 
-function getTopicProgress(user) {
-  // Разблокировка тестов глобальная: достаточно полностью завершить одну
-  // тему по любому предмету. Список самих тестов при этом остаётся предметным.
-  const subjectIds = [...new Set([user?.subject, ...(user?.onboardedSubjects || [])].filter(Boolean))]
-  const completed = new Set(Array.isArray(user?.completedLessons) ? user.completedLessons : [])
-  const topics = subjectIds.flatMap((subjectId) => {
-    const course = getCourseStructure(subjectId)
-    return (course.sections || []).flatMap((section) => section.topics || [])
-      .filter((topic) => (topic.lessons || []).length > 0)
-      .map((topic) => ({ ...topic, subjectId }))
+export function progressSubjects(user) {
+  return [...new Set([user.subject, user.primarySubject, ...(user.onboardedSubjects || []), ...(user.selectedSubjects || [])].filter(Boolean))]
+}
+
+export function hasUnlockedTests(user) {
+  if (user.testsUnlocked || Object.keys(user.bestTestScoreByTest || {}).length) return true
+  const completed = new Set(user.completedLessons)
+  if (!completed.size) return false
+  return progressSubjects(user).some((subject) => {
+    const course = getCachedCourse(subject) || getCourseOutline(subject) || getCourseStructure(subject)
+    return course.sections.some((section) => section.topics.some((topic) =>
+      topic.lessons?.length && topic.lessons.every((lesson) => completed.has(lesson.id))
+    ))
   })
-
-  if (!topics.length) return { unlocked: false, remaining: 0, hasTopics: false }
-
-  const isComplete = (topic) => topic.lessons.every((lesson) => completed.has(lesson.id))
-  const unlocked = topics.some(isComplete)
-  const remaining = Math.min(...topics.map((topic) => topic.lessons.filter((lesson) => !completed.has(lesson.id)).length))
-  return { unlocked, remaining, hasTopics: true }
 }
 
 export function getTabLockInfo(tabKey, user) {
@@ -54,11 +51,7 @@ export function getTabLockInfo(tabKey, user) {
     }
 
     case 'tests': {
-      // Доступ к тестам сохраняет исходное правило: достаточно полностью
-      // завершить одну тему любого предмета. Состояние вычисляется из уже
-      // гидратированного user.completedLessons, а не из локального UI-состояния.
-      const progress = getTopicProgress(user)
-      if (progress.unlocked) return { locked: false }
+      if (hasUnlockedTests(user)) return { locked: false }
       return { locked: true, reason: 'Сначала заверши все уроки хотя бы одной темы, чтобы открыть тесты' }
     }
 

@@ -23,12 +23,12 @@ import AchievementOverlay from './components/AchievementOverlay'
 import StreakEventOverlay from './components/StreakEventOverlay'
 import TourGuide from './components/TourGuide'
 import ConfirmExitModal from './components/ConfirmExitModal'
-import { getTabLockInfo } from './utils/featureUnlocks'
+import { getTabLockInfo, hasUnlockedTests, progressSubjects } from './utils/featureUnlocks'
 import { isTelegramMiniApp } from './utils/telegram'
 import { api, getDevTelegramId } from './utils/api'
 import { flushReminderPreferences } from './utils/reminderPreferences'
 import { todayKey } from './utils/dates'
-import { preloadMaterials, primeCourseCache } from './utils/courseCache'
+import { getCachedCourse, getCourseOutline, preloadMaterials, primeCourseCache } from './utils/courseCache'
 
 function AppRoutes() {
   const onboardingDone = useAppStore((s) => s.onboardingDone)
@@ -63,6 +63,23 @@ function AppRoutes() {
     }
     return () => { active = false }
   }, [location.pathname, user.subject])
+
+  // Восстанавливаем постоянный доступ и для профилей, созданных до этой отметки.
+  useEffect(() => {
+    if (!onboardingDone || user.testsUnlocked || !user.completedLessons.length) return
+    const remember = useAppStore.getState().rememberTestAccess
+    if (hasUnlockedTests(user)) {
+      remember()
+      return
+    }
+    let active = true
+    for (const subject of progressSubjects(user)) {
+      if (!getCachedCourse(subject) && !getCourseOutline(subject)) {
+        primeCourseCache(subject).then(() => { if (active) remember() })
+      }
+    }
+    return () => { active = false }
+  }, [onboardingDone, user])
 
   useEffect(() => {
     const event = user.streakEvent
@@ -250,7 +267,7 @@ export default function App() {
           if (cancelled) return
           const state = useAppStore.getState()
           state.setSubjectCatalog(subjects ?? state.subjects)
-          if (window.location.pathname === '/tests' && state.onboardingDone) {
+          if (window.location.pathname === '/tests' && state.onboardingDone && !hasUnlockedTests(state.user)) {
             const current = useAppStore.getState()
             const enrolled = current.subjects.filter(({ id }) => current.user.onboardedSubjects.includes(id))
             await Promise.all(enrolled.map(({ id }) => primeCourseCache(id)))

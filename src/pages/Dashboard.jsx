@@ -1,5 +1,5 @@
 import ProgressBar from '../components/ProgressBar'
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useAppStore } from '../store/useAppStore'
 import { getCourseStructure } from '../utils/course'
 import { getCachedCourse, getCourseOutline, primeCourseCache } from '../utils/courseCache'
@@ -19,6 +19,15 @@ export default function Dashboard() {
   const byId = new Map(getAllAchievements(catalog).map((a) => [a.id, a.name]))
   const recent = user.achievementsUnlocked.filter((id) => byId.has(id)).slice(-3).reverse()
   const setSubject = useAppStore((s) => s.setSubject)
+  const headerRef = useRef(null)
+  useLayoutEffect(() => {
+    const header = headerRef.current
+    const measure = () => header.parentElement.style.setProperty('--dashboard-header-height', header.offsetHeight + 'px')
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(header)
+    return () => observer.disconnect()
+  }, [])
   const [selected, setSelected] = useState(null) // { lesson, status }
   const [newSubjectId, setNewSubjectId] = useState(null) // предмет, для которого сейчас идёт мини-онбординг
   const [showPicker, setShowPicker] = useState(false) // список предметов для добавления (по кнопке "+")
@@ -37,7 +46,7 @@ export default function Dashboard() {
       if (targetLesson) {
         const node = document.getElementById(`lesson-path-node-${targetLesson}`)
         if (node) {
-          const top = node.getBoundingClientRect().top + window.scrollY - Math.min(180, window.innerHeight * 0.22)
+          const top = node.getBoundingClientRect().top + window.scrollY - (headerRef.current.offsetHeight + 64)
           window.scrollTo({ top: Math.max(0, top), behavior: 'auto' })
           return true
         }
@@ -75,7 +84,7 @@ export default function Dashboard() {
   return (
     <div className="learning-home">
       {/* Шапка зафиксирована — видна при любой прокрутке дороги уроков */}
-      <div className="dashboard-sticky-header sticky top-0 z-30" style={{ background: 'var(--bg)' }}>
+      <div ref={headerRef} className="dashboard-sticky-header sticky top-0 z-30" style={{ background: 'var(--bg)' }}>
         <TopStatsBar user={user} />
         <SubjectSwitcher
           activeSubject={user.subject}
@@ -83,12 +92,9 @@ export default function Dashboard() {
           onboardedSubjects={user.onboardedSubjects}
           onAddNew={() => setShowPicker(true)}
         />
-
-      </div>
         <div className="daily-goal-card px-4 pt-2 pb-1">
           <div
             className="rounded-2xl px-4 py-3 flex items-center justify-between"
-            style={{ background: 'linear-gradient(135deg, var(--primary), #C85D2A)' }}
           >
             <div>
               <p className="text-white/80 text-[11px] font-semibold">Цель дня</p>
@@ -114,8 +120,8 @@ export default function Dashboard() {
             </div>
           </div>
         </div>
+      </div>
       <section className="learning-path">
-        <header><h1>Твой путь обучения</h1><p>{subjects.find((s) => s.id === user.subject)?.name}</p></header>
       {user.subject && !hasLessons ? (
         <div role="status" className="p-6 text-center text-sm">
           {!settled ? 'Загружаем уроки…' : loadResult.ok ? 'В этом предмете пока нет уроков.' : <>

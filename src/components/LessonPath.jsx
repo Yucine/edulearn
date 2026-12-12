@@ -135,14 +135,14 @@ export default function LessonPath({ course, completedLessons, onLessonClick, us
         <path d={pathD} stroke="var(--path-line)" strokeWidth="4" strokeLinecap="round" fill="none" strokeDasharray="1,12" />
       </svg>
 
-      {layout.sectionHeaders.map((h) => (
+      {layout.sectionHeaders.map((h, index) => (
         <div
           key={h.id}
-          className="absolute left-0 right-0 flex justify-center"
-          style={{ top: h.y }}
+          className="absolute inset-x-0 pointer-events-none z-10"
+          style={{ top: h.y, height: (layout.sectionHeaders[index + 1]?.y ?? layout.totalHeight) - h.y }}
         >
           <div
-            className="px-4 py-2 rounded-full font-display font-bold text-[13px] flex items-center gap-1.5"
+            className="section-path-banner px-4 py-2 rounded-full font-display font-bold text-[13px] flex items-center gap-1.5"
             style={{ background: 'var(--surface)', color: 'var(--primary)', boxShadow: 'var(--shadow-card)' }}
           >
             <Icon name={h.icon || 'BookOpen'} size={15} className="shrink-0" /> <span className="line-clamp-2 [overflow-wrap:anywhere]" title={h.title}>{h.title}</span>

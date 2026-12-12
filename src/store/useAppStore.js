@@ -5,6 +5,7 @@ import achievementsData from '../data/achievements.json'
 import defaultSubjects from '../data/subjects.json'
 import { getAllAchievements } from '../utils/allAchievements'
 import { getCourseStructure } from '../utils/course'
+import { hasUnlockedTests } from '../utils/featureUnlocks'
 import { getTests } from '../data/tests'
 import { todayKey, mondayOfWeek, calcWeeklyPlan, calcGradeGoalPlan, calcExamGoalPlan } from '../utils/dates'
 import { recordStreakActivity, settleStreak } from '../utils/streak'
@@ -68,6 +69,7 @@ const initialUser = {
   energy: 5, // на бесплатном тарифе тратится по 1 на урок, максимум ENERGY_MAX
   lastEnergyRegenAt: new Date().toISOString(),
 
+  testsUnlocked: false,
   completedLessons: [], // [lessonId]
   lessonAccuracy: {}, // { [lessonId]: процент правильных ответов с первой попытки (лучшая попытка) }
   bestFlashcardFlipByTopic: {}, // { [topicId]: { known, total, date } }
@@ -203,6 +205,7 @@ export const useAppStore = create(
             points: user.points,
             gems: user.gems,
             lastActiveDate: user.lastActiveDate,
+            testsUnlocked: user.testsUnlocked,
             completedLessons: user.completedLessons,
             achievementsUnlocked: user.achievementsUnlocked,
             unlockedAvatars: user.unlockedAvatars,
@@ -251,6 +254,7 @@ export const useAppStore = create(
             streakCheckedThrough: profile.streakCheckedThrough ?? null,
             streakEvent: profile.streakEvent ?? null,
             seenStreakEventId: String(profile.telegramId) === String(state.user.telegramId) ? state.user.seenStreakEventId : null,
+            testsUnlocked: Boolean(profile.testsUnlocked || (sameUser && state.user.testsUnlocked)),
             completedLessons: profile.completedLessons ?? state.user.completedLessons,
             achievementsUnlocked: profile.achievementsUnlocked ?? state.user.achievementsUnlocked,
             tourDismissed: [...dismissedOnServer, ...pending],
@@ -265,6 +269,7 @@ export const useAppStore = create(
             bestTestScoreByTest: profile.bestTestScoreByTest ?? state.user.bestTestScoreByTest,
           },
         }))
+        if (sameUser && user.testsUnlocked && !profile.testsUnlocked) get().syncToServer()
       },
 
       // ---------------- СТРИК ----------------
@@ -325,6 +330,13 @@ export const useAppStore = create(
       },
 
       // ---------------- УРОКИ ----------------
+      rememberTestAccess: () => {
+        const { user } = get()
+        if (user.testsUnlocked || !hasUnlockedTests(user)) return
+        set({ user: { ...user, testsUnlocked: true } })
+        get().syncToServer()
+      },
+
       completeLesson: (lesson, { mistakes = 0, correctFirstTry = 0, totalTasks = 0 } = {}, subjectId) => {
         const { registerActivity } = get()
         const alreadyDone = get().user.completedLessons.includes(lesson.id)
@@ -365,14 +377,14 @@ export const useAppStore = create(
           }
         }
 
+        const completedLessons = alreadyDone ? completedBefore : [...completedBefore, lesson.id]
         set((state) => ({
           user: {
             ...state.user,
             points: state.user.points + earnedPoints,
             gems: state.user.gems + earnedGems,
-            completedLessons: alreadyDone
-              ? state.user.completedLessons
-              : [...state.user.completedLessons, lesson.id],
+            completedLessons,
+            testsUnlocked: hasUnlockedTests({ ...state.user, completedLessons }),
             lessonAccuracy: {
               ...state.user.lessonAccuracy,
               [lesson.id]: Math.max(accuracy, state.user.lessonAccuracy[lesson.id] || 0),

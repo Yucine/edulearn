@@ -466,7 +466,7 @@ router.post('/users/sync', requireTelegramAuth, async (req, res, next) => {
     const {
       name, avatarId, subject, selectedSubjects, onboardedSubjects, goal,
       minutesPerDay, lessonsPerWeek, lessonsPerDay, points, gems,
-      lastActiveDate, completedLessons, achievementsUnlocked,
+      lastActiveDate, testsUnlocked, completedLessons, achievementsUnlocked,
       unlockedAvatars, ownedBoosters, lessonAccuracy,
       bestFlashcardFlipByTopic, bestFlashcardMatchByTopic, bestTestScoreByTest,
     } = req.body
@@ -478,7 +478,7 @@ router.post('/users/sync', requireTelegramAuth, async (req, res, next) => {
       telegramUsername: tgUser.username || null,
       name, avatarId, subject, selectedSubjects, onboardedSubjects, goal,
       minutesPerDay, lessonsPerWeek, lessonsPerDay, points, gems,
-      completedLessons, achievementsUnlocked,
+      testsUnlocked, completedLessons, achievementsUnlocked,
       unlockedAvatars, ownedBoosters, lessonAccuracy,
       bestFlashcardFlipByTopic, bestFlashcardMatchByTopic, bestTestScoreByTest,
     }, existing)

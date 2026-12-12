@@ -6,8 +6,6 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useAppStore } from '../store/useAppStore'
 import shopData from '../data/shop.json'
 import { syncTelegramTheme } from '../utils/telegram'
-import { SUBSCRIPTION_LABELS, normalizeSubscriptionTier } from '../utils/subscription'
-import { useSubscriptionTier } from '../utils/useSubscriptionTier'
 import { api } from '../utils/api'
 import { getAllAchievements } from '../utils/allAchievements'
 import Icon from '../components/Icon'
@@ -55,9 +53,8 @@ export default function Profile() {
 
   return (
     <div className="pb-4">
-      <header className="page-heading"><h1>Профиль</h1><button aria-label="Настройки" onClick={() => setTab('settings')}><Icon name="Settings" size={20}/></button></header>
       <div className="px-4 pt-4 pb-3">
-        <div className="rounded-3xl p-5 flex items-center gap-4" style={{ background: 'linear-gradient(135deg, var(--primary), #C85D2A)' }}>
+        <div className="rounded-3xl p-5 flex items-center gap-4" style={{ background: 'var(--primary), #C85D2A)' }}>
           <AvatarBadge avatarId={user.avatarId} streak={user.streak} size={64} />
           <div className="flex-1 min-w-0">
             <p className="font-display font-bold text-[18px] text-white truncate">{user.name || 'Ученик'}</p>
@@ -121,7 +118,7 @@ export default function Profile() {
             <div className="h-2.5 rounded-full overflow-hidden" style={{ background: 'var(--border)' }}>
               <motion.div
                 className="h-full rounded-full"
-                style={{ background: 'linear-gradient(90deg, var(--amber), var(--primary))' }}
+                style={{ background: 'var(--primary), var(--primary))' }}
                 animate={{ width: `${Math.min(100, ((user.lessonsDoneToday || 0) / (user.lessonsPerDay || 1)) * 100)}%` }}
               />
             </div>
@@ -137,7 +134,7 @@ export default function Profile() {
             <div className="h-2.5 rounded-full overflow-hidden" style={{ background: 'var(--border)' }}>
               <motion.div
                 className="h-full rounded-full"
-                style={{ background: 'linear-gradient(90deg, var(--primary), #C85D2A)' }}
+                style={{ background: 'var(--primary), #C85D2A)' }}
                 animate={{ width: `${Math.min(100, (user.lessonsDoneThisWeek / user.lessonsPerWeek) * 100)}%` }}
               />
             </div>
@@ -170,7 +167,10 @@ export default function Profile() {
             </button>
           )
         })}
-
+        <button type="button" aria-label="Настройки" aria-pressed={tab === 'settings'} onClick={() => setTab('settings')}
+          className="grid place-items-center rounded-xl" style={{ background: tab === 'settings' ? 'var(--primary)' : 'var(--surface-muted)', color: tab === 'settings' ? '#fff' : 'var(--ink-soft)' }}>
+          <Icon name="Settings" size={20}/>
+        </button>
       </div>
 
       {tab === 'overview' && <OverviewTab user={user} />}
@@ -184,7 +184,7 @@ export default function Profile() {
 
 function StatChip({ icon, label, value, color, onClick }) {
   return (
-    <button onClick={onClick} className="rounded-2xl py-3 flex flex-col items-center gap-1" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}>
+    <button onClick={onClick} className="rounded-2xl py-1.5 flex flex-col items-center gap-1" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}>
       <Icon name={icon} size={17} style={{ color }} />
       <span className="font-mono-num font-bold text-[15px]">{value}</span>
       <span className="text-[10.5px] font-semibold" style={{ color: 'var(--ink-soft)' }}>{label}</span>
@@ -370,24 +370,15 @@ function ShopTab({ user }) {
 }
 
 function SubscriptionTab({ user }) {
-  const subjects = useAppStore((s) => s.subjects)
-  const tier = useSubscriptionTier(user)
-  const entry = user.subjectSubscriptions?.[user.subject]
-  const expired = normalizeSubscriptionTier(entry?.tier) === 'fan' && tier === 'free' && entry?.expiresAt
+  const subjectName = useAppStore((s) => s.subjects.find((subject) => subject.id === user.subject)?.name) || user.subject || 'текущий предмет'
   const donationUrl = import.meta.env.VITE_DONATION_URL || 'https://boosty.to/'
-  const subjectName = subjects.find((s) => s.id === user.subject)?.name || user.subject || 'текущий предмет'
 
   return (
     <div className="px-4 pb-6">
-      <section className="subscription-hero">
-        <Mascot pose={expired ? 'sad' : 'confident'} size={92}/>
-        <p>{subjectName}</p><h2>{expired ? 'Подписка завершилась' : 'Тариф «' + SUBSCRIPTION_LABELS[tier] + '»'}</h2>
-        {entry?.expiresAt && <p>{expired ? 'Дата окончания' : 'Действует до'} · {entry.expiresAt}</p>}
-      </section>
       <div
         className="rounded-[28px] p-6 text-center overflow-hidden relative"
         style={{
-          background: 'linear-gradient(145deg, var(--surface-muted) 0%, var(--surface) 75%)',
+          background: 'var(--surface) 0%, var(--surface) 75%)',
           boxShadow: 'var(--shadow-card)',
         }}
       >
