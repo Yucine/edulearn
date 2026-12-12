@@ -46,7 +46,7 @@ export default function AllAchievementsModal({ achievementsUnlocked, onClose }) 
             <p className="font-bold text-[13.5px] mb-2.5" style={{ color: 'var(--mint)' }}>Получено</p>
             <div className="grid grid-cols-2 gap-2.5">
               {unlocked.map((ach) => (
-                <div key={ach.id} className="rounded-2xl p-3 flex items-start gap-2" style={{ background: 'rgba(139,92,246,0.08)' }}>
+                <div key={ach.id} className="rounded-2xl p-3 flex items-start gap-2" style={{ background: 'var(--lilac-soft)' }}>
                   <Icon name={ach.icon} size={18} style={{ color: 'var(--secondary)' }} />
                   <div>
                     <p className="text-[12px] font-bold leading-tight">{ach.name}</p>

@@ -19,10 +19,10 @@ export function Field({ label, hint, children }) {
   )
 }
 
-export function TextInput({ value, onChange, placeholder, mono, type = "text" }) {
+export function TextInput({ value, onChange, placeholder, mono }) {
   return (
     <input
-      type={type}
+      type="text"
       value={value ?? ''}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
@@ -79,7 +79,7 @@ export function Toggle({ checked, onChange, label }) {
       type="button"
       onClick={() => onChange(!checked)}
       className="flex items-center gap-2 px-3 py-2 rounded-lg border text-[13px] font-semibold w-full"
-      style={{ borderColor: checked ? 'var(--primary)' : 'var(--border)', background: checked ? 'rgba(79,93,255,0.08)' : 'var(--surface)' }}
+      style={{ borderColor: checked ? 'var(--primary)' : 'var(--border)', background: checked ? 'var(--orange-soft)' : 'var(--surface)' }}
     >
       <div
         className="w-9 h-5 rounded-full relative shrink-0 transition-colors"
@@ -121,9 +121,9 @@ export function BoolSelect({ value, onChange, trueLabel = 'Да', falseLabel = '
 export function EntityCard({ title, subtitle, defaultOpen, onDuplicate, onDelete, children, accent }) {
   const [open, setOpen] = useState(Boolean(defaultOpen))
   return (
-    <div className="rounded-xl border overflow-hidden" style={{ borderColor: accent || 'var(--border)', background: 'var(--surface)' }}>
+    <div className="rounded-2xl border overflow-hidden" style={{ borderColor: accent || 'var(--border)', background: 'var(--surface)' }}>
       <div className="flex items-center gap-1 px-3 py-2.5" style={{ background: 'var(--surface-muted)' }}>
-        <button onClick={() => setOpen((o) => !o)} className="flex-1 flex items-center gap-2 text-left min-w-0">
+        <button aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex-1 flex items-center gap-2 text-left min-w-0">
           <Icon name={open ? 'ChevronUp' : 'ChevronDown'} size={14} style={{ color: 'var(--ink-faint)' }} className="shrink-0" />
           <span className="min-w-0">
             <span className="block text-[13px] font-bold truncate">{title}</span>
@@ -156,42 +156,4 @@ export function AddButton({ onClick, label }) {
       <Icon name="Plus" size={14} /> {label}
     </button>
   )
-}
-
-// Небольшой помощник для типовых операций со списком (массивом объектов) в
-// сторе редактора: обновить элемент по индексу, удалить, вставить копию
-// сразу после. Возвращает функции, которые сразу вызывают переданный
-// onChange с новым массивом — компонентам-редакторам не нужно писать один
-// и тот же спред-код на каждый список
-export function listOps(items, onChange) {
-  return {
-    update: (i, updater) => {
-      const next = [...items]
-      next[i] = typeof updater === 'function' ? updater(next[i]) : updater
-      onChange(next)
-    },
-    remove: (i) => onChange(items.filter((_, idx) => idx !== i)),
-    duplicate: (i, transform) => {
-      const copy = JSON.parse(JSON.stringify(items[i]))
-      const next = [...items]
-      next.splice(i + 1, 0, transform ? transform(copy) : copy)
-      onChange(next)
-    },
-    add: (item) => onChange([...items, item]),
-  }
-}
-
-// Генерирует новый уникальный id в стиле уже существующих в списке
-// (общий префикс + порядковый номер)
-export function makeId(items, fallbackPrefix = 'item-') {
-  const ids = items.map((it) => it?.id).filter(Boolean)
-  const prefix = ids.length && typeof ids[0] === 'string' ? ids[0].replace(/[0-9]+$/, '') : fallbackPrefix
-  let n = ids.length + 1
-  let candidate = `${prefix}${n}`
-  const idSet = new Set(ids)
-  while (idSet.has(candidate)) {
-    n += 1
-    candidate = `${prefix}${n}`
-  }
-  return candidate
 }

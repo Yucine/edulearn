@@ -1,40 +1,49 @@
-@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
 @import "tailwindcss";
 
 /* ============================================================
    Дизайн-токены приложения Gamma.exe
    ============================================================ */
 :root {
-  --bg: #F5F6FF;
+  --bg: #F7F6F2;
+  --muted: #737C84;
+  --faint: #A3ABB1;
+  --blue: #5D86AA;
+  --gold: #E7B75B;
+  --orange-soft: #FFF0E6;
+  --blue-soft: #EAF2F8;
+  --gold-soft: #FFF5DE;
+  --lilac-soft: #F0EFF8;
+  --accent-ink: #96451F;
+  --hero: #20262D;
   --surface: #FFFFFF;
-  --surface-muted: #F0F1FF;
+  --surface-muted: #F0EEE8;
 
-  /* Исходная дружелюбная сине-фиолетовая палитра уроков */
-  --primary: #4F5DFF;
-  --primary-dark: #3947E8;
-  --secondary: #8057F5;
-  --secondary-dark: #6943D8;
+  --primary: #EF7B3D;
+  --primary-dark: #C85D2A;
+  --secondary: #8E88B7;
+  --secondary-dark: #635D89;
 
-  --mint: #1FBE72;         /* верные ответы / успех */
-  --coral: #FF5A6E;        /* ошибки */
-  --amber: #FFB020;        /* стрик / огонь */
-  --cyan: #17B8C4;         /* кристаллы */
+  --mint: #3F678B;         /* верные ответы / успех */
+  --coral: #AE4934;        /* ошибки */
+  --amber: #A17427;        /* стрик / огонь */
+  --cyan: #3F678B;         /* кристаллы */
 
-  --ink: #24243D;
-  --ink-soft: #777B9B;
-  --ink-faint: #A7AAC5;
+  --ink: #20262D;
+  --ink-soft: #606A72;
+  --ink-faint: #737C84;
 
-  --border: #E2E5F7;
+  --border: #E7E5DF;
 
   --radius-sm: 12px;
-  --radius-md: 18px;
-  --radius-lg: 26px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
   --radius-pill: 999px;
 
-  --shadow-card: 0 2px 10px rgba(92, 67, 124, 0.055), 0 1px 2px rgba(92,67,124,0.035);
-  --shadow-pop: 0 10px 24px rgba(92, 67, 124, 0.12);
+  --shadow-card: 0 0 0 1px var(--border), 0 4px 14px rgb(32 38 45 / 4%);
+  --shadow-pop: 0 10px 24px rgba(32,38,45, 0.12);
 
-  --font-display: 'Baloo 2', 'Inter', system-ui, sans-serif;
+  --font-display: 'Inter', system-ui, sans-serif;
   --font-body: 'Inter', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', 'Space Mono', monospace;
 }
@@ -111,93 +120,30 @@ button {
 /* Тёмная тема — те же компоненты используют токены, поэтому тема переключается целиком. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #171A2B;
-  --surface: #22263B;
-  --surface-muted: #2D324B;
-  --primary: #A8B0FF;
-  --primary-dark: #8D98FF;
-  --secondary: #B39AFF;
-  --secondary-dark: #C7B8FF;
-  --ink: #F5F6FF;
-  --ink-soft: #C0C5E0;
-  --ink-faint: #8F96B8;
-  --border: #3A405C;
+  --bg: #171D23;
+  --orange-soft: #3B2B23;
+  --blue-soft: #243442;
+  --gold-soft: #3B3425;
+  --lilac-soft: #333142;
+  --accent-ink: #F2A16E;
+  --mint: #9EBED8;
+  --cyan: #9EBED8;
+  --amber: #E7B75B;
+  --coral: #F1A78C;
+  --hero: #2A343E;
+  --surface: #222A32;
+  --surface-muted: #2A343E;
+  --primary: #EF7B3D;
+  --primary-dark: #F2A16E;
+  --secondary: #B7AFDA;
+  --secondary-dark: #CEC9E7;
+  --ink: #F4F2ED;
+  --ink-soft: #AAB3BA;
+  --ink-faint: #95A1AB;
+  --border: #39434C;
   --shadow-card: 0 2px 12px rgba(8,4,14,.16);
   --shadow-pop: 0 10px 24px rgba(8,4,14,.25);
 }
-
-/* На компьютере интерфейс ощущается как приложение: случайное выделение
-   текста отключено, при этом поля ввода остаются редактируемыми. */
-@media (hover: hover) and (pointer: fine) and (min-width: 900px) {
-  body, #root, #root *:not(input):not(textarea):not([contenteditable="true"]) {
-    -webkit-user-select: none;
-    user-select: none;
-  }
-  input, textarea, [contenteditable="true"] {
-    -webkit-user-select: text;
-    user-select: text;
-  }
-}
-
-/* Responsive layout: the desktop class describes input capability, while the
-   actual viewport width decides between desktop and compact/mobile layout.
-   Matching breakpoints avoid the 760–767px gap where neither layout fit well. */
-@media (hover: hover) and (pointer: fine) {
-  html.eduquest-desktop #root,
-  html.eduquest-desktop body { width: 100%; min-width: 0; }
-  html.eduquest-desktop .hidden.md\:flex { display: flex !important; }
-  html.eduquest-desktop .md\:hidden { display: none !important; }
-}
-
-@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
-  html.eduquest-desktop .max-w-\[430px\] { max-width: none !important; }
-  html.eduquest-desktop .md\:max-w-none { max-width: none !important; }
-  html.eduquest-desktop .md\:flex-1 { flex: 1 1 0% !important; }
-  html.eduquest-desktop .md\:min-w-0 { min-width: 0 !important; }
-  html.eduquest-desktop .md\:pt-2 { padding-top: .5rem !important; }
-  html.eduquest-desktop .md\:pb-8 { padding-bottom: 2rem !important; }
-}
-
-/* When a desktop user narrows the window, smoothly fall back to the same
-   compact composition as a phone without leaving side gutters or overflow. */
-@media (max-width: 767px) {
-  html.eduquest-desktop #root,
-  html.eduquest-desktop body { width: 100%; min-width: 0; }
-  html.eduquest-desktop .max-w-\[430px\] { max-width: none !important; }
-  html.eduquest-desktop .hidden.md\:flex { display: none !important; }
-  html.eduquest-desktop .md\:hidden { display: flex !important; }
-  html.eduquest-desktop .md\:flex-1 { flex: initial !important; }
-  html.eduquest-desktop .md\:min-w-0 { min-width: initial !important; }
-}
-
-/* Avoid abrupt width jumps on the shell and cards during window resizing. */
-#root, #root main, #root [data-responsive-shell] {
-  transition: padding 160ms ease, gap 160ms ease, max-width 160ms ease;
-}
-
-/* Desktop header: keep greeting/avatar on the first row and align resource
-   counters with the subject pills on the second row. */
-@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
-  .top-stats-bar { position: relative; min-height: 68px; }
-  .top-stats-values {
-    position: absolute;
-    top: 61px;
-    right: 16px;
-    z-index: 2;
-  }
-  .dashboard-sticky-header .top-stats-values { gap: 8px; }
-  .dashboard-sticky-header .top-stats-values button { padding: 6px 10px; }
-  .dashboard-sticky-header .top-stats-values + * { min-width: 0; }
-  .dashboard-sticky-header .top-stats-bar + div { padding-right: 250px; }
-}
-
-/* The daily goal remains colorful in light mode, but its gradient is calmer
-   in dark mode so it doesn't glow against the dark canvas. */
-:root[data-theme="dark"] .daily-goal-card > div {
-  background: linear-gradient(135deg, #4A4F91 0%, #62518F 100%) !important;
-}
-:root[data-theme="dark"] .daily-goal-card > div > div:first-child p:first-child { color: rgba(255,255,255,.78) !important; }
-:root[data-theme="dark"] .daily-goal-card > div > div:first-child p:last-child { color: rgba(255,255,255,.68) !important; }
 
 .match-task { margin-inline: auto; }
 .match-task .grid > div > button { text-align: center; }
@@ -210,8 +156,8 @@ button {
   transition: background-color 180ms ease, color 180ms ease;
 }
 :root[data-theme="dark"] .boot-splash {
-  background: #171A2B !important;
-  color: #F5F6FF;
+  background: #171D23 !important;
+  color: #F7F6F2;
 }
 
 /* Matching activity stays centered in wide desktop layouts instead of stretching
@@ -226,20 +172,162 @@ button {
     margin-inline: auto;
   }
 }
-<<<<<<< HEAD
 
-input[type="search"] {
-  font-size: 16px;
-  -webkit-tap-highlight-color: transparent;
+:root {
+  --path-line: color-mix(in srgb, var(--primary) 36%, var(--border));
+  --display: 700 2rem/1.18 var(--font-body);
+  --h1: 700 1.75rem/1.22 var(--font-body);
+  --h2: 700 1.5rem/1.25 var(--font-body);
+  --h3: 600 1.25rem/1.3 var(--font-body);
+  --h4: 600 1rem/1.375 var(--font-body);
+  --body-lg: 400 1rem/1.5 var(--font-body);
+  --body: 400 .875rem/1.5 var(--font-body);
+  --body-sm: 400 .75rem/1.5 var(--font-body);
+  --caption: 500 .625rem/1.4 var(--font-body);
+}
+body {font:var(--body); touch-action:manipulation}
+button, a, input:not([type=checkbox],[type=radio]), select {min-height:44px}
+button, nav a {min-width:44px}
+button:disabled {cursor:default}
+:focus-visible {outline:3px solid var(--blue)!important;outline-offset:2px}
+@media(hover:hover){button:not(:disabled):hover,.action:hover{filter:brightness(.96)}}
+button:not(:disabled):active {filter:brightness(.92)}
+.app-content {width:100%;margin-inline:auto;padding-top:max(env(safe-area-inset-top),var(--tg-content-safe-area-inset-top,0px));min-width:0}
+.app-content > :where(:not(.fixed,nav)) {min-width:0}
+.app-content h1,.page-heading h1 {font:var(--h2);letter-spacing:-.03em}
+.panel,.topic-results .panel {background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:20px}
+.panel h2,.topic-results h2,.catalog-heading h2 {font:var(--h3);margin-bottom:8px}
+.panel p,.subtitle,.learning-path header p {font:var(--body);color:var(--ink-soft)}
+.panel p + p {margin-top:8px}
+.action {display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:10px 20px;border-radius:14px;background:var(--primary);color:#20262D;font-weight:700}
+.action:disabled {opacity:.5}
+button.text-white[style*="background: var(--primary)"],a.text-white[style*="background: var(--primary)"]{color:#20262D}
+.learning-path header {padding:20px 20px 4px}
+.home-aside,.lesson-guide,.library-aside,.top-stats-values small {display:none}
+.dashboard-sticky-header {padding-bottom:4px}
+.top-stats-bar {flex-wrap:wrap}
+.top-stats-values button:first-child {background:var(--orange-soft)!important}
+.top-stats-values small {font:var(--body-sm);color:var(--ink-soft)}
+.daily-goal-card > div {background:linear-gradient(112deg,#BD5424,#A84A26)!important}
+[data-theme=dark] .daily-goal-card > div {background:linear-gradient(112deg,var(--orange-soft),var(--surface))!important}
+.page-heading {padding:20px 16px 0;display:flex;align-items:center;justify-content:space-between}
+.page-heading button {display:grid;place-items:center;background:var(--surface);border:1px solid var(--border);border-radius:14px}
+.library-page,.library-detail {padding-block:20px}
+.library-page .subtitle {margin:4px 0 16px}
+.search-field {display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:0 12px;color:var(--ink-soft);margin-bottom:14px}
+.search-field input {flex:1;min-width:0;color:var(--ink);outline:0}
+.search-field:focus-within {outline:2px solid var(--blue)}
+.library-tabs button,.filter-tabs button {flex:0 1 auto;padding-inline:20px;border-radius:999px;border:1px solid var(--border)}
+.topic-number,.option-letter {display:inline-grid;place-items:center;flex:none;border-radius:50%;width:40px;height:40px;background:var(--orange-soft);color:var(--accent-ink);font-weight:700}
+.record-line {display:flex;align-items:center;gap:8px;margin-top:8px}
+progress {accent-color:var(--primary);width:100%;height:6px;border:none;border-radius:99px;background:var(--surface-muted)}
+progress::-webkit-progress-bar {background:var(--surface-muted);border-radius:99px}
+progress::-webkit-progress-value {background:var(--primary);border-radius:99px}
+.flash-face > :first-child {background:var(--surface)!important;border:1px solid var(--border)}
+.flash-face > :first-child p {color:var(--ink-soft)}
+.flash-face > :first-child .font-display {color:var(--ink);font:var(--h2)}
+.catalog-heading,.result-hero {background:var(--hero);color:#F4F2ED;border-radius:20px;padding:20px 24px;margin:0 16px 16px}
+.result-hero {width:100%;margin-inline:0;text-align:left}
+.result-hero strong {font:var(--display);display:block;margin:12px 0}
+.topic-results {width:100%;text-align:left;margin-bottom:16px}
+.topic-results .panel {margin:8px 0}.topic-results span {float:right}
+.filter-tabs {display:flex;gap:8px;flex-wrap:wrap;padding:0 16px 16px}
+.filter-tabs button[aria-pressed=true]{background:var(--hero);color:white}
+.lesson-runner {width:min(100%,1400px);margin:auto}
+.lesson-workspace {flex:1;min-width:0}
+.choice-option {display:flex;align-items:center;gap:12px}
+.option-letter {width:32px;height:32px;background:var(--surface-muted);color:var(--ink-soft)}
+.choice-option[aria-pressed=true] .option-letter {background:var(--blue-soft);color:var(--mint)}
+.guide-hint {background:var(--blue-soft);padding:16px;border-radius:12px}
+.admin-roster {display:grid;gap:10px}
+nav a[aria-current=page]{background:var(--orange-soft);color:var(--accent-ink)!important}
+.rounded-t-\[28px\] {padding-bottom:max(24px,env(safe-area-inset-bottom))}
+@media(min-width:768px) {
+  .app-content {max-width:1280px;padding-inline:clamp(12px,2.4vw,40px);padding-block:24px}
+  .app-content:has(.admin-page,.lesson-runner){max-width:1480px}
+  .app-content h1 {font:var(--h1)}
+  .top-stats-bar {align-items:flex-start;gap:16px}
+  .top-stats-bar > button .font-display {font:var(--h2);max-width:320px}
+  .library-detail,.app-content > .pt-4,.app-content > .pb-4,.app-content > .px-4 {width:min(100%,960px);margin-inline:auto}
+  .lesson-question {background:var(--surface);border:1px solid var(--border);border-radius:24px;padding:32px}
+  .onboarding {border:1px solid var(--border);border-radius:24px;min-height:min(850px,92dvh)}
+}
+@media(min-width:1024px) {
+  .learning-home {display:grid;grid-template-columns:minmax(0,2.2fr) minmax(210px,1fr);grid-template-rows:auto auto 1fr;gap:16px;align-items:start}
+  .dashboard-sticky-header {grid-column:1/-1;position:static}
+  .top-stats-bar {flex-direction:column}
+  .top-stats-values {width:100%;justify-content:flex-start;gap:12px}
+  .top-stats-values button {min-width:100px;border-radius:14px;padding:12px 16px;background:var(--surface)!important;border:1px solid var(--border);gap:8px}
+  .top-stats-values small {display:block}
+  .learning-path {grid-area:2/1/4/2;border-radius:24px;background:var(--surface);border:1px solid var(--border)}
+  .daily-goal-card {grid-area:2/2;padding:0}
+  .home-aside {display:grid;grid-area:3/2;gap:16px}
+  .quantum-tip {background:var(--gold-soft)}.quantum-tip img {margin-bottom:12px}
+  .library-page {display:grid;grid-template-columns:minmax(0,2fr) minmax(190px,1fr);gap:0 24px;align-items:start}
+  .library-page > div {grid-column:1}
+  .library-aside {display:block;grid-area:1/2/4/3}.library-aside .action {margin-top:16px}
+  .lesson-workspace {display:grid;grid-template-columns:minmax(0,2.1fr) minmax(250px,1fr);gap:24px;align-content:start}
+  .lesson-guide {display:block}.lesson-guide img {margin:0 auto 16px}.lesson-guide h3 {font:var(--h4);margin:18px 0 8px}
+  .lesson-guide li {border-top:1px solid var(--border);padding:8px 0;color:var(--ink-soft)}.lesson-guide li[aria-current=step]{color:var(--accent-ink);font-weight:700}
+  .test-catalog {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .admin-user {display:grid;align-items:center;grid-template-columns:minmax(150px,1.3fr) repeat(2,minmax(120px,1fr));gap:10px}
+}
+@media(max-width:389px){.top-stats-bar{gap:4px;padding-inline:10px}.top-stats-bar > button .font-display{max-width:62px}.top-stats-values{gap:3px}.top-stats-values button{padding-inline:4px}.page-heading{padding-inline:12px}}
+
+.bottom-sheet {position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,480px);max-width:100%;max-height:min(90dvh,800px);border:0;border-radius:24px 24px 0 0;background:var(--surface);color:var(--ink);box-shadow:var(--shadow-pop);overflow:auto}
+.bottom-sheet::backdrop {background:rgb(21 25 34 / 48%)}
+.bottom-sheet section {position:relative;padding:14px 24px max(24px,env(safe-area-inset-bottom))}
+.sheet-close {position:absolute;right:10px;top:8px;display:grid;place-items:center;color:var(--ink-soft)}
+.sheet-handle {width:40px;height:5px;border-radius:99px;background:var(--border);margin:0 auto 24px}
+.reward-summary,.subscription-hero {background:var(--hero);color:#fff;border-radius:20px;text-align:left;padding:20px;margin-block:12px}
+.reward-summary strong {display:inline-block;font:var(--h2);margin:8px 18px 0 0}.reward-summary strong:last-child{color:#E7B75B}
+.reward-metrics {display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.reward-metrics div {background:var(--surface-muted);border-radius:12px;padding:8px 3px}
+.reward-metrics dt {font:var(--caption);color:var(--ink-soft)}.reward-metrics dd{font:var(--h4)}
+.subscription-hero {min-height:132px;padding:24px}.subscription-hero h2 {font:var(--h2);margin-block:6px}.subscription-hero img {float:right}
+.welcome-mascot {background:var(--orange-soft);border-radius:50%;width:min(54vw,210px);aspect-ratio:1}
+@media(min-width:1024px){
+.top-stats-values button {display:grid;grid-template-columns:32px 1fr;grid-template-rows:auto auto;text-align:left;gap:0 10px;min-width:145px;background:var(--surface)!important}
+.top-stats-values button svg {grid-row:span 2;width:32px;height:32px;padding:7px;border-radius:10px;background:var(--orange-soft)}
+.top-stats-values button:nth-child(2) svg {background:var(--gold-soft)}.top-stats-values button:nth-child(3) svg {background:var(--blue-soft)}
+.top-stats-values button span {font:var(--h4);color:var(--ink)!important}
 }
 
-input[type="search"]:focus,
-button:has(.lucide-x):focus {
-  outline: none !important;
+.daily-progress {display:block;margin-top:8px;max-width:230px;height:4px}
+.daily-progress::-webkit-progress-bar {background:#D98A62}
+.daily-progress::-webkit-progress-value {background:white}
+.desktop-goal-stat,.wide-greeting {display:none}
+@media(min-width:1024px){
+  .wide-greeting {display:inline}.compact-greeting {display:none}
+  .desktop-goal-stat {display:grid;grid-template-columns:32px 1fr;gap:0 10px;align-items:center;padding:12px 16px;border:1px solid var(--border);background:var(--surface);border-radius:14px;min-width:145px}
+  .desktop-goal-stat svg {grid-row:span 2;color:var(--secondary-dark);background:var(--lilac-soft);border-radius:10px;padding:5px}
+  .desktop-goal-stat b {font:var(--h4)}
+}
+@media(max-width:767px){
+  .app-content:has(nav.fixed) {padding-bottom:max(5.5rem,calc(4.5rem + env(safe-area-inset-bottom)))}
 }
 
-button:has(.lucide-x):focus-visible {
-  background-color: var(--surface-muted);
+.subscription-fields {display:flex;flex-wrap:wrap;gap:12px;padding-top:10px}
+.subscription-fields label {flex:1;min-width:110px;font:var(--body-sm);color:var(--ink-soft)}
+.subscription-fields select,.subscription-fields input {display:block;width:100%;margin-top:4px;padding:8px;border:1px solid var(--border);border-radius:12px;color:var(--ink);background:var(--surface)}
+
+.action-secondary {background:var(--surface-muted);color:var(--ink)}
+.action-outline {background:var(--surface);color:var(--ink);border:1px solid var(--border)}
+.button-spinner {width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;margin-right:8px;animation:spin 1s linear infinite}
+.lesson-guide {align-self:start}
+@media(min-width:1200px){.lesson-question:has(.choice-option) .flex-col:has(>.choice-option){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.note-navigation {display:flex;flex-wrap:wrap;justify-content:space-between;border-top:1px solid var(--border);margin-top:20px;padding-top:12px}
+.note-navigation button {padding:8px 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.note-navigation button:disabled {opacity:.45}
+
+.lesson-heading {display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 20px}
+.lesson-heading h1 {flex:1;min-width:0;font:var(--h4);overflow-wrap:anywhere}
+.lesson-heading > span {color:var(--ink-soft);font:var(--body-sm)}
+.lesson-heading > button:first-child {display:grid;place-items:center;border-radius:12px;background:var(--surface)}
+.lesson-progress {flex-basis:100%}
+.roster-head {display:none}
+@media(min-width:1024px){
+  .roster-head,.admin-user {grid-template-columns:minmax(0,1.3fr) repeat(2,minmax(0,1fr));gap:16px}
+  .roster-head {display:grid;border-radius:12px;padding:12px 16px;background:var(--surface-muted);font:var(--body-sm);font-weight:600}
 }
-=======
->>>>>>> parent of 8775d9b (редизайн)

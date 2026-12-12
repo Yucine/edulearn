@@ -11,7 +11,7 @@ const MASCOT_EVERY = 5
 const BADGE_SIZE = 76
 const CURVE_SAMPLE_STEP = 6 // px — шаг дискретизации самой линии дороги, для гладкости
 
-export default function LessonPath({ course, completedLessons, onLessonClick, user, onAddSubject, showAddSubject = true, onSectionChange }) {
+export default function LessonPath({ course, completedLessons, onLessonClick, user, onAddSubject, showAddSubject = true }) {
   const containerRef = useRef(null)
   const [centerX, setCenterX] = useState(190)
 
@@ -91,35 +91,6 @@ export default function LessonPath({ course, completedLessons, onLessonClick, us
   // available (тоже доступен, но не "главный" следующий). Первый урок КАЖДОГО
   // раздела всегда доступен — можно начать с любого раздела, не завершив
   // предыдущий. А вот ВНУТРИ раздела уроки (и темы) идут строго по порядку
-  useEffect(() => {
-    if (!onSectionChange) return
-    let frame = 0
-    const update = () => {
-      const container = containerRef.current
-      if (!container) return
-      const header = document.querySelector('.dashboard-sticky-header')
-      const threshold = (header?.getBoundingClientRect().bottom || 0) - container.getBoundingClientRect().top
-      const sections = layout.sectionHeaders
-      onSectionChange(sections.reduce((current, item) => item.y <= threshold ? item : current, null) || sections[0] || null)
-    }
-    const schedule = () => {
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(update)
-    }
-    const observer = new ResizeObserver(schedule)
-    const header = document.querySelector('.dashboard-sticky-header')
-    if (header) observer.observe(header)
-    window.addEventListener('scroll', schedule, { passive: true })
-    window.addEventListener('resize', schedule)
-    update()
-    return () => {
-      cancelAnimationFrame(frame)
-      observer.disconnect()
-      window.removeEventListener('scroll', schedule)
-      window.removeEventListener('resize', schedule)
-    }
-  }, [layout, onSectionChange])
-
   let currentAssigned = false
   const nodesWithStatus = layout.nodes.map((n, idx) => {
     const done = completedLessons.includes(n.lesson.id)
@@ -161,8 +132,23 @@ export default function LessonPath({ course, completedLessons, onLessonClick, us
         height={layout.totalHeight}
         style={{ overflow: 'visible' }}
       >
-        <path d={pathD} stroke="var(--border)" strokeWidth="6" strokeLinecap="round" fill="none" strokeDasharray="1,18" />
+        <path d={pathD} stroke="var(--path-line)" strokeWidth="4" strokeLinecap="round" fill="none" strokeDasharray="1,12" />
       </svg>
+
+      {layout.sectionHeaders.map((h) => (
+        <div
+          key={h.id}
+          className="absolute left-0 right-0 flex justify-center"
+          style={{ top: h.y }}
+        >
+          <div
+            className="px-4 py-2 rounded-full font-display font-bold text-[13px] flex items-center gap-1.5"
+            style={{ background: 'var(--surface)', color: 'var(--primary)', boxShadow: 'var(--shadow-card)' }}
+          >
+            <Icon name={h.icon || 'BookOpen'} size={15} className="shrink-0" /> <span className="line-clamp-2 [overflow-wrap:anywhere]" title={h.title}>{h.title}</span>
+          </div>
+        </div>
+      ))}
 
       {layout.topicHeaders.map((h) => (
         <div key={h.id} className="absolute left-0 right-0 flex justify-center" style={{ top: h.y }}>
@@ -223,7 +209,7 @@ export default function LessonPath({ course, completedLessons, onLessonClick, us
               boxShadow: 'var(--shadow-card)',
             }}
           >
-            <div className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" style={{ background: 'rgba(79,93,255,0.10)' }}>
+            <div className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" style={{ background: 'var(--orange-soft)' }}>
               <Icon name="PlusCircle" size={23} style={{ color: 'var(--primary)' }} />
             </div>
             <div className="min-w-0 flex-1">

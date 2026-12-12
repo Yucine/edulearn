@@ -1,7 +1,7 @@
 import { motion, AnimatePresence } from 'framer-motion'
 import Icon from './Icon'
 
-const COLORS = ['#4A2B70', '#6A4A8A', '#1FBE72', '#FFB020']
+const COLORS = ['var(--primary)', 'var(--gold)', 'var(--blue)', 'var(--secondary)']
 
 // Быстрая похвала на весь экран (как в Duolingo) — вспыхивает и сама гаснет,
 // не перехватывает клики, чтобы не мешать нажатию на "Далее"
@@ -18,7 +18,7 @@ export default function PraiseOverlay({ text }) {
         >
           <motion.div
             className="absolute inset-0"
-            style={{ background: 'radial-gradient(circle at center, rgba(79,93,255,0.16), transparent 65%)' }}
+            style={{ background: 'radial-gradient(circle at center, var(--orange-soft), transparent 65%)' }}
           />
 
           {Array.from({ length: 8 }).map((_, i) => (
@@ -46,7 +46,7 @@ export default function PraiseOverlay({ text }) {
           >
             <div
               className="w-16 h-16 rounded-full flex items-center justify-center"
-              style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))', boxShadow: 'var(--shadow-pop)' }}
+              style={{ background: 'linear-gradient(135deg, var(--primary), #C85D2A)', boxShadow: 'var(--shadow-pop)' }}
             >
               <Icon name="Sparkles" size={30} style={{ color: '#fff' }} />
             </div>

@@ -1,6 +1,7 @@
 import Icon from '../Icon'
 import { useEffect, useState } from 'react'
-import { Field, TextInput, TextArea, NumberInput, Select, BoolSelect, EntityCard, AddButton, listOps, makeId } from './fields'
+import { Field, TextInput, TextArea, NumberInput, Select, BoolSelect, EntityCard, AddButton } from './fields'
+import { listOps, makeId } from './listEditing'
 import { api } from '../../utils/api'
 
 const TASK_TYPES = [
@@ -73,7 +74,7 @@ export default function TestsEditor({ data, onChange, subject, email, password }
                         })
                       }
                       className="flex items-center justify-between px-3 py-2 rounded-lg border text-[12.5px] font-semibold"
-                      style={{ borderColor: checked ? 'var(--primary)' : 'var(--border)', background: checked ? 'rgba(79,93,255,0.08)' : 'var(--surface)' }}
+                      style={{ borderColor: checked ? 'var(--primary)' : 'var(--border)', background: checked ? 'var(--orange-soft)' : 'var(--surface)' }}
                     >
                       <Icon name={sec.icon || 'BookOpen'} size={14} /> {sec.title}
                       {checked && <Icon name="Check" size={14} style={{ color: 'var(--primary)' }} />}
@@ -143,6 +144,9 @@ export function TaskFields({ task, onChange }) {
             })
           }
         />
+      </Field>
+      <Field label="Тема для разбора результата (необязательно)">
+        <TextInput value={task.topicTitle ?? task.topic ?? ''} onChange={(value) => onChange((item) => ({ ...item, topicTitle: value }))}/>
       </Field>
       <Field label="Вопрос">
         <TextArea value={task.question} onChange={(v) => onChange((t) => ({ ...t, question: v }))} rows={2} />

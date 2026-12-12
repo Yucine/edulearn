@@ -190,7 +190,7 @@ export default function TourGuide() {
   if (!step || onLessonRoute || hiddenBecauseAlreadyVisited) return null
 
   const pad = 8
-  const overlayColor = 'rgba(20,20,50,0.6)'
+  const overlayColor = 'rgba(21,25,34,0.6)'
 
   let holeRadius = 18
   if (rect) {
@@ -204,20 +204,15 @@ export default function TourGuide() {
     <>
       {rect && (
         <div className="fixed inset-0 z-[44]" style={{ pointerEvents: 'none' }}>
-          <svg className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
-            <path fill={overlayColor} fillRule="evenodd" d={
-              `M0 0H${window.innerWidth}V${window.innerHeight}H0Z ` +
-              `M${rect.left - pad + holeRadius} ${rect.top - pad}` +
-              `h${rect.width + pad * 2 - holeRadius * 2}` +
-              `a${holeRadius} ${holeRadius} 0 0 1 ${holeRadius} ${holeRadius}` +
-              `v${rect.height + pad * 2 - holeRadius * 2}` +
-              `a${holeRadius} ${holeRadius} 0 0 1 ${-holeRadius} ${holeRadius}` +
-              `h${-(rect.width + pad * 2 - holeRadius * 2)}` +
-              `a${holeRadius} ${holeRadius} 0 0 1 ${-holeRadius} ${-holeRadius}` +
-              `v${-(rect.height + pad * 2 - holeRadius * 2)}` +
-              `a${holeRadius} ${holeRadius} 0 0 1 ${holeRadius} ${-holeRadius}Z`
-            } />
-          </svg>
+          <div className="absolute pointer-events-none" style={{ top: 0, left: 0, right: 0, height: Math.max(0, rect.top - pad), background: overlayColor }} />
+          <div className="absolute pointer-events-none" style={{ top: rect.top + rect.height + pad, left: 0, right: 0, bottom: 0, background: overlayColor }} />
+          <div className="absolute pointer-events-none" style={{ top: rect.top - pad, left: 0, width: Math.max(0, rect.left - pad), height: rect.height + pad * 2, background: overlayColor }} />
+          <div className="absolute pointer-events-none" style={{ top: rect.top - pad, left: rect.left + rect.width + pad, right: 0, height: rect.height + pad * 2, background: overlayColor }} />
+
+          <div className="absolute pointer-events-none" style={{ top: rect.top - pad, left: rect.left - pad, width: holeRadius, height: holeRadius, background: `radial-gradient(circle at bottom right, transparent 0 ${holeRadius}px, ${overlayColor} ${holeRadius}px 100%)` }} />
+          <div className="absolute pointer-events-none" style={{ top: rect.top - pad, left: rect.left + rect.width + pad - holeRadius, width: holeRadius, height: holeRadius, background: `radial-gradient(circle at bottom left, transparent 0 ${holeRadius}px, ${overlayColor} ${holeRadius}px 100%)` }} />
+          <div className="absolute pointer-events-none" style={{ top: rect.top + rect.height + pad - holeRadius, left: rect.left - pad, width: holeRadius, height: holeRadius, background: `radial-gradient(circle at top right, transparent 0 ${holeRadius}px, ${overlayColor} ${holeRadius}px 100%)` }} />
+          <div className="absolute pointer-events-none" style={{ top: rect.top + rect.height + pad - holeRadius, left: rect.left + rect.width + pad - holeRadius, width: holeRadius, height: holeRadius, background: `radial-gradient(circle at top left, transparent 0 ${holeRadius}px, ${overlayColor} ${holeRadius}px 100%)` }} />
 
           <motion.div
             className="absolute"
@@ -228,7 +223,7 @@ export default function TourGuide() {
               height: rect.height + pad * 2,
               borderRadius: holeRadius,
               border: '3px solid #fff',
-              boxShadow: '0 0 0 4px var(--secondary)',
+              boxShadow: '0 0 0 4px var(--accent-ink)',
               pointerEvents: 'none',
             }}
             animate={{ scale: [1, 1.04, 1] }}
@@ -246,7 +241,7 @@ export default function TourGuide() {
             exit={{ opacity: 0, y: -10, scale: 0.95 }}
             transition={{ type: 'spring', stiffness: 300, damping: 24 }}
             className="pointer-events-none w-full max-w-[380px] rounded-3xl p-3.5 flex items-start gap-2.5 relative"
-            style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-pop)', border: '2px solid var(--secondary)' }}
+            style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-pop)', border: '2px solid var(--accent-ink)' }}
           >
             <div
               className="w-14 h-14 flex items-center justify-center shrink-0"
@@ -254,7 +249,7 @@ export default function TourGuide() {
               <Mascot pose={step.key === 'pick-match' ? 'idea' : 'thinking'} size={64} />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-[10.5px] font-bold mb-0.5" style={{ color: 'var(--secondary)' }}>Квант</p>
+              <p className="text-[10.5px] font-bold mb-0.5" style={{ color: 'var(--accent-ink)' }}>Квант</p>
               <p className="text-[13px] leading-snug pr-4" style={{ color: 'var(--ink)' }}>{step.text}</p>
               {step.key === 'testsIntro' && <button className="pointer-events-auto mt-3 w-full rounded-xl py-2 font-bold text-white" style={{ background: 'var(--primary)' }} onClick={() => dismissTourStep('testsIntro')}>Всё понятно</button>}
               {step.key === 'reminders' && <div className="pointer-events-auto mt-3 flex flex-col gap-2">

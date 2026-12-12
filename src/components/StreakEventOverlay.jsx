@@ -6,14 +6,14 @@ import Mascot from './Mascot'
 export default function StreakEventOverlay({ event, onDone }) {
   const frozen = event.kind === 'frozen'
   const reducedMotion = useReducedMotion()
-  const color = frozen ? '#136a9d' : '#65438c'
+  const color = frozen ? '#3F678B' : '#96451F'
   return createPortal(
     <motion.div
       role="dialog"
       aria-modal="true"
       aria-labelledby="streak-event-title"
       className="fixed inset-0 z-[100] flex flex-col items-center justify-center px-6 text-center text-white"
-      style={{ background: frozen ? 'linear-gradient(160deg, #227fc0, #263d88)' : 'linear-gradient(160deg, #7757a2, #42345f)' }}
+      style={{ background: frozen ? 'linear-gradient(160deg, #3F678B, #243442)' : 'linear-gradient(160deg, #96451F, #3B2B23)' }}
       initial={reducedMotion ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
     >

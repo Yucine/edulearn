@@ -1,7 +1,10 @@
+import ProgressBar from '../components/ProgressBar'
 import { useEffect, useState } from 'react'
 import { useAppStore } from '../store/useAppStore'
 import { getCourseStructure } from '../utils/course'
 import { getCachedCourse, getCourseOutline, primeCourseCache } from '../utils/courseCache'
+import Mascot from '../components/Mascot'
+import { getAllAchievements } from '../utils/allAchievements'
 import TopStatsBar from '../components/TopStatsBar'
 import SubjectSwitcher from '../components/SubjectSwitcher'
 import LessonPath from '../components/LessonPath'
@@ -12,6 +15,9 @@ import AddSubjectPicker from '../components/AddSubjectPicker'
 export default function Dashboard() {
   const user = useAppStore((s) => s.user)
   const subjects = useAppStore((s) => s.subjects)
+  const catalog = useAppStore((s) => s.achievementCatalog)
+  const byId = new Map(getAllAchievements(catalog).map((a) => [a.id, a.name]))
+  const recent = user.achievementsUnlocked.filter((id) => byId.has(id)).slice(-3).reverse()
   const setSubject = useAppStore((s) => s.setSubject)
   const [selected, setSelected] = useState(null) // { lesson, status }
   const [newSubjectId, setNewSubjectId] = useState(null) // предмет, для которого сейчас идёт мини-онбординг
@@ -67,7 +73,7 @@ export default function Dashboard() {
   const hasMoreSubjects = subjects.some((s) => !user.onboardedSubjects.includes(s.id))
 
   return (
-    <div>
+    <div className="learning-home">
       {/* Шапка зафиксирована — видна при любой прокрутке дороги уроков */}
       <div className="dashboard-sticky-header sticky top-0 z-30" style={{ background: 'var(--bg)' }}>
         <TopStatsBar user={user} />
@@ -78,19 +84,21 @@ export default function Dashboard() {
           onAddNew={() => setShowPicker(true)}
         />
 
+      </div>
         <div className="daily-goal-card px-4 pt-2 pb-1">
           <div
             className="rounded-2xl px-4 py-3 flex items-center justify-between"
-            style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))' }}
+            style={{ background: 'linear-gradient(135deg, var(--primary), #C85D2A)' }}
           >
             <div>
               <p className="text-white/80 text-[11px] font-semibold">Цель дня</p>
               <p className="text-white font-display font-bold text-[15px]">
                 {user.lessonsDoneToday || 0} из {user.lessonsPerDay || 1} {(user.lessonsPerDay || 1) === 1 ? 'урока' : 'уроков'}
               </p>
-              <p className="text-white/70 text-[11px] mt-1">
+              <p className="text-white/90 text-[11px] mt-1">
                 Неделя: {user.lessonsDoneThisWeek} из {user.lessonsPerWeek}
               </p>
+              <ProgressBar label="Цель дня" className="daily-progress" value={user.lessonsDoneToday} total={user.lessonsPerDay || 1}/>
             </div>
             <div className="w-14 h-14 relative shrink-0">
               <svg viewBox="0 0 36 36" className="w-full h-full -rotate-90">
@@ -106,8 +114,8 @@ export default function Dashboard() {
             </div>
           </div>
         </div>
-      </div>
-
+      <section className="learning-path">
+        <header><h1>Твой путь обучения</h1><p>{subjects.find((s) => s.id === user.subject)?.name}</p></header>
       {user.subject && !hasLessons ? (
         <div role="status" className="p-6 text-center text-sm">
           {!settled ? 'Загружаем уроки…' : loadResult.ok ? 'В этом предмете пока нет уроков.' : <>
@@ -130,6 +138,14 @@ export default function Dashboard() {
         </p>
       )}
 
+      </section>
+      <aside className="home-aside">
+        <section className="panel quantum-tip"><Mascot pose="idea" size={76}/><h2>Совет Кванта</h2><p>Возвращайся к пройденным урокам, чтобы улучшить точность.</p></section>
+        <section className="panel">
+          <h2>Последние достижения</h2>
+          {recent.length ? recent.map((id) => <p key={id}>{byId.get(id)}</p>) : <p>Здесь появятся твои достижения.</p>}
+        </section>
+      </aside>
       {selected && (
         <LessonPreviewSheet
           lesson={selected.lesson}
