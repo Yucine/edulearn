@@ -226,6 +226,7 @@ button {
     margin-inline: auto;
   }
 }
+<<<<<<< HEAD
 
 input[type="search"] {
   font-size: 16px;
@@ -240,3 +241,5 @@ button:has(.lucide-x):focus {
 button:has(.lucide-x):focus-visible {
   background-color: var(--surface-muted);
 }
+=======
+>>>>>>> parent of 8775d9b (редизайн)
