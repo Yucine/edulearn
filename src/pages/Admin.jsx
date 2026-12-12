@@ -86,7 +86,11 @@ export default function Admin() {
             <Icon name="ChevronLeft" size={16} /> Назад в профиль
           </button>
 <<<<<<< HEAD
+<<<<<<< HEAD
           <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4" style={{ background: 'var(--primary)' }}>
+=======
+          <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4" style={{ background: 'linear-gradient(135deg, var(--secondary), var(--primary))' }}>
+>>>>>>> parent of 8775d9b (редизайн)
 =======
           <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4" style={{ background: 'linear-gradient(135deg, var(--secondary), var(--primary))' }}>
 >>>>>>> parent of 8775d9b (редизайн)

@@ -48,9 +48,15 @@ export default function Profile() {
   return (
     <div className="pb-4">
 <<<<<<< HEAD
+<<<<<<< HEAD
       <header className="page-heading profile-actions"><button aria-label="Настройки" onClick={() => setTab('settings')}><Icon name="Settings" size={20}/></button></header>
       <div className="px-4 pt-4 pb-3">
         <div className="rounded-3xl p-5 flex items-center gap-4" style={{ background: 'var(--primary)' }}>
+=======
+      {/* Header card */}
+      <div className="px-4 pt-4 pb-3">
+        <div className="rounded-3xl p-5 flex items-center gap-4" style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))' }}>
+>>>>>>> parent of 8775d9b (редизайн)
 =======
       {/* Header card */}
       <div className="px-4 pt-4 pb-3">
@@ -120,7 +126,11 @@ export default function Profile() {
               <motion.div
                 className="h-full rounded-full"
 <<<<<<< HEAD
+<<<<<<< HEAD
                 style={{ background: 'var(--primary)' }}
+=======
+                style={{ background: 'linear-gradient(90deg, var(--amber), #FF7A45)' }}
+>>>>>>> parent of 8775d9b (редизайн)
 =======
                 style={{ background: 'linear-gradient(90deg, var(--amber), #FF7A45)' }}
 >>>>>>> parent of 8775d9b (редизайн)
@@ -140,7 +150,11 @@ export default function Profile() {
               <motion.div
                 className="h-full rounded-full"
 <<<<<<< HEAD
+<<<<<<< HEAD
                 style={{ background: 'var(--primary)' }}
+=======
+                style={{ background: 'linear-gradient(90deg, var(--primary), var(--secondary))' }}
+>>>>>>> parent of 8775d9b (редизайн)
 =======
                 style={{ background: 'linear-gradient(90deg, var(--primary), var(--secondary))' }}
 >>>>>>> parent of 8775d9b (редизайн)

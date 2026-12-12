@@ -69,7 +69,11 @@ export default function SubjectOnboardingModal({ subjectId, onClose }) {
     <motion.div
       className="fixed inset-0 z-[55] flex flex-col px-6 py-8"
 <<<<<<< HEAD
+<<<<<<< HEAD
       style={{ background: 'var(--bg)' }}
+=======
+      style={{ background: 'linear-gradient(180deg, #F0EAF6, var(--bg) 40%)' }}
+>>>>>>> parent of 8775d9b (редизайн)
 =======
       style={{ background: 'linear-gradient(180deg, #F0EAF6, var(--bg) 40%)' }}
 >>>>>>> parent of 8775d9b (редизайн)

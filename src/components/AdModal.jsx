@@ -17,7 +17,11 @@ export default function AdModal({ mode = 'donation', onClose }) {
     <motion.div
       className="fixed inset-0 z-[70] flex flex-col items-center justify-center px-6 text-center"
 <<<<<<< HEAD
+<<<<<<< HEAD
       style={{ background: isSocial ? 'var(--hero)' : 'var(--primary)' }}
+=======
+      style={{ background: isSocial ? 'linear-gradient(180deg, #4A2B70, #6A4A8A)' : 'linear-gradient(180deg, #FFB020, #FF7A45)' }}
+>>>>>>> parent of 8775d9b (редизайн)
 =======
       style={{ background: isSocial ? 'linear-gradient(180deg, #4A2B70, #6A4A8A)' : 'linear-gradient(180deg, #FFB020, #FF7A45)' }}
 >>>>>>> parent of 8775d9b (редизайн)

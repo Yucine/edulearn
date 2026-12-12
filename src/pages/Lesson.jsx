@@ -388,12 +388,33 @@ function LessonRunner({ lesson, subjectId }) {
 
       {/* Верхняя панель с прогрессом */}
 <<<<<<< HEAD
+<<<<<<< HEAD
       <header className="lesson-heading">
         <button aria-label="Выйти из урока" onClick={requestExitLesson}><Icon name="X" size={22}/></button>
         <ProgressBar className="lesson-progress" label="Прогресс урока" value={progressPct}/>
         <span>{Math.min(currentStepNum, totalSteps)} из {totalSteps}</span>
         {phase === 'tasks' && (revealTask || activeTask) && <ReportButton key={(revealTask || activeTask).id} source="lesson" subjectId={subjectId} item={lesson} task={revealTask || activeTask}/>}
       </header>
+=======
+      <div className="px-4 pt-4 pb-2 flex items-center gap-3">
+        <button onClick={requestExitLesson} className="shrink-0">
+          <Icon name="X" size={22} style={{ color: 'var(--ink-soft)' }} />
+        </button>
+        <div className="relative flex-1">
+          <div className="h-2.5 overflow-hidden rounded-full" style={{ background: 'var(--border)' }}>
+            <motion.div className="h-full rounded-full" style={{ background: 'var(--primary)' }} animate={{ width: `${progressPct}%` }} transition={{ duration: 0.4 }} />
+          </div>
+          {phase === 'tasks' && (revealTask || activeTask) && (
+            <div className="absolute right-0 top-1/2 z-10 -translate-y-1/2 rounded-full" style={{ background: 'var(--bg)' }}>
+              <ReportButton key={(revealTask || activeTask).id} source="lesson" subjectId={subjectId} item={lesson} task={revealTask || activeTask} />
+            </div>
+          )}
+        </div>
+        <span className="text-[12px] font-bold shrink-0" style={{ color: 'var(--ink-soft)' }}>
+          {Math.min(currentStepNum, totalSteps)} из {totalSteps}
+        </span>
+      </div>
+>>>>>>> parent of 8775d9b (редизайн)
 
       <div className="px-5 pt-1">
         <div className="lesson-tools flex flex-wrap justify-end items-center gap-2 mb-1.5 min-w-0">
@@ -448,7 +469,11 @@ function LessonRunner({ lesson, subjectId }) {
               <div
                 className="w-14 h-14 rounded-2xl flex items-center justify-center mb-5"
 <<<<<<< HEAD
+<<<<<<< HEAD
                 style={{ background: 'var(--primary)' }}
+=======
+                style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))' }}
+>>>>>>> parent of 8775d9b (редизайн)
 =======
                 style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))' }}
 >>>>>>> parent of 8775d9b (редизайн)

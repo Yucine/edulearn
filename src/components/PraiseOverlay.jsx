@@ -19,7 +19,11 @@ export default function PraiseOverlay({ text }) {
           <motion.div
             className="absolute inset-0"
 <<<<<<< HEAD
+<<<<<<< HEAD
             style={{ background: 'var(--orange-soft)' }}
+=======
+            style={{ background: 'radial-gradient(circle at center, rgba(79,93,255,0.16), transparent 65%)' }}
+>>>>>>> parent of 8775d9b (редизайн)
 =======
             style={{ background: 'radial-gradient(circle at center, rgba(79,93,255,0.16), transparent 65%)' }}
 >>>>>>> parent of 8775d9b (редизайн)
@@ -51,7 +55,11 @@ export default function PraiseOverlay({ text }) {
             <div
               className="w-16 h-16 rounded-full flex items-center justify-center"
 <<<<<<< HEAD
+<<<<<<< HEAD
               style={{ background: 'var(--primary)', boxShadow: 'var(--shadow-pop)' }}
+=======
+              style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))', boxShadow: 'var(--shadow-pop)' }}
+>>>>>>> parent of 8775d9b (редизайн)
 =======
               style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))', boxShadow: 'var(--shadow-pop)' }}
 >>>>>>> parent of 8775d9b (редизайн)

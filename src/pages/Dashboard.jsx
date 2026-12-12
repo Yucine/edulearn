@@ -1,6 +1,9 @@
 <<<<<<< HEAD
+<<<<<<< HEAD
 import Icon from '../components/Icon'
 import ProgressBar from '../components/ProgressBar'
+=======
+>>>>>>> parent of 8775d9b (редизайн)
 =======
 >>>>>>> parent of 8775d9b (редизайн)
 import { useEffect, useState } from 'react'
@@ -89,7 +92,11 @@ export default function Dashboard() {
           <div
             className="rounded-2xl px-4 py-3 flex items-center justify-between"
 <<<<<<< HEAD
+<<<<<<< HEAD
             style={{ background: 'var(--primary)' }}
+=======
+            style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))' }}
+>>>>>>> parent of 8775d9b (редизайн)
 =======
             style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))' }}
 >>>>>>> parent of 8775d9b (редизайн)
@@ -118,12 +125,17 @@ export default function Dashboard() {
           </div>
         </div>
 <<<<<<< HEAD
+<<<<<<< HEAD
         {hasLessons && visibleSection && <div className="current-section-banner">
           <Icon name={visibleSection.icon || 'BookOpen'} size={18} />
           <span>{visibleSection.title}</span>
         </div>}
       </div>
       <section className="learning-path">
+=======
+      </div>
+
+>>>>>>> parent of 8775d9b (редизайн)
 =======
       </div>
 

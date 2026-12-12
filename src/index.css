@@ -227,6 +227,7 @@ button {
   }
 }
 <<<<<<< HEAD
+<<<<<<< HEAD
 
 :root {
   --path-line: color-mix(in srgb, var(--primary) 36%, var(--border));
@@ -421,5 +422,7 @@ nav a[aria-current=page]{background:var(--orange-soft);color:var(--accent-ink)!i
   .home-aside {grid-area:2/2}
   .dashboard-sticky-header .daily-goal-card {padding:8px 16px 4px}
 }
+=======
+>>>>>>> parent of 8775d9b (редизайн)
 =======
 >>>>>>> parent of 8775d9b (редизайн)

@@ -118,7 +118,11 @@ function ModeSelect({ topic, onSelect, onBack }) {
         onClick={() => setPreviewMode('flip')}
         className="rounded-2xl p-5 text-left"
 <<<<<<< HEAD
+<<<<<<< HEAD
         style={{ background: 'var(--primary)' }}
+=======
+        style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))' }}
+>>>>>>> parent of 8775d9b (редизайн)
 =======
         style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))' }}
 >>>>>>> parent of 8775d9b (редизайн)
@@ -257,7 +261,11 @@ function FlipMode({ topic, subjectId, onExit }) {
           <div
             className="absolute inset-0 rounded-3xl flex flex-col items-center justify-center p-6 text-center"
 <<<<<<< HEAD
+<<<<<<< HEAD
             style={{ background: 'var(--primary)', backfaceVisibility: 'hidden', boxShadow: 'var(--shadow-pop)' }}
+=======
+            style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))', backfaceVisibility: 'hidden', boxShadow: 'var(--shadow-pop)' }}
+>>>>>>> parent of 8775d9b (редизайн)
 =======
             style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))', backfaceVisibility: 'hidden', boxShadow: 'var(--shadow-pop)' }}
 >>>>>>> parent of 8775d9b (редизайн)
@@ -535,7 +543,11 @@ function ResultCard({ title, stats, gems, isImprovement, isPerfect, onExit }) {
       style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}
     >
 <<<<<<< HEAD
+<<<<<<< HEAD
       <div className="w-16 h-16 rounded-full mx-auto flex items-center justify-center mb-4" style={{ background: 'var(--mint)' }}>
+=======
+      <div className="w-16 h-16 rounded-full mx-auto flex items-center justify-center mb-4" style={{ background: 'linear-gradient(135deg, var(--mint), #17A862)' }}>
+>>>>>>> parent of 8775d9b (редизайн)
 =======
       <div className="w-16 h-16 rounded-full mx-auto flex items-center justify-center mb-4" style={{ background: 'linear-gradient(135deg, var(--mint), #17A862)' }}>
 >>>>>>> parent of 8775d9b (редизайн)
