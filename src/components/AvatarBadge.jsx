@@ -6,6 +6,7 @@ import Icon from './Icon'
 function frameColorForStreak(streak) {
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
   if (streak >= 30) return { border: 'var(--gold)', label: 'Легенда' }
   if (streak >= 14) return { border: 'var(--secondary)', label: 'Мастер' }
   if (streak >= 7) return { border: 'var(--mint)', label: 'Про' }
@@ -14,12 +15,17 @@ function frameColorForStreak(streak) {
 =======
 =======
 >>>>>>> parent of 8775d9b (редизайн)
+=======
+>>>>>>> parent of 8775d9b (редизайн)
   if (streak >= 30) return { border: 'linear-gradient(135deg,#FFC85A,#FF8B9A)', label: 'Легенда' }
   if (streak >= 14) return { border: 'linear-gradient(135deg,#9B8CFF,#6F7BFF)', label: 'Мастер' }
   if (streak >= 7) return { border: 'linear-gradient(135deg,#17B8C4,#1FBE72)', label: 'Про' }
   if (streak >= 3) return { border: '#8E95FF', label: 'Новичок+' }
   return { border: '#D8DAF0', label: 'Новичок' }
 <<<<<<< HEAD
+<<<<<<< HEAD
+>>>>>>> parent of 8775d9b (редизайн)
+=======
 >>>>>>> parent of 8775d9b (редизайн)
 =======
 >>>>>>> parent of 8775d9b (редизайн)

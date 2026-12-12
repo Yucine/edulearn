@@ -389,6 +389,7 @@ function LessonRunner({ lesson, subjectId }) {
       {/* Верхняя панель с прогрессом */}
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
       <header className="lesson-heading">
         <button aria-label="Выйти из урока" onClick={requestExitLesson}><Icon name="X" size={22}/></button>
         <ProgressBar className="lesson-progress" label="Прогресс урока" value={progressPct}/>
@@ -419,6 +420,8 @@ function LessonRunner({ lesson, subjectId }) {
       <div className="px-5 pt-1">
         <div className="lesson-tools flex flex-wrap justify-end items-center gap-2 mb-1.5 min-w-0">
 =======
+=======
+>>>>>>> parent of 8775d9b (редизайн)
       <div className="px-4 pt-4 pb-2 flex items-center gap-3">
         <button onClick={requestExitLesson} className="shrink-0">
           <Icon name="X" size={22} style={{ color: 'var(--ink-soft)' }} />
@@ -470,7 +473,11 @@ function LessonRunner({ lesson, subjectId }) {
                 className="w-14 h-14 rounded-2xl flex items-center justify-center mb-5"
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
                 style={{ background: 'var(--primary)' }}
+=======
+                style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))' }}
+>>>>>>> parent of 8775d9b (редизайн)
 =======
                 style={{ background: 'linear-gradient(135deg, var(--primary), var(--secondary))' }}
 >>>>>>> parent of 8775d9b (редизайн)

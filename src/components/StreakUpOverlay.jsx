@@ -15,7 +15,11 @@ export default function StreakUpOverlay({ streak, onDone }) {
       className="fixed inset-0 z-[60] flex flex-col items-center justify-center px-6"
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
       style={{ background: 'var(--gold)' }}
+=======
+      style={{ background: 'linear-gradient(180deg, #FFB020, #FF7A45)' }}
+>>>>>>> parent of 8775d9b (редизайн)
 =======
       style={{ background: 'linear-gradient(180deg, #FFB020, #FF7A45)' }}
 >>>>>>> parent of 8775d9b (редизайн)

@@ -157,7 +157,11 @@ function OpenInTelegramGate() {
   return (
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
     <div className="min-h-screen flex flex-col items-center justify-center px-8 text-center" style={{ background: 'var(--bg)' }}>
+=======
+    <div className="min-h-screen flex flex-col items-center justify-center px-8 text-center" style={{ background: 'linear-gradient(180deg, #F0EAF6, var(--bg) 40%)' }}>
+>>>>>>> parent of 8775d9b (редизайн)
 =======
     <div className="min-h-screen flex flex-col items-center justify-center px-8 text-center" style={{ background: 'linear-gradient(180deg, #F0EAF6, var(--bg) 40%)' }}>
 >>>>>>> parent of 8775d9b (редизайн)
