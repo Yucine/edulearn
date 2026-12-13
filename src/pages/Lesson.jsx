@@ -107,6 +107,10 @@ export default function Lesson() {
 }
 
 function LessonRunner({ lesson, subjectId }) {
+  const telegramId = useAppStore((s) => s.user.telegramId)
+  useEffect(() => {
+    try { localStorage.setItem(`eduquest-path:${telegramId || 'local'}:${subjectId}:lesson`, lesson.id) } catch {}
+  }, [telegramId, subjectId, lesson.id])
   const navigate = useNavigate()
   const [startedAt] = useState(Date.now)
   const [elapsed, setElapsed] = useState(0)
@@ -214,7 +218,6 @@ function LessonRunner({ lesson, subjectId }) {
     clearLessonResult()
     clearSectionCompleteNotice()
     setRewardStep(null)
-    try { localStorage.setItem('eduquest-path-last-lesson', lessonId) } catch {}
     navigate('/dashboard')
   }
 
@@ -420,7 +423,7 @@ function LessonRunner({ lesson, subjectId }) {
                   src={lessonTheory[theoryIdx].image}
                   alt={lessonTheory[theoryIdx].imageAlt || lessonTheory[theoryIdx].heading}
                   loading="lazy"
-                  className="block w-full rounded-2xl mb-5 object-contain max-h-[420px] border"
+                  className="block w-full rounded-2xl mb-5 object-contain max-h-[min(60dvh,640px)] border"
                   style={{ background: 'var(--surface-muted)', borderColor: 'var(--border)' }}
                   onError={(e) => { e.currentTarget.parentElement?.removeChild(e.currentTarget) }}
                 />
@@ -516,18 +519,18 @@ function LessonRunner({ lesson, subjectId }) {
       )}
 
       {phase === 'tasks' && !revealTask && pendingCorrect !== null && (
-        <div className="sticky bottom-0 z-20 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]" style={{ background: 'linear-gradient(180deg, rgba(247,248,255,0), var(--bg) 28%)' }}>
+        <div className="answer-feedback sticky bottom-0 z-20 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]" style={{ background: 'linear-gradient(180deg, rgba(247,248,255,0), var(--bg) 28%)' }}>
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            role="status" className="mb-1.5 p-2 rounded-2xl flex items-center gap-3"
+            role="status" className="mb-2 min-h-20 px-4 py-4 rounded-2xl flex items-center gap-3"
             style={{
               background: pendingCorrect ? 'var(--blue-soft)' : 'var(--gold-soft)',
             }}
           >
-            {!pendingCorrect && <img src="/mascot/sad.webp" alt="Квант поддерживает после ошибки" className="w-9 h-9 object-contain shrink-0" />}
-            {pendingCorrect && <Icon name="CheckCircle2" size={18} style={{ color: 'var(--mint)' }} className="shrink-0" />}
-            <p className="text-[13px]" style={{ color: pendingCorrect ? 'var(--ink)' : 'var(--ink-soft)' }}>
+            {!pendingCorrect && <img src="/mascot/sad.webp" alt="Квант поддерживает после ошибки" className="w-14 h-14 object-contain shrink-0" />}
+            {pendingCorrect && <Icon name="CheckCircle2" size={28} style={{ color: 'var(--mint)' }} className="shrink-0" />}
+            <p className="text-base leading-snug font-semibold" style={{ color: pendingCorrect ? 'var(--ink)' : 'var(--ink-soft)' }}>
               <RichText>{pendingCorrect
                 ? activeTask?.hint || 'Верно! Так держать.'
                 : (wrongPhrase || 'Ничего страшного — попробуй ещё раз.')}</RichText>

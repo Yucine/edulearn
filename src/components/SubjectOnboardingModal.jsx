@@ -16,9 +16,9 @@ function MascotBubble({ children }) {
   return (
     <div className="flex items-start gap-3 mb-6">
       <div
-        className="w-14 h-14 flex items-center justify-center shrink-0"
+        className="w-20 h-20 flex items-center justify-center shrink-0"
       >
-        <Mascot pose="thinking" size={64} />
+        <Mascot pose="thinking" size={80} />
       </div>
       <div className="rounded-2xl rounded-tl-sm px-4 py-3 flex-1" style={{ background: 'var(--surface-muted)' }}>
         <p className="text-[13.5px] leading-snug" style={{ color: 'var(--ink)' }}>{children}</p>

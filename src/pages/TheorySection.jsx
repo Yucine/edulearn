@@ -120,7 +120,7 @@ export default function TheorySection({ subjectId, query, onDepthChange }) {
                     src={block.image}
                     alt={block.imageAlt || block.heading || activeNote.title}
                     loading="lazy"
-                    className="block w-full rounded-2xl mb-3 object-contain max-h-[420px] border"
+                    className="block w-full rounded-2xl mb-3 object-contain max-h-[min(65dvh,680px)] border"
                     style={{ background: 'var(--surface-muted)', borderColor: 'var(--border)' }}
                     onError={(e) => { e.currentTarget.parentElement?.removeChild(e.currentTarget) }}
                   />

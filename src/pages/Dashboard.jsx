@@ -35,37 +35,6 @@ export default function Dashboard() {
   const [retry, setRetry] = useState(0)
   useEffect(() => { setSelected(null) }, [user.subject])
 
-  // Сохраняем позицию дороги между уроками и даже после перезапуска приложения.
-  // На длинном пути ученик возвращается к последним урокам, а не к самому верху.
-  useEffect(() => {
-    let targetLesson = null
-    try { targetLesson = localStorage.getItem('eduquest-path-last-lesson') } catch {}
-    const restore = () => {
-      // Prefer the actual last lesson node. Browser/router scroll restoration can
-      // reset scrollY during navigation, so a stored pixel offset alone is fragile.
-      if (targetLesson) {
-        const node = document.getElementById(`lesson-path-node-${targetLesson}`)
-        if (node) {
-          const top = node.getBoundingClientRect().top + window.scrollY - (headerRef.current.offsetHeight + 64)
-          window.scrollTo({ top: Math.max(0, top), behavior: 'auto' })
-          return true
-        }
-      }
-      try {
-        const saved = Number(localStorage.getItem(`eduquest-path-scroll:${user.subject}`) || 0)
-        if (saved > 0) { window.scrollTo({ top: saved, behavior: 'auto' }); return true }
-      } catch {}
-      return false
-    }
-    const timers = [0, 80, 250, 600].map((delay) => setTimeout(restore, delay))
-    const save = () => {
-      try { localStorage.setItem(`eduquest-path-scroll:${user.subject}`, String(window.scrollY || 0)) } catch {}
-    }
-    window.addEventListener('scroll', save, { passive: true })
-    window.addEventListener('pagehide', save)
-    return () => { save(); window.removeEventListener('scroll', save); window.removeEventListener('pagehide', save); timers.forEach(clearTimeout) }
-  }, [user.subject, user.completedLessons.length])
-
   // Если менеджер отредактировал курс через панель /admin, актуальная
   // версия подгружается из базы — как только пришла, перерисовываем дорогу
   useEffect(() => {
@@ -78,6 +47,31 @@ export default function Dashboard() {
 
   const course = getCachedCourse(user.subject) || getCourseOutline(user.subject) || getCourseStructure(user.subject)
   const hasLessons = course.sections.some((section) => section.topics.some((topic) => topic.lessons?.length))
+  // При смене предмета сбрасываем прокрутку ещё до первого кадра. Если курс
+  // загружается, восстанавливаем его позицию только после появления узлов.
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0)
+    if (!user.subject || !hasLessons) return
+    const key = `eduquest-path:${user.telegramId || 'local'}:${user.subject}`
+    try {
+      const lessonId = localStorage.getItem(key + ':lesson')
+      const node = lessonId && document.getElementById(`lesson-path-node-${lessonId}`)
+      const offset = Number(localStorage.getItem(key + ':scroll')) || 0
+      window.scrollTo(0, node
+        ? Math.max(0, node.getBoundingClientRect().top + window.scrollY - headerRef.current.offsetHeight - 64)
+        : offset)
+    } catch { /* Хранилище недоступно. */ }
+    const save = () => {
+      try { localStorage.setItem(key + ':scroll', String(window.scrollY)) } catch {}
+    }
+    window.addEventListener('scroll', save, { passive: true })
+    window.addEventListener('pagehide', save)
+    return () => {
+      window.removeEventListener('scroll', save)
+      window.removeEventListener('pagehide', save)
+    }
+  }, [user.subject, user.telegramId, hasLessons])
+
   const settled = loadResult?.subject === user.subject && loadResult.retry === retry
   const hasMoreSubjects = subjects.some((s) => !user.onboardedSubjects.includes(s.id))
 

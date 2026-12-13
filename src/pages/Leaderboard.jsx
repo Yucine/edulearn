@@ -223,12 +223,12 @@ export default function Leaderboard() {
         <div className="rounded-2xl p-3.5 mb-4" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}>
           <p className="font-bold text-[13px] mb-2.5 flex items-center gap-1.5">
             <Icon name="Gem" size={15} style={{ color: 'var(--cyan)' }} /> Награды этой недели
-            {myReward && (
-              <span className="ml-auto text-[11px] font-bold" style={{ color: 'var(--mint)' }}>
-                Ты получишь +{myReward.gems} кристаллов
-              </span>
-            )}
           </p>
+          {myReward && (
+              <p className="mb-3 text-[13px] font-semibold" style={{ color: 'var(--mint)' }}>
+                Ты получишь +{myReward.gems} кристаллов
+              </p>
+          )}
           <div className="flex gap-2">
             {leaderboardData.rankRewards.map((r) => {
               const isMine = myReward && myReward.label === r.label

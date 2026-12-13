@@ -359,8 +359,9 @@ function ShopTab({ user }) {
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="fixed bottom-24 left-1/2 -translate-x-1/2 px-4 py-2.5 rounded-full font-bold text-[13px] text-white z-50"
-          style={{ background: 'var(--ink)' }}
+          className="fixed bottom-24 left-1/2 -translate-x-1/2 px-4 py-2.5 rounded-full font-bold text-[13px] z-50"
+          role="status"
+          style={{ background: 'var(--ink)', color: 'var(--bg)' }}
         >
           {toast}
         </motion.div>

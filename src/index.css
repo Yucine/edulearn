@@ -216,7 +216,7 @@ button.text-white[style*="background: var(--primary)"],a.text-white[style*="back
 .library-page,.library-detail {padding-block:20px}
 .library-page .subtitle {margin:4px 0 16px}
 .search-field {display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:0 12px;color:var(--ink-soft);margin-bottom:14px}
-.search-field input {flex:1;min-width:0;color:var(--ink);outline:0}
+.search-field input {font-size:16px;flex:1;min-width:0;color:var(--ink);outline:0}
 .search-field:focus-within, input[type=search]:focus, .search-field input:focus {outline:none!important;box-shadow:none}
 .library-tabs button,.filter-tabs button {flex:0 1 auto;padding-inline:20px;border-radius:999px;border:1px solid var(--border)}
 .topic-number,.option-letter {display:inline-grid;place-items:center;flex:none;border-radius:50%;width:40px;height:40px;background:var(--orange-soft);color:var(--accent-ink);font-weight:700}
@@ -286,7 +286,7 @@ nav a[aria-current=page]{background:var(--orange-soft);color:var(--accent-ink)!i
 .reward-metrics {display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .reward-metrics div {background:var(--surface-muted);border-radius:12px;padding:8px 3px}
 .reward-metrics dt {font:var(--caption);color:var(--ink-soft)}.reward-metrics dd{font:var(--h4)}
-.welcome-mascot {background:var(--orange-soft);border-radius:50%;width:min(54vw,210px);aspect-ratio:1}
+.welcome-mascot {background:var(--orange-soft);border-radius:50%;width:min(68vw,280px);aspect-ratio:1}
 @media(min-width:1024px){
 .top-stats-values button {display:grid;grid-template-columns:32px 1fr;grid-template-rows:auto auto;text-align:left;gap:0 10px;min-width:145px;background:var(--surface)!important}
 .top-stats-values button svg {grid-row:span 2;width:32px;height:32px;padding:7px;border-radius:10px;background:var(--orange-soft)}
@@ -349,7 +349,9 @@ nav a[aria-current=page]{background:var(--orange-soft);color:var(--accent-ink)!i
   .lesson-runner[data-question] .lesson-question {padding:4px 14px 8px}
   .lesson-question .choice-option {padding-block:5px}
   .lesson-question .option-letter {width:26px;height:26px;flex-shrink:0}
-  .lesson-question img {max-height:16dvh;object-fit:contain}
+  .lesson-question .task-image {max-height:40dvh}
+  .lesson-runner[data-question] > .answer-feedback {position:absolute;inset:auto 0 0;background:var(--bg)!important}
+  .lesson-runner[data-question] {position:relative}
   .lesson-runner[data-question] > .sticky {flex:none;padding-top:4px;padding-bottom:max(4px,env(safe-area-inset-bottom))}
-  .lesson-runner[data-question] [role=status] {max-height:26dvh;overflow-y:auto}
+  .lesson-runner[data-question] [role=status] {max-height:40dvh;overflow-y:auto}
 }

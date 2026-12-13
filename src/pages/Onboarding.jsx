@@ -29,9 +29,9 @@ function MascotBubble({ children }) {
   return (
     <div className="flex items-start gap-3 mb-7">
       <div
-        className="w-14 h-14 flex items-center justify-center shrink-0"
+        className="w-20 h-20 flex items-center justify-center shrink-0"
       >
-        <Mascot pose="thinking" size={64} />
+        <Mascot pose="thinking" size={80} />
       </div>
       <div
         className="rounded-2xl rounded-tl-sm px-4 py-3 flex-1"
@@ -123,7 +123,7 @@ export default function Onboarding() {
                 transition={{ type: 'spring', stiffness: 200, damping: 12 }}
                 className="welcome-mascot flex items-center justify-center mb-5"
               >
-                <Mascot pose="confident" size={200} animate />
+                <Mascot pose="confident" size="100%" animate />
               </motion.div>
               <h1 className="font-display text-[26px] font-bold mb-3">Привет, меня зовут Квант!</h1>
               <p className="text-[15px] leading-relaxed max-w-[320px]" style={{ color: 'var(--ink-soft)' }}>
@@ -143,9 +143,9 @@ export default function Onboarding() {
                 initial={{ scale: 0.6, rotate: 10 }}
                 animate={{ scale: 1, rotate: 0 }}
                 transition={{ type: 'spring', stiffness: 200, damping: 12 }}
-                className="w-28 h-28 flex items-center justify-center mb-5"
+                className="w-40 h-40 flex items-center justify-center mb-5"
               >
-                <Mascot pose="excited" size={118} animate />
+                <Mascot pose="excited" size={160} animate />
               </motion.div>
               <h1 className="font-display text-[24px] font-bold mb-3">Добро пожаловать в Gamma.exe</h1>
               <p className="text-[15px] leading-relaxed mb-2 max-w-[320px]" style={{ color: 'var(--ink-soft)' }}>

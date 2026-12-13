@@ -6,7 +6,7 @@ export default function TaskImage({ task }) {
         src={task.image}
         alt={task.imageAlt || 'Иллюстрация к заданию'}
         loading="lazy"
-        className="block w-full max-h-[360px] object-contain"
+        className="task-image block w-full max-h-[min(60dvh,640px)] object-contain"
         onError={(e) => { e.currentTarget.parentElement.hidden = true }}
       />
     </div>
