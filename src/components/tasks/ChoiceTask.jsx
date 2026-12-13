@@ -10,7 +10,7 @@ import RichText from '../RichText'
 // 2 — показать формулу и разрешить последнюю попытку (после 2-й ошибки)
 // hideFeedback: true в режиме теста — выбор просто фиксируется, без
 // раскраски "верно/неверно" сразу (разбор — только в конце теста)
-export default function ChoiceTask({ task, hintLevel, onAnswer, hideFeedback = false, deferFormula = false }) {
+export default function ChoiceTask({ task, children, hintLevel, onAnswer, hideFeedback = false, deferFormula = false }) {
   const [picked, setPicked] = useState(null)
 
   const [selected, setSelected] = useState(null)
@@ -28,6 +28,7 @@ export default function ChoiceTask({ task, hintLevel, onAnswer, hideFeedback = f
         <RichText>{task.question}</RichText>
       </p>
 
+      {children}
       <TaskImage task={task} />
 
       {hintLevel >= 1 && ((task.hint1 ?? task.hint) || (hintLevel >= 2 && task.hint2)) && (

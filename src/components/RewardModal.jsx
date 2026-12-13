@@ -36,8 +36,7 @@ export default function RewardModal({ result, onContinue, elapsed, correct, tota
           initial={{ scale: 0.7, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ delay: 0.15, type: 'spring', stiffness: 300, damping: 12 }}
-          className="w-24 h-24 rounded-3xl mx-auto flex items-center justify-center mb-3"
-          style={{ background: 'var(--blue-soft)', boxShadow: 'var(--shadow-pop)' }}
+          className="w-24 h-24 mx-auto flex items-center justify-center mb-3"
         >
           <Mascot pose="excited" size={112}/>
         </motion.div>

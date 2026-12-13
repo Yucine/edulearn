@@ -3,10 +3,12 @@ import { createPortal } from 'react-dom'
 import { api } from '../utils/api'
 import Icon from './Icon'
 
-export default function ReportButton({ source, subjectId, item, task }) {
+export default function ReportButton({ source, subjectId, item, task, cards }) {
   const isQuestion = Boolean(task)
   const title = isQuestion ? 'Пожаловаться на вопрос' : 'Сообщить об ошибке'
   const [open, setOpen] = useState(false)
+  const [cardId, setCardId] = useState(null)
+  const reportedTask = cards?.find(card => card.id === cardId) || task
   const [message, setMessage] = useState('')
   const [status, setStatus] = useState('idle')
   const dialog = useRef(null)
@@ -23,8 +25,8 @@ export default function ReportButton({ source, subjectId, item, task }) {
       subjectId,
       itemId: String(item.id),
       itemTitle: item.title,
-      questionId: String(task.id),
-      question: task.question || task.name || task.formula,
+      questionId: String(reportedTask.id),
+      question: reportedTask.question || reportedTask.name || reportedTask.formula,
     } : undefined
     const result = await api.sendReport({ kind: isQuestion ? 'question' : 'bug', message: message.trim(), context })
     setStatus(result?.ok ? 'sent' : 'error')
@@ -37,7 +39,7 @@ export default function ReportButton({ source, subjectId, item, task }) {
         type="button"
         aria-label={status === 'sent' && isQuestion ? 'Жалоба отправлена' : title}
         title={status === 'sent' && isQuestion ? 'Жалоба отправлена' : title}
-        onClick={() => { if (!isQuestion || status !== 'sent') { setStatus('idle'); setOpen(true) } }}
+        onClick={() => { if (!isQuestion || status !== 'sent') { setStatus('idle'); setCardId(task?.id); setOpen(true) } }}
         className={isQuestion ? 'inline-flex size-8 shrink-0 items-center justify-center rounded-full' : 'flex w-full items-center gap-2 rounded-xl py-2 text-left text-sm font-bold'}
         style={{ color: status === 'sent' && isQuestion ? 'var(--mint)' : 'var(--ink-soft)' }}
       >
@@ -63,6 +65,11 @@ export default function ReportButton({ source, subjectId, item, task }) {
             <p role="status" className="text-sm">Спасибо! Обращение отправлено.</p>
           ) : (
             <form onSubmit={submit}>
+              {cards && <label className="mb-3 block text-sm font-semibold">Карточка
+                <select value={reportedTask.id} onChange={(event) => setCardId(cards[event.target.selectedIndex].id)} className="mt-1 block w-full">
+                  {cards.map(card => <option key={card.id} value={card.id}>{card.name || card.formula || card.expr || card.id}</option>)}
+                </select>
+              </label>}
               <label className="mb-1.5 block text-sm font-semibold" htmlFor={`${titleId}-message`}>
                 {isQuestion ? 'Что не так с вопросом? (необязательно)' : 'Что случилось?'}
               </label>

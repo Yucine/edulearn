@@ -4,15 +4,21 @@ import { claimReminder, getDueReminders, markReminderSent } from './db.js'
 import { claimStreakNotice, finishStreakNotice, getStreakNotices, settleOverdueStreaks } from './streaks.js'
 import { todayKey } from '../../src/utils/dates.js'
 
-const reminders = [
-  { photo: 'happy', messageKey: 'reminder1' },
-  { photo: 'idea', messageKey: 'reminder2' },
-  { photo: 'thinking', messageKey: 'reminder3' },
-  { photo: 'happy', messageKey: 'reminder4' },
-  { photo: 'idea', messageKey: 'reminder5' },
-  { photo: 'thinking', messageKey: 'reminder6' },
-  { photo: 'happy', messageKey: 'reminder7' },
-]
+async function loadReminderStickers(token) {
+  try {
+    const response = await fetch(`https://api.telegram.org/bot${token}/getStickerSet?name=Cat_kvant`, {
+      signal: AbortSignal.timeout(6000),
+    })
+    const data = await response.json()
+    if (response.ok && data.ok) {
+      return (data.result.stickers || []).filter(sticker => sticker.type === 'regular').map(sticker => sticker.file_id)
+    }
+  } catch {
+    // Оставляем напоминание в очереди до следующего запуска.
+  }
+  console.warn('Telegram reminder sticker set unavailable')
+  return []
+}
 
 async function sendTelegram(token, method, payload) {
   try {
@@ -52,18 +58,20 @@ export async function dispatchNotifications(token, appUrl, now = new Date()) {
     if (outcome === 'sent') streakNotices++
   })
 
-  if (appUrl) {
+  if (due.length) {
+    let stickerRequest
     for (const reminder of due) {
       jobs.push(async () => {
+        stickerRequest ??= loadReminderStickers(token)
+        const stickers = await stickerRequest
+        if (!stickers.length) return
         const lease = await claimReminder(reminder, now.getTime())
         if (!lease) return
-        const choices = reminders.map((_, index) => index).filter((index) => index !== reminder.lastVariant)
+        const choices = stickers.map((_, index) => index).filter((index) => stickers.length === 1 || index !== reminder.lastVariant)
         const variant = choices[randomInt(choices.length)]
-        const { photo, messageKey } = reminders[variant]
-        const outcome = await sendTelegram(token, 'sendPhoto', {
+        const outcome = await sendTelegram(token, 'sendSticker', {
           chat_id: reminder.telegramId,
-          photo: new URL(`/mascot/reminder-${photo}.png`, appUrl).href,
-          caption: messages[messageKey],
+          sticker: stickers[variant],
           reply_markup: replyMarkup,
         })
         if (outcome !== 'retry') await markReminderSent(reminder, variant, lease)

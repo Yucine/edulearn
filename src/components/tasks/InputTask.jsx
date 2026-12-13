@@ -16,7 +16,7 @@ function isNumericAnswer(correct) {
   return /^-?\d+([.,]\d+)?$/.test(String(correct).trim())
 }
 
-export default function InputTask({ task, hintLevel, onAnswer, hideFeedback = false, deferFormula = false }) {
+export default function InputTask({ task, children, hintLevel, onAnswer, hideFeedback = false, deferFormula = false }) {
   const [value, setValue] = useState('')
   const [status, setStatus] = useState(null) // null | 'correct' | 'wrong' | 'answered' (answered = скрытая обратная связь)
   const numeric = isNumericAnswer(task.correct)
@@ -34,6 +34,7 @@ export default function InputTask({ task, hintLevel, onAnswer, hideFeedback = fa
         <RichText>{task.question}</RichText>
       </p>
 
+      {children}
       <TaskImage task={task} />
 
       {hintLevel >= 1 && ((task.hint1 ?? task.hint) || (hintLevel >= 2 && task.hint2)) && (

@@ -5,7 +5,7 @@ import Formula from '../Formula'
 import TaskImage from './TaskImage'
 import RichText from '../RichText'
 
-export default function TrueFalseTask({ task, hintLevel, onAnswer, hideFeedback = false, deferFormula = false }) {
+export default function TrueFalseTask({ task, children, hintLevel, onAnswer, hideFeedback = false, deferFormula = false }) {
   const [picked, setPicked] = useState(null)
 
   const submit = (val) => {
@@ -20,6 +20,7 @@ export default function TrueFalseTask({ task, hintLevel, onAnswer, hideFeedback 
         <RichText>{task.question}</RichText>
       </p>
 
+      {children}
       <TaskImage task={task} />
 
       {hintLevel >= 1 && ((task.hint1 ?? task.hint) || (hintLevel >= 2 && task.hint2)) && (

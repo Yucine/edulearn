@@ -446,8 +446,11 @@ function MatchMode({ topic, subjectId, onExit }) {
       <ConfirmExitModal open={showConfirm} onConfirm={onExit} onCancel={() => setShowConfirm(false)} />
       <div className="flex items-center justify-between mb-4">
         <button onClick={requestExit}><Icon name="ChevronLeft" /></button>
-        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full font-mono-num font-bold text-[13px]" style={{ background: timeLeft <= 10 ? 'var(--gold-soft)' : 'var(--surface-muted)', color: timeLeft <= 10 ? 'var(--coral)' : 'var(--ink)' }}>
-          <Icon name="Timer" size={15} /> {timeLeft}с
+        <div className="ml-auto flex items-center gap-1">
+          {leftCards.length > 0 && <ReportButton key={leftCards.map(card => card.id).join(',')} source="flashcard" subjectId={subjectId} item={topic} task={selectedLeft || selectedRight || leftCards[0]} cards={leftCards} />}
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full font-mono-num font-bold text-[13px]" style={{ background: timeLeft <= 10 ? 'var(--gold-soft)' : 'var(--surface-muted)', color: timeLeft <= 10 ? 'var(--coral)' : 'var(--ink)' }}>
+            <Icon name="Timer" size={15} /> {timeLeft}с
+          </div>
         </div>
       </div>
 
@@ -479,9 +482,6 @@ function MatchMode({ topic, subjectId, onExit }) {
                   >
                     <Formula latex={card.expr || card.latex} fallback={card.formula} size="sm" color="var(--secondary-dark)" />
                   </button>
-                  <div className="absolute right-0 top-0">
-                    <ReportButton source="flashcard" subjectId={subjectId} item={topic} task={card} />
-                  </div>
                 </motion.div>
               )
             })}

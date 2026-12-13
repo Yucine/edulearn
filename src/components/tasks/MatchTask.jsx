@@ -33,7 +33,7 @@ function buildManyModel(task) {
 // 1) обычные пары — один к одному;
 // 2) matchMode = many — один вопрос может иметь несколько ответов, а один
 //    ответ может использоваться для нескольких вопросов.
-export default function MatchTask({ task, hintLevel, onAnswer }) {
+export default function MatchTask({ task, children, hintLevel, onAnswer }) {
   const leftIsFormula = task.leftIsFormula !== false
   const rightIsFormula = task.rightIsFormula === true
   const deferFormula = true
@@ -141,6 +141,7 @@ export default function MatchTask({ task, hintLevel, onAnswer }) {
         <RichText>{task.question}</RichText>
       </p>
 
+      {children}
       <TaskImage task={task} />
       {(!deferFormula || hintLevel >= 2) && (task.latex || task.formula) && (
         <div className="mb-3 p-3 rounded-xl text-center" style={{ background: 'var(--surface-muted)' }}>

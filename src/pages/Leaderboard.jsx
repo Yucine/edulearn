@@ -128,8 +128,8 @@ export default function Leaderboard() {
               style={{
                 background: isViewed ? 'var(--hero)' : 'var(--surface)',
                 boxShadow: 'var(--shadow-card)',
-                minWidth: 0,
-                flex: 1,
+                flex: '1 0 max-content',
+                minWidth: '5.5rem',
                 opacity: isViewed ? 1 : 0.7,
                 border: isCurrent && !isViewed ? '2px solid var(--secondary)' : '2px solid transparent',
               }}

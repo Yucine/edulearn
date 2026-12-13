@@ -369,7 +369,7 @@ function LessonRunner({ lesson, subjectId }) {
   const progressPct = Math.min(100, Math.round((currentStepNum / totalSteps) * 100))
 
   return (
-    <div className="lesson-runner min-h-screen flex flex-col" style={{ background: 'var(--bg)' }}>
+    <div className="lesson-runner min-h-screen flex flex-col" data-question={phase === 'tasks' && !revealTask || undefined} style={{ background: 'var(--bg)' }}>
       <PraiseOverlay text={milestone} />
       {showSecondChanceConfirm && (
         <div className="fixed inset-0 z-[90] flex items-center justify-center p-5" style={{ background: 'rgba(10,12,20,.65)' }}>
@@ -399,13 +399,6 @@ function LessonRunner({ lesson, subjectId }) {
         {phase === 'tasks' && (revealTask || activeTask) && <ReportButton key={(revealTask || activeTask).id} source="lesson" subjectId={subjectId} item={lesson} task={revealTask || activeTask}/>}
       </header>
 
-      {phase === 'tasks' && activeTask && !revealTask && (
-        <div className="flex justify-end items-center gap-2 px-5">
-          <button type="button" onClick={() => setShowSecondChanceConfirm(true)} disabled={Number(ownedBoosters['sh-second-chance'] || 0) < 1 || secondChanceArmed} className="shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold disabled:opacity-35" style={{ color: 'var(--primary)' }} title="Активировать второй шанс"><Icon name="RotateCcw" size={15} /> ×{ownedBoosters['sh-second-chance'] || 0}</button>
-          <button type="button" onClick={() => setShowBearConfirm(true)} disabled={Number(ownedBoosters['sh-bear'] || 0) < 1 || hintLevel >= 1} className="shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold disabled:opacity-35" style={{ color: 'var(--amber)' }} title="Показать подсказку за бустер"><Icon name="Lightbulb" size={15} /> ×{ownedBoosters['sh-bear'] || 0}</button>
-        </div>
-      )}
-
       <div className="lesson-workspace"><section className="lesson-question flex-1 px-5 py-4 md:px-10 md:py-8 w-full min-w-0">
         <AnimatePresence mode="wait">
           {phase === 'theory' && lessonTheory[theoryIdx] && (
@@ -416,12 +409,6 @@ function LessonRunner({ lesson, subjectId }) {
               exit={{ opacity: 0, x: -24 }}
               transition={{ duration: 0.25 }}
             >
-              <div
-                className="w-14 h-14 rounded-2xl flex items-center justify-center mb-5"
-                style={{ background: 'linear-gradient(135deg, var(--primary), #C85D2A)' }}
-              >
-                <Icon name="Sparkles" size={26} style={{ color: '#fff' }} />
-              </div>
               <h2 className="font-display text-[22px] font-bold mb-3" style={{ color: 'var(--ink)' }}>
                 <RichText>{lessonTheory[theoryIdx].heading}</RichText>
               </h2>
@@ -499,29 +486,13 @@ function LessonRunner({ lesson, subjectId }) {
               exit={{ opacity: 0, x: -24 }}
               transition={{ duration: 0.25 }}
             >
-              <TaskComponent task={activeTask} hintLevel={hintLevel} deferFormula onAnswer={handleAnswer} />
+              <TaskComponent task={activeTask} hintLevel={hintLevel} deferFormula onAnswer={handleAnswer}>
+                <div className="flex justify-end items-center gap-2">
+                  <button type="button" onClick={() => setShowSecondChanceConfirm(true)} disabled={pendingCorrect !== null || Number(ownedBoosters['sh-second-chance'] || 0) < 1 || secondChanceArmed} className="shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold disabled:opacity-35" style={{ color: 'var(--primary)' }} title="Активировать второй шанс"><Icon name="RotateCcw" size={15} /> ×{ownedBoosters['sh-second-chance'] || 0}</button>
+                  <button type="button" onClick={() => setShowBearConfirm(true)} disabled={pendingCorrect !== null || Number(ownedBoosters['sh-bear'] || 0) < 1 || hintLevel >= 1} className="shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold disabled:opacity-35" style={{ color: 'var(--amber)' }} title="Показать подсказку за бустер"><Icon name="Lightbulb" size={15} /> ×{ownedBoosters['sh-bear'] || 0}</button>
+                </div>
+              </TaskComponent>
 
-              {pendingCorrect !== null && (
-                <>
-                  <motion.div
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    role="status" className="mt-4 p-3 rounded-2xl flex items-center gap-3"
-                    style={{
-                      background: pendingCorrect ? 'var(--blue-soft)' : 'var(--gold-soft)',
-                    }}
-                  >
-                    {!pendingCorrect && <img src="/mascot/sad.webp" alt="Квант поддерживает после ошибки" className="w-14 h-14 object-contain shrink-0" />}
-                    {pendingCorrect && <Icon name="CheckCircle2" size={18} style={{ color: 'var(--mint)' }} className="shrink-0" />}
-                    <p className="text-[13px]" style={{ color: pendingCorrect ? 'var(--ink)' : 'var(--ink-soft)' }}>
-                      <RichText>{pendingCorrect
-                        ? activeTask?.hint || 'Верно! Так держать.'
-                        : (wrongPhrase || 'Ничего страшного — попробуй ещё раз.')}</RichText>
-                    </p>
-                  </motion.div>
-
-                </>
-              )}
             </motion.div>
           )}
         </AnimatePresence>
@@ -546,6 +517,22 @@ function LessonRunner({ lesson, subjectId }) {
 
       {phase === 'tasks' && !revealTask && pendingCorrect !== null && (
         <div className="sticky bottom-0 z-20 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]" style={{ background: 'linear-gradient(180deg, rgba(247,248,255,0), var(--bg) 28%)' }}>
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            role="status" className="mb-1.5 p-2 rounded-2xl flex items-center gap-3"
+            style={{
+              background: pendingCorrect ? 'var(--blue-soft)' : 'var(--gold-soft)',
+            }}
+          >
+            {!pendingCorrect && <img src="/mascot/sad.webp" alt="Квант поддерживает после ошибки" className="w-9 h-9 object-contain shrink-0" />}
+            {pendingCorrect && <Icon name="CheckCircle2" size={18} style={{ color: 'var(--mint)' }} className="shrink-0" />}
+            <p className="text-[13px]" style={{ color: pendingCorrect ? 'var(--ink)' : 'var(--ink-soft)' }}>
+              <RichText>{pendingCorrect
+                ? activeTask?.hint || 'Верно! Так держать.'
+                : (wrongPhrase || 'Ничего страшного — попробуй ещё раз.')}</RichText>
+            </p>
+          </motion.div>
           <button
             onClick={handleContinue}
             className="w-full py-3.5 rounded-2xl font-bold text-white flex items-center justify-center gap-2"
