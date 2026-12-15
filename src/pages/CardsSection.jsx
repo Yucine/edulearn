@@ -196,33 +196,35 @@ function FlipMode({ topic, subjectId, onExit }) {
   const submitResult = useAppStore((s) => s.submitFlashcardFlipResult)
   const session = useMemo(() => shuffle(topic.cards).slice(0, Math.min(SESSION_SIZE, topic.cards.length)), [topic])
   const [idx, setIdx] = useState(0)
-  const [flipped, setFlipped] = useState(false)
+  const [phase, setPhase] = useState('front')
   const [known, setKnown] = useState(0)
   const [done, setDone] = useState(false)
   const [outcome, setOutcome] = useState(null)
-  const [transitioning, setTransitioning] = useState(false)
   const { showConfirm, setShowConfirm, requestExit } = useGameSession(done, onExit)
 
   const card = session[idx]
+  const flipped = phase === 'opening' || phase === 'back'
+  const moving = phase !== 'front' && phase !== 'back'
+  const frontCard = phase === 'advancing' ? session[idx + 1] || card : card
 
-  // Сначала переворачиваем карточку обратно (лицом), и только когда анимация
-  // переворота завершится — подставляем следующую карточку. Иначе на долю
-  // секунды успевает мелькнуть ответ следующей карточки во время переворота.
   const mark = (didKnow) => {
-    if (transitioning) return
-    const finalKnown = didKnow ? known + 1 : known
-    if (didKnow) setKnown(finalKnown)
-    setTransitioning(true)
-    setFlipped(false)
-    setTimeout(() => {
+    if (phase !== 'back') return
+    if (didKnow) setKnown(known + 1)
+    setPhase('advancing')
+  }
+
+  const finishTurn = () => {
+    if (phase === 'opening') setPhase('back')
+    if (phase === 'closing') setPhase('front')
+    if (phase === 'advancing') {
       if (idx + 1 >= session.length) {
         setDone(true)
-        setOutcome(submitResult(topic.id, { known: finalKnown, total: session.length }))
+        setOutcome(submitResult(topic.id, { known, total: session.length }))
       } else {
         setIdx((i) => i + 1)
       }
-      setTransitioning(false)
-    }, 160)
+      setPhase('front')
+    }
   }
 
   if (done) {
@@ -252,9 +254,11 @@ function FlipMode({ topic, subjectId, onExit }) {
       <ProgressBar className="mb-5" label="Прогресс сессии" value={idx + 1} total={session.length}/>
       <div className="[perspective:1200px] mb-6" style={{ height: 'clamp(240px, 42dvh, 420px)' }}>
         <motion.button aria-label="Перевернуть карточку"
-          onClick={() => !transitioning && setFlipped((f) => !f)}
+          onClick={() => !moving && setPhase(flipped ? 'closing' : 'opening')}
+          initial={false}
           animate={{ rotateY: flipped ? 180 : 0 }}
-          transition={{ duration: 0.18 }}
+          transition={{ duration: 0.24, ease: 'easeInOut' }}
+          onAnimationComplete={finishTurn}
           className="flash-face relative w-full h-full cursor-pointer"
           style={{ transformStyle: 'preserve-3d' }}
         >
@@ -263,50 +267,31 @@ function FlipMode({ topic, subjectId, onExit }) {
             style={{ background: 'var(--primary)', backfaceVisibility: 'hidden', boxShadow: 'var(--shadow-pop)' }}
           >
             <p className="text-white/70 text-[11px] font-bold uppercase tracking-wide mb-2"><RichText>{topic.title}</RichText></p>
-            <AnimatePresence mode="wait">
-              <motion.p
-                key={card.id}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.08 }}
-                className="font-display font-bold text-[19px] text-white"
-              >
-                <RichText>{card.name}</RichText>
-              </motion.p>
-            </AnimatePresence>
+            <p className="font-display font-bold text-[19px] text-white">
+              <RichText>{frontCard.name}</RichText>
+            </p>
             <p className="text-white/60 text-[11.5px] mt-4">Нажми, чтобы перевернуть</p>
           </div>
           <div
             className="absolute inset-0 rounded-3xl flex flex-col items-center justify-center p-6"
             style={{ background: 'var(--surface)', border: '2px solid var(--border)', backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}
           >
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={card.id}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.08 }}
-              >
-                <Formula latex={card.latex} fallback={card.formula} size="lg" color="var(--primary)" />
-              </motion.div>
-            </AnimatePresence>
+            <Formula latex={card.latex} fallback={card.formula} size="lg" color="var(--primary)" />
           </div>
         </motion.button>
       </div>
 
       {flipped ? (
         <div className="flex gap-3">
-          <button onClick={() => mark(false)} className="flex-1 py-3.5 rounded-2xl font-bold" style={{ background: 'var(--gold-soft)', color: 'var(--coral)' }}>
+          <button disabled={moving} onClick={() => mark(false)} className="flex-1 py-3.5 rounded-2xl font-bold" style={{ background: 'var(--gold-soft)', color: 'var(--coral)' }}>
             Не знал
           </button>
-          <button onClick={() => mark(true)} className="flex-1 py-3.5 rounded-2xl font-bold" style={{ background: 'var(--blue-soft)', color: 'var(--mint)' }}>
+          <button disabled={moving} onClick={() => mark(true)} className="flex-1 py-3.5 rounded-2xl font-bold" style={{ background: 'var(--blue-soft)', color: 'var(--mint)' }}>
             Знал
           </button>
         </div>
       ) : (
-        <Button className="w-full" disabled={transitioning} onClick={() => setFlipped(true)}>Показать ответ</Button>
+        <Button className="w-full" disabled={moving} onClick={() => setPhase('opening')}>Показать ответ</Button>
       )}
     </div>
   )

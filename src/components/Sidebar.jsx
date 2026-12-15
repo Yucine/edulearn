@@ -20,10 +20,10 @@ export default function Sidebar() {
 
   return (
     <aside
-      className="hidden md:flex flex-col shrink-0 w-48 xl:w-64 h-screen sticky top-0 overflow-y-auto px-4 py-6"
+      className="app-sidebar hidden md:flex flex-col shrink-0 w-48 xl:w-64 h-screen sticky top-0 overflow-y-auto px-4 py-6"
       style={{ borderRight: '1px solid var(--border)', background: 'var(--surface)' }}
     >
-      <div className="flex items-center gap-2 px-2 mb-8">
+      <div className="sidebar-brand flex items-center gap-2 px-2 mb-8">
         <span aria-hidden="true" className="gamma-logo w-9 h-9 shrink-0" />
         <p className="font-display font-bold text-[17px]">Gamma.exe</p>
       </div>
