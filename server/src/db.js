@@ -118,6 +118,7 @@ async function runInit() {
       timezone TEXT NOT NULL DEFAULT 'Europe/Moscow',
       last_sent_date TEXT,
       last_variant INTEGER,
+      sticker_sent_date TEXT,
       delivery_lease INTEGER NOT NULL DEFAULT 0,
       settings_version INTEGER NOT NULL DEFAULT 0,
       updated_at TEXT NOT NULL
@@ -125,6 +126,7 @@ async function runInit() {
   `)
 
   await ensureColumns('user_reminders', {
+    sticker_sent_date: 'TEXT',
     last_variant: 'INTEGER',
     delivery_lease: 'INTEGER NOT NULL DEFAULT 0',
     settings_version: 'INTEGER NOT NULL DEFAULT 0',
@@ -490,7 +492,7 @@ export async function saveReminderSettings(telegramId, settings) {
 export async function getDueReminders(now = new Date()) {
   await init()
   const r = await client.execute({
-    sql: `SELECT telegram_id, reminder_time, timezone, last_sent_date, last_variant, settings_version
+    sql: `SELECT telegram_id, reminder_time, timezone, last_sent_date, settings_version
           FROM user_reminders WHERE enabled = 1 AND reminder_time IS NOT NULL AND delivery_lease <= ?
           ORDER BY last_sent_date`,
     args: [now.getTime()],
@@ -507,7 +509,7 @@ export async function getDueReminders(now = new Date()) {
       const localDate = `${v.year}-${v.month}-${v.day}`
       const localTime = `${v.hour}:${v.minute}`
       if (localTime >= row.reminder_time && (!row.last_sent_date || row.last_sent_date < localDate)) {
-        due.push({ telegramId: row.telegram_id, localDate, lastVariant: row.last_variant, version: Number(row.settings_version) })
+        due.push({ telegramId: row.telegram_id, localDate, version: Number(row.settings_version) })
         if (due.length === 100) break
       }
     } catch { console.warn('Invalid reminder timezone:', row.timezone) }
@@ -519,15 +521,25 @@ export async function claimReminder({ telegramId, localDate, version }, now) {
   const lease = now + 120_000
   const result = await client.execute({
     sql: `UPDATE user_reminders SET delivery_lease = ? WHERE telegram_id = ? AND enabled = 1
-          AND settings_version = ? AND delivery_lease <= ? AND (last_sent_date IS NULL OR last_sent_date < ?)`,
+          AND settings_version = ? AND delivery_lease <= ? AND (last_sent_date IS NULL OR last_sent_date < ?)
+          RETURNING sticker_sent_date, last_variant`,
     args: [lease, telegramId, version, now, localDate],
   })
-  return result.rowsAffected ? lease : null
+  const row = result.rows[0]
+  return row ? { lease, stickerSent: row.sticker_sent_date === localDate, lastVariant: row.last_variant } : null
 }
 
-export async function markReminderSent({ telegramId, localDate }, variant, lease) {
-  await client.execute({
-    sql: 'UPDATE user_reminders SET last_sent_date = ?, last_variant = ?, delivery_lease = 0 WHERE telegram_id = ? AND delivery_lease = ?',
+export async function markReminderStickerSent({ telegramId, localDate }, variant, lease) {
+  const result = await client.execute({
+    sql: 'UPDATE user_reminders SET sticker_sent_date = ?, last_variant = ? WHERE telegram_id = ? AND delivery_lease = ?',
     args: [localDate, variant, telegramId, lease],
+  })
+  return result.rowsAffected > 0
+}
+
+export async function markReminderSent({ telegramId, localDate }, lease) {
+  await client.execute({
+    sql: 'UPDATE user_reminders SET last_sent_date = ?, delivery_lease = 0 WHERE telegram_id = ? AND delivery_lease = ?',
+    args: [localDate, telegramId, lease],
   })
 }

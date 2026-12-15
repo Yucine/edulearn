@@ -1,6 +1,6 @@
 import { readSetting } from './settings.js'
 import { randomInt } from 'node:crypto'
-import { claimReminder, getDueReminders, markReminderSent } from './db.js'
+import { claimReminder, getDueReminders, markReminderSent, markReminderStickerSent } from './db.js'
 import { claimStreakNotice, finishStreakNotice, getStreakNotices, settleOverdueStreaks } from './streaks.js'
 import { todayKey } from '../../src/utils/dates.js'
 
@@ -62,19 +62,25 @@ export async function dispatchNotifications(token, appUrl, now = new Date()) {
     let stickerRequest
     for (const reminder of due) {
       jobs.push(async () => {
-        stickerRequest ??= loadReminderStickers(token)
-        const stickers = await stickerRequest
-        if (!stickers.length) return
-        const lease = await claimReminder(reminder, now.getTime())
-        if (!lease) return
-        const choices = stickers.map((_, index) => index).filter((index) => stickers.length === 1 || index !== reminder.lastVariant)
-        const variant = choices[randomInt(choices.length)]
-        const outcome = await sendTelegram(token, 'sendSticker', {
+        const claim = await claimReminder(reminder, now.getTime())
+        if (!claim) return
+        const { lease } = claim
+        if (!claim.stickerSent) {
+          stickerRequest ??= loadReminderStickers(token)
+          const stickers = await stickerRequest
+          if (!stickers.length) return
+          const choices = stickers.map((_, index) => index).filter((index) => stickers.length === 1 || index !== claim.lastVariant)
+          const variant = choices[randomInt(choices.length)]
+          const outcome = await sendTelegram(token, 'sendSticker', { chat_id: reminder.telegramId, sticker: stickers[variant] })
+          if (outcome === 'unreachable') await markReminderSent(reminder, lease)
+          if (outcome !== 'sent' || !await markReminderStickerSent(reminder, variant, lease)) return
+        }
+        const outcome = await sendTelegram(token, 'sendMessage', {
           chat_id: reminder.telegramId,
-          sticker: stickers[variant],
+          text: messages[`reminder${randomInt(1, 8)}`],
           reply_markup: replyMarkup,
         })
-        if (outcome !== 'retry') await markReminderSent(reminder, variant, lease)
+        if (outcome !== 'retry') await markReminderSent(reminder, lease)
         if (outcome === 'sent') sent++
       })
     }

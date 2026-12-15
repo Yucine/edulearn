@@ -4,6 +4,7 @@ import { useAppStore } from '../store/useAppStore'
 import { getCourseStructure } from '../utils/course'
 import { getCachedCourse, getCourseOutline, primeCourseCache } from '../utils/courseCache'
 import Mascot from '../components/Mascot'
+import Icon from '../components/Icon'
 import { getAllAchievements } from '../utils/allAchievements'
 import TopStatsBar from '../components/TopStatsBar'
 import SubjectSwitcher from '../components/SubjectSwitcher'
@@ -16,10 +17,19 @@ export default function Dashboard() {
   const user = useAppStore((s) => s.user)
   const subjects = useAppStore((s) => s.subjects)
   const catalog = useAppStore((s) => s.achievementCatalog)
-  const byId = new Map(getAllAchievements(catalog).map((a) => [a.id, a.name]))
-  const recent = user.achievementsUnlocked.filter((id) => byId.has(id)).slice(-3).reverse()
+  const byId = new Map(getAllAchievements(catalog).map((a) => [a.id, a]))
+  const recent = user.achievementsUnlocked.map((id) => byId.get(id)).filter(Boolean).slice(-3).reverse()
   const setSubject = useAppStore((s) => s.setSubject)
   const headerRef = useRef(null)
+  const pathRef = useRef(null)
+  const [desktop, setDesktop] = useState(() => window.matchMedia('(min-width:1024px)').matches)
+  useLayoutEffect(() => {
+    const media = window.matchMedia('(min-width:1024px)')
+    const update = () => setDesktop(media.matches)
+    media.addEventListener('change', update)
+    update()
+    return () => media.removeEventListener('change', update)
+  }, [])
   useLayoutEffect(() => {
     const header = headerRef.current
     const measure = () => header.parentElement.style.setProperty('--dashboard-header-height', header.offsetHeight + 'px')
@@ -50,27 +60,30 @@ export default function Dashboard() {
   // При смене предмета сбрасываем прокрутку ещё до первого кадра. Если курс
   // загружается, восстанавливаем его позицию только после появления узлов.
   useLayoutEffect(() => {
-    window.scrollTo(0, 0)
+    const scroller = desktop ? pathRef.current : window
+    const scrollTop = () => desktop ? scroller.scrollTop : window.scrollY
+    scroller.scrollTo(0, 0)
     if (!user.subject || !hasLessons) return
     const key = `eduquest-path:${user.telegramId || 'local'}:${user.subject}`
     try {
       const lessonId = localStorage.getItem(key + ':lesson')
       const node = lessonId && document.getElementById(`lesson-path-node-${lessonId}`)
       const offset = Number(localStorage.getItem(key + ':scroll')) || 0
-      window.scrollTo(0, node
-        ? Math.max(0, node.getBoundingClientRect().top + window.scrollY - headerRef.current.offsetHeight - 64)
+      const top = desktop ? scroller.getBoundingClientRect().top : headerRef.current.offsetHeight
+      scroller.scrollTo(0, node
+        ? Math.max(0, node.getBoundingClientRect().top + scrollTop() - top - 64)
         : offset)
     } catch { /* Хранилище недоступно. */ }
     const save = () => {
-      try { localStorage.setItem(key + ':scroll', String(window.scrollY)) } catch {}
+      try { localStorage.setItem(key + ':scroll', String(scrollTop())) } catch {}
     }
-    window.addEventListener('scroll', save, { passive: true })
+    scroller.addEventListener('scroll', save, { passive: true })
     window.addEventListener('pagehide', save)
     return () => {
-      window.removeEventListener('scroll', save)
+      scroller.removeEventListener('scroll', save)
       window.removeEventListener('pagehide', save)
     }
-  }, [user.subject, user.telegramId, hasLessons])
+  }, [user.subject, user.telegramId, hasLessons, desktop])
 
   const settled = loadResult?.subject === user.subject && loadResult.retry === retry
   const hasMoreSubjects = subjects.some((s) => !user.onboardedSubjects.includes(s.id))
@@ -86,7 +99,7 @@ export default function Dashboard() {
           onboardedSubjects={user.onboardedSubjects}
           onAddNew={() => setShowPicker(true)}
         />
-        <div className="daily-goal-card px-4 pt-2 pb-1">
+        {!desktop && <div className="daily-goal-card px-4 pt-2 pb-1">
           <div
             className="rounded-2xl px-4 py-3 flex items-center justify-between"
           >
@@ -113,9 +126,10 @@ export default function Dashboard() {
               </span>
             </div>
           </div>
-        </div>
+        </div>}
       </div>
       <section className="learning-path">
+      <div className="path-scroll" ref={pathRef} role="region" aria-label="Путь уроков" tabIndex={desktop ? 0 : undefined}>
       {user.subject && !hasLessons ? (
         <div role="status" className="p-6 text-center text-sm">
           {!settled ? 'Загружаем уроки…' : loadResult.ok ? 'В этом предмете пока нет уроков.' : <>
@@ -138,12 +152,26 @@ export default function Dashboard() {
         </p>
       )}
 
+      </div>
       </section>
       <aside className="home-aside">
-        <section className="panel quantum-tip"><Mascot pose="idea" size={76}/><h2>Совет Кванта</h2><p>Возвращайся к пройденным урокам, чтобы улучшить точность.</p></section>
+        <section className="panel desktop-daily-goal">
+          <h2>Цель дня</h2>
+          <strong>{user.lessonsDoneToday || 0} из {user.lessonsPerDay || 1} {(user.lessonsPerDay || 1) === 1 ? 'урока' : 'уроков'}</strong>
+          <ProgressBar label="Цель дня" className="daily-progress" value={user.lessonsDoneToday} total={user.lessonsPerDay || 1}/>
+          <div className="flex items-center justify-between gap-2">
+            <p>Неделя: {user.lessonsDoneThisWeek} из {user.lessonsPerWeek}</p>
+            <Mascot pose="happy" size={76} alt="Квант" />
+          </div>
+        </section>
+        <section className="panel quantum-tip"><h2>Совет Кванта</h2><p>Возвращайся к пройденным урокам, чтобы улучшить точность.</p></section>
         <section className="panel">
           <h2>Последние достижения</h2>
-          {recent.length ? recent.map((id) => <p key={id}>{byId.get(id)}</p>) : <p>Здесь появятся твои достижения.</p>}
+          {recent.length ? recent.map((achievement) => (
+            <p className="recent-achievement" key={achievement.id}>
+              <Icon name={achievement.icon} size={28} />{achievement.name}
+            </p>
+          )) : <p>Здесь появятся твои достижения.</p>}
         </section>
       </aside>
       {selected && (
