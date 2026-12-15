@@ -12,43 +12,41 @@ export function buildSmoothPath(points) {
   return d
 }
 
-export const PATH_AMPLITUDE = 68
-const NODES_PER_HUMP = 2 // примерно столько узлов уходит на один "горб" волны
+const NODES_PER_HUMP = 2
 
-// Синусоида, у которой ЧАСТОТА подстраивается под длину конкретного раздела
-// (sectionLength — число уроков в нём), а не фиксирована глобально. Формула
-// A·sin(k·π·x/(N-1)) при ЛЮБОМ целом k математически равна нулю и в начале
-// (x=0), и в конце (x=N-1) — то есть раздел ВСЕГДА начинается и
-// заканчивается строго по центру, какой бы ни была его длина. Раньше при
-// фиксированном периоде секции, чья длина была кратна периоду, заканчивались
-// не в нуле — линия к следующему разделу выглядела как "продолжение" волны,
-// а не как новый её виток
-function harmonicFor(sectionLength) {
-  if (sectionLength <= 1) return 0
-  return Math.max(1, Math.round((sectionLength - 1) / (2 * NODES_PER_HUMP)))
+export function getBendCount(lessonCount) {
+  if (lessonCount < 2) return 0
+  return Math.max(1, Math.round((lessonCount - 1) / (2 * NODES_PER_HUMP)))
 }
 
-// offset для конкретного урока (index — позиция урока внутри ЕГО раздела,
-// sectionLength — общее число уроков в этом разделе)
-export function computeNodeOffset(index, sectionLength) {
-  if (sectionLength <= 1) return 0
-  const k = harmonicFor(sectionLength)
-  return PATH_AMPLITUDE * Math.sin((k * Math.PI * index) / (sectionLength - 1))
+// Integer positions are lesson nodes. Fractional positions trace the same curve.
+export function getPathOffset(index, lessonCount, amplitude) {
+  if (lessonCount < 2) return 0
+  return amplitude * Math.sin(getBendCount(lessonCount) * Math.PI * index / (lessonCount - 1))
 }
 
-// То же самое, но для дробного индекса — используется, чтобы нарисовать
-// саму линию дороги гораздо более гладкой, чем расстояние между уроками
-// (частота дискретизации линии не привязана к количеству уроков)
-export function computeContinuousOffset(fractionalIndex, sectionLength) {
-  if (sectionLength <= 1) return 0
-  const k = harmonicFor(sectionLength)
-  return PATH_AMPLITUDE * Math.sin((k * Math.PI * fractionalIndex) / (sectionLength - 1))
-}
-
-// Узел находится в экстремуме (на самом изгибе дороги), если его смещение
-// близко к максимальной амплитуде — именно тут за пределами дороги есть
-// гарантированно свободное место для тематической картинки
-export function isExtremum(index, sectionLength) {
-  const offset = computeNodeOffset(index, sectionLength)
-  return Math.abs(offset) >= PATH_AMPLITUDE * 0.7
+export function getBendMascots(lessonCount, amplitude, halfWidth, spacing) {
+  const count = getBendCount(lessonCount)
+  const mascots = []
+  const gap = 12
+  const labelHalfWidth = Math.min(66, halfWidth * 0.4)
+  for (let bend = 0; bend < count; bend++) {
+    // At the midpoint of each half-wave the pocket is at its deepest.
+    const index = (bend + 0.5) * (lessonCount - 1) / count
+    const y = 32 + index * spacing
+    const size = Math.min(224, halfWidth * 0.58, 2 * (y - gap))
+    const side = bend % 2 === 0 ? 1 : -1
+    // Keep the entire image clear of lesson buttons and multi-line labels.
+    const first = Math.max(0, Math.floor((y - size / 2 - gap) / spacing))
+    const last = Math.min(lessonCount - 1, Math.floor((y + size / 2 + gap) / spacing))
+    let innerEdge = amplitude
+    for (let i = first; i <= last; i++) {
+      innerEdge = Math.min(innerEdge, side * getPathOffset(i, lessonCount, amplitude) - labelHalfWidth)
+    }
+    const fittedSize = Math.min(size, halfWidth + innerEdge - 2 * gap)
+    if (fittedSize <= 0) continue
+    const x = side * Math.min(amplitude * 0.1, innerEdge - gap - fittedSize / 2)
+    mascots.push({ x, y, size: fittedSize })
+  }
+  return mascots
 }

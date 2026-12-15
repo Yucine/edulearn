@@ -2,13 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import LessonNode from './LessonNode'
 import Mascot from './Mascot'
 import Icon from './Icon'
-import { buildSmoothPath, computeNodeOffset, computeContinuousOffset, PATH_AMPLITUDE } from '../utils/path'
+import { buildSmoothPath, getPathOffset, getBendMascots } from '../utils/path'
 
 const NODE_SPACING = 144
 const SECTION_HEADER_HEIGHT = 64
 const TOPIC_HEADER_HEIGHT = 42
-const MASCOT_EVERY = 5
-const BADGE_SIZE = 76
 const CURVE_SAMPLE_STEP = 6 // px — шаг дискретизации самой линии дороги, для гладкости
 
 export default function LessonPath({ course, completedLessons, onLessonClick, user, onAddSubject, showAddSubject = true }) {
@@ -34,7 +32,8 @@ export default function LessonPath({ course, completedLessons, onLessonClick, us
     const curvePoints = [] // плотные точки для гладкой линии дороги
     let y = 20
 
-    let globalLessonIndex = 0
+    const mascots = []
+    const amplitude = Math.min(184, centerX * 0.46)
     const mascotPoses = ['idea', 'confident', 'thinking', 'happy', 'excited', 'angry', 'sad', 'sleeping', 'lazy']
 
     course.sections.forEach((section, sectionIdx) => {
@@ -55,36 +54,37 @@ export default function LessonPath({ course, completedLessons, onLessonClick, us
         const topicNonFinalLessonIds = topic.lessons.filter((l) => l.type !== 'final').map((l) => l.id)
 
         topic.lessons.forEach((lesson, topicIdx) => {
-          const offsetX = topicSign * computeNodeOffset(topicIdx, topicLength)
-          const showBadge = globalLessonIndex % MASCOT_EVERY === 0
-          const pose = mascotPoses[Math.floor(globalLessonIndex / MASCOT_EVERY) % mascotPoses.length]
-
+          const offsetX = topicSign * getPathOffset(topicIdx, topicLength, amplitude)
           nodes.push({
             lesson: { ...lesson, sectionId: section.id, topicId: topic.id, topicIcon: topic.icon, topicTitle: topic.title },
             x: offsetX,
             y,
-            showBadge,
-            mascotPose: pose,
-            badgeIcon: section.icon,
-            badgeTitle: section.title,
             isFirstInSection: topicIdx === 0 && section.topics[0]?.id === topic.id,
             isFirstInTopic: topicIdx === 0,
             nonFinalLessonIds: topicNonFinalLessonIds,
           })
-          globalLessonIndex += 1
           y += NODE_SPACING
         })
+
+        for (const pocket of getBendMascots(topicLength, amplitude, centerX, NODE_SPACING)) {
+          mascots.push({
+            ...pocket,
+            x: topicSign * pocket.x,
+            y: topicStartY + pocket.y,
+            pose: mascotPoses[mascots.length % mascotPoses.length],
+          })
+        }
 
         const topicEndY = y - NODE_SPACING + 32
         for (let sampleY = topicStartY + 32; sampleY <= topicEndY; sampleY += CURVE_SAMPLE_STEP) {
           const fractionalIndex = (sampleY - (topicStartY + 32)) / NODE_SPACING
-          curvePoints.push({ x: topicSign * computeContinuousOffset(fractionalIndex, topicLength), y: sampleY })
+          curvePoints.push({ x: topicSign * getPathOffset(fractionalIndex, topicLength, amplitude), y: sampleY })
         }
       })
     })
 
-    return { nodes, sectionHeaders, topicHeaders, curvePoints, totalHeight: y + 40 }
-  }, [course])
+    return { nodes, mascots, sectionHeaders, topicHeaders, curvePoints, totalHeight: y + 40 }
+  }, [course, centerX])
 
   // Статусы: done / locked (жди прохождения предыдущего урока ЭТОГО раздела) /
   // current (первый доступный урок — с пульсацией) /
@@ -161,38 +161,22 @@ export default function LessonPath({ course, completedLessons, onLessonClick, us
         </div>
       ))}
 
-      {nodesWithStatus.map((n) => {
-        // Картинка ставится ЗА пределами амплитуды дороги, с противоположной
-        // стороны от того, куда указывает изгиб в этой точке — там гарантированно
-        // нет ни одного урока (ни один узел дороги не заходит дальше амплитуды)
-        const side = n.x >= 0 ? -1 : 1
-        const badgeGap = 16
-        const badgeCenterOffset = Math.min(104, PATH_AMPLITUDE + BADGE_SIZE / 2 + badgeGap)
-        return (
-          <div id={`lesson-path-node-${n.lesson.id}`} key={n.lesson.id} className="relative" style={{ position: 'absolute', top: n.y, left: 0, right: 0 }}>
-            {n.showBadge && (
-              <div
-                className="absolute flex items-center justify-center pointer-events-none"
-                style={{
-                  left: `calc(50% + ${side * (badgeCenterOffset + 8)}px)`,
-                  transform: 'translateX(-50%)',
-                  top: 12,
-                  width: BADGE_SIZE,
-                  height: BADGE_SIZE,
-                  background: 'transparent',
-                  border: 'none',
-                  borderRadius: 0,
-                  boxShadow: 'none',
-                }}
-                title={n.badgeTitle}
-              >
-                <Mascot pose={n.mascotPose || 'thinking'} size={BADGE_SIZE} alt={n.badgeTitle ? `Квант — ${n.badgeTitle}` : 'Квант'} />
-              </div>
-            )}
-            <LessonNode lesson={n.lesson} status={n.status} offsetX={n.x} onClick={onLessonClick} accuracy={user.lessonAccuracy[n.lesson.id] ?? 100} reason={n.reason} />
-          </div>
-        )
-      })}
+      {layout.mascots.map((mascot) => (
+        <Mascot
+          key={mascot.y}
+          pose={mascot.pose}
+          size={mascot.size}
+          alt=""
+          className="absolute"
+          style={{ left: centerX + mascot.x - mascot.size / 2, top: mascot.y - mascot.size / 2 }}
+        />
+      ))}
+
+      {nodesWithStatus.map((n) => (
+        <div id={`lesson-path-node-${n.lesson.id}`} key={n.lesson.id} className="absolute inset-x-0" style={{ top: n.y }}>
+          <LessonNode lesson={n.lesson} status={n.status} offsetX={n.x} onClick={onLessonClick} accuracy={user.lessonAccuracy[n.lesson.id] ?? 100} reason={n.reason} />
+        </div>
+      ))}
 
       {onAddSubject && showAddSubject && courseCompleted && (
         <div
