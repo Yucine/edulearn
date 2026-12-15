@@ -33,9 +33,6 @@ export function initTelegram() {
   tg.ready()
   if (isTelegramMiniApp() && isDesktopClient() && !tg.isFullscreen) {
     tg.expand?.()
-    if (tg.isVersionAtLeast?.('8.0')) {
-      try { tg.requestFullscreen?.() } catch { /* Keep the expanded window. */ }
-    }
   }
   tg.disableVerticalSwipes?.() // чтобы свайп вниз не сворачивал приложение случайно
 

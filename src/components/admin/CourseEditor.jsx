@@ -28,7 +28,7 @@ const clone = (value) => JSON.parse(JSON.stringify(value))
 const newTask = (id) => ({ id, type: 'choice', question: '', options: ['', ''], correct: 0, hint1: '', hint2: '', hint: '', latex: '', image: '', imageAlt: '', solution: [] })
 
 export default function CourseEditor({ data, onChange }) {
-  const sections = data.sections || []
+  const sections = useMemo(() => data.sections || [], [data.sections])
   const [selectedSectionId, setSelectedSectionId] = useState(sections[0]?.id || null)
   const [selectedTopicId, setSelectedTopicId] = useState(sections[0]?.topics?.[0]?.id || null)
   const [editingLesson, setEditingLesson] = useState(null)
@@ -158,11 +158,12 @@ export default function CourseEditor({ data, onChange }) {
     updateTopic((t) => ({ ...t, lessons }))
   }
 
-  const filteredLessons = useMemo(() => {
-    const list = selectedTopic?.lessons || []
-    const q = query.trim().toLowerCase()
-    return q ? list.filter((l) => `${l.title} ${l.id}`.toLowerCase().includes(q)) : list
-  }, [selectedTopic, query])
+  const search = query.trim().toLowerCase()
+  const matches = useMemo(() => search ? sections.flatMap(section =>
+    (section.topics || []).flatMap(topic => (topic.lessons || [])
+      .filter(lesson => [lesson.id, lesson.title, topic.title, section.title].join(' ').toLowerCase().includes(search))
+      .map(lesson => ({ section, topic, lesson })))) : [], [sections, search])
+  const filteredLessons = selectedTopic?.lessons || []
 
   if (editingLesson && currentLesson) {
     return (
@@ -187,7 +188,18 @@ export default function CourseEditor({ data, onChange }) {
           <button onClick={addSection} className="shrink-0 px-3 py-2 rounded-xl text-[12px] font-bold text-white flex items-center gap-1.5" style={{ background: 'var(--primary)' }}><Icon name="Plus" size={14} /> Раздел</button>
         </div>
 
-        <div className="grid md:grid-cols-[190px_210px_minmax(0,1fr)] gap-2.5">
+        <input type="search" aria-label="Поиск по всему курсу" placeholder="Найти урок по названию, теме или ID" value={query} onChange={event => setQuery(event.target.value)} className="mb-3 w-full rounded-xl border p-3 text-sm" />
+        {search && <div className="mb-3 grid gap-1">
+          <p role="status" className="text-sm">Найдено уроков: {matches.length}</p>
+          {matches.map(({ section, topic, lesson }) => <button key={JSON.stringify([section.id, topic.id, lesson.id])} className="rounded-xl bg-[var(--surface-muted)] p-2 text-left" onClick={() => {
+            setSelectedSectionId(section.id)
+            setSelectedTopicId(topic.id)
+            setEditingLesson({ sectionId: section.id, topicId: topic.id, lessonId: lesson.id })
+          }}>
+            <strong>{lesson.title || lesson.id}</strong><small className="block">{section.title} / {topic.title}</small>
+          </button>)}
+        </div>}
+        <div className={search ? 'hidden' : 'grid xl:grid-cols-[minmax(120px,1fr)_minmax(120px,1fr)_minmax(240px,2fr)] gap-2.5'}>
           <div className="rounded-xl p-2" style={{ background: 'var(--bg)' }}>
             <p className="text-[10.5px] font-bold uppercase tracking-wide px-1.5 mb-1.5" style={{ color: 'var(--ink-faint)' }}>Разделы</p>
             <div className="flex md:flex-col gap-1.5 overflow-x-auto">
@@ -218,7 +230,6 @@ export default function CourseEditor({ data, onChange }) {
 
           <div className="rounded-xl p-2" style={{ background: 'var(--bg)' }}>
             <div className="flex items-center gap-2 mb-2">
-              <div className="flex-1"><TextInput value={query} onChange={setQuery} placeholder="Поиск урока…" /></div>
               <button onClick={addLesson} disabled={!selectedTopic} className="px-3 py-2 rounded-xl text-[12px] font-bold text-white flex items-center gap-1.5 disabled:opacity-40" style={{ background: 'var(--primary)' }}><Icon name="Plus" size={14} /> Урок</button>
             </div>
             {selectedTopic && <div className="mb-2 px-1 text-[11px]" style={{ color: 'var(--ink-faint)' }}>{selectedSection?.title} / {selectedTopic.title}</div>}

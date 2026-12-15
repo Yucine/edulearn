@@ -13,6 +13,8 @@ import LessonPreviewSheet from '../components/LessonPreviewSheet'
 import SubjectOnboardingModal from '../components/SubjectOnboardingModal'
 import AddSubjectPicker from '../components/AddSubjectPicker'
 
+const wideHome = '(min-width:1024px), (min-width:900px) and (orientation:landscape) and (pointer:fine)'
+
 export default function Dashboard() {
   const user = useAppStore((s) => s.user)
   const subjects = useAppStore((s) => s.subjects)
@@ -22,9 +24,9 @@ export default function Dashboard() {
   const setSubject = useAppStore((s) => s.setSubject)
   const headerRef = useRef(null)
   const pathRef = useRef(null)
-  const [desktop, setDesktop] = useState(() => window.matchMedia('(min-width:1024px)').matches)
+  const [desktop, setDesktop] = useState(() => window.matchMedia(wideHome).matches)
   useLayoutEffect(() => {
-    const media = window.matchMedia('(min-width:1024px)')
+    const media = window.matchMedia(wideHome)
     const update = () => setDesktop(media.matches)
     media.addEventListener('change', update)
     update()

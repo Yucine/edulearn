@@ -6,6 +6,7 @@ import { Router } from 'express'
 import { createRequire } from 'node:module'
 import { dismissTourSteps, getUser, upsertUser, getLeagueRoster, getAllUsers, getReminderSettings, saveReminderSettings } from './db.js'
 import { requireTelegramAuth } from './telegramAuth.js'
+import { getAnalytics, recordVisit } from './analytics.js'
 import { verifyManager } from './managers.js'
 import { beginContentUpload, getContent, getContentPage, publishContentUpload, saveContent, writeContentPart } from './content.js'
 import { acknowledgeStreakEvent, purchaseFreeze, updateStreak } from './streaks.js'
@@ -178,6 +179,12 @@ router.post('/admin/subjects/archive', requireManager, async (req, res) => {
   if (typeof id !== 'string' || typeof archived !== 'boolean') return res.status(400).json({ error: 'Некорректный предмет' })
   if (!await setSubjectArchived(id, archived)) return res.status(404).json({ error: 'Предмет не найден' })
   res.json({ subjects: await listSubjects(true) })
+})
+
+router.post('/admin/analytics', requireManager, async (req, res) => {
+  const { days = 30 } = req.body
+  if (![7, 30, 90].includes(days)) return res.status(400).json({ error: 'Неизвестный период' })
+  res.json(await getAnalytics(days))
 })
 
 router.post('/admin/reports', requireManager, async (req, res) => {
@@ -361,7 +368,7 @@ router.post('/admin/content/upload/finish', requireManager, async (req, res) => 
 router.post('/auth/me', requireTelegramAuth, async (req, res, next) => {
   try {
     const id = String(req.telegramUser.id)
-    await updateStreak(id)
+    await Promise.all([updateStreak(id), recordVisit(id)])
     const [profile, catalog] = await Promise.all([getUser(id), readSetting('achievements')])
     res.json({ exists: Boolean(profile), profile, achievementCatalog: catalog.value })
   } catch (err) {

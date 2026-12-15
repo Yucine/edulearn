@@ -163,6 +163,7 @@ async function runInit() {
   `)
 
   await client.batch([
+    'CREATE TABLE IF NOT EXISTS app_visits (day TEXT NOT NULL, telegram_id TEXT NOT NULL, PRIMARY KEY(day, telegram_id))',
     'CREATE TABLE IF NOT EXISTS app_settings (kind TEXT PRIMARY KEY, value TEXT NOT NULL, revision INTEGER NOT NULL)',
     'CREATE INDEX IF NOT EXISTS idx_users_streak_due ON users(last_active_date, streak_checked_through) WHERE streak > 0',
     'CREATE INDEX IF NOT EXISTS idx_users_streak_notice ON users(streak_notice_lease) WHERE streak_loss_notice IS NOT NULL',

@@ -10,8 +10,10 @@ import CourseEditor from '../components/admin/CourseEditor'
 import FlashcardsEditor from '../components/admin/FlashcardsEditor'
 import TheoryEditor from '../components/admin/TheoryEditor'
 import TestsEditor from '../components/admin/TestsEditor'
+import Analytics from '../components/admin/Analytics'
 
 const PANELS = [
+  { id: 'analytics', label: 'Аналитика', icon: 'LayoutGrid' },
   { id: 'users', label: 'Пользователи', icon: 'Users' },
   { id: 'reports', label: 'Обращения', icon: 'Flag' },
   { id: 'content', label: 'Учебные материалы', icon: 'BookOpen' },
@@ -46,7 +48,9 @@ export default function Admin() {
   const [authed, setAuthed] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const [tab, setTab] = useState('users')
+  const [tab, setTab] = useState('analytics')
+  const [dirty, setDirty] = useState(false)
+  const discardChanges = () => !dirty || window.confirm('Закрыть материал и потерять несохранённые изменения?')
   const [catalog, setCatalog] = useState(null)
   const [catalogError, setCatalogError] = useState('')
 
@@ -127,12 +131,12 @@ export default function Admin() {
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--primary)] text-white"><Icon name="LayoutGrid" size={20} /></span>
           <h1 className="font-display text-xl font-bold sm:text-2xl">Панель менеджера</h1>
         </div>
-        <button onClick={() => navigate('/profile')} className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm font-semibold">Выйти</button>
+        <button onClick={() => discardChanges() && navigate('/profile')} className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm font-semibold">Выйти</button>
       </header>
       <div className="grid items-start gap-4 lg:grid-cols-[210px_minmax(0,1fr)] lg:gap-6">
         <nav aria-label="Разделы панели" className="grid grid-cols-2 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-2 sm:grid-cols-3 lg:sticky lg:top-4 lg:grid-cols-1">
           {PANELS.map(({ id, label, icon }) => (
-            <button type="button" key={id} onClick={() => setTab(id)} aria-current={tab === id ? 'page' : undefined}
+            <button type="button" key={id} onClick={() => { if (id !== tab && discardChanges()) { setDirty(false); setTab(id) } }} aria-current={tab === id ? 'page' : undefined}
               className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-[13px] font-semibold text-[var(--ink-soft)] hover:bg-[var(--surface-muted)] aria-[current=page]:bg-[var(--surface-muted)] aria-[current=page]:text-[var(--primary)]">
               <Icon name={icon} size={16} className="shrink-0" />{label}
             </button>
@@ -142,8 +146,9 @@ export default function Admin() {
           <h2 className="mb-4 border-b border-[var(--border)] pb-3 font-display text-xl font-bold">{PANELS.find((panel) => panel.id === tab).label}</h2>
       {['achievements', 'messages'].includes(tab) && <SettingsEditor key={tab} kind={tab} email={email} password={password} />}
       {tab === 'users' && <UsersTab email={email} password={password} />}
+      {tab === 'analytics' && <Analytics email={email} password={password} />}
       {tab === 'content' && (catalog
-        ? <ContentTab email={email} password={password} catalog={catalog} onCatalogChange={applyCatalog} />
+        ? <ContentTab email={email} password={password} catalog={catalog} onCatalogChange={applyCatalog} dirty={dirty} setDirty={setDirty} discardChanges={discardChanges} />
         : <div className="text-sm">
             {catalogError ? <><p role="alert" style={{ color: 'var(--coral)' }}>{catalogError}</p><button type="button" className="mt-2 font-bold" onClick={loadCatalog}>Повторить загрузку</button></> : 'Загружаю предметы…'}
           </div>)}
@@ -488,7 +493,7 @@ function TextSearch({ value, onChange, placeholder }) {
 
 
 
-function ContentTab({ email, password, catalog, onCatalogChange }) {
+function ContentTab({ email, password, catalog, onCatalogChange, dirty, setDirty, discardChanges }) {
   const subjects = catalog.filter(({ archived }) => !archived)
   const [selectedSubject, setSelectedSubject] = useState('physics')
   const subject = subjects.find(({ id }) => id === selectedSubject)?.id ?? subjects[0]?.id ?? ''
@@ -506,7 +511,6 @@ function ContentTab({ email, password, catalog, onCatalogChange }) {
   const [loading, setLoading] = useState(false)
   const [status, setStatus] = useState(null) // null | 'loaded' | 'saved' | 'error'
   const [message, setMessage] = useState('')
-  const [dirty, setDirty] = useState(false)
   const fileInputRef = useRef(null)
 
   const clearEditor = () => {
@@ -519,7 +523,7 @@ function ContentTab({ email, password, catalog, onCatalogChange }) {
   }
 
   const addSubject = async (name, id) => {
-    if (!name?.trim()) return
+    if (!name?.trim() || !discardChanges()) return
     setLoading(true)
     try {
       const result = await api.adminCreateSubject(email, password, name, id)
@@ -535,6 +539,7 @@ function ContentTab({ email, password, catalog, onCatalogChange }) {
   }
 
   const archiveSubject = async (item, archived) => {
+    if ((item.id === subject || !archived) && !discardChanges()) return
     if (archived && !window.confirm(`Удалить «${item.name}» из каталога? Материалы и прогресс учеников сохранятся для восстановления.`)) return
     setLoading(true)
     try {
@@ -613,6 +618,7 @@ function ContentTab({ email, password, catalog, onCatalogChange }) {
     const file = e.target.files?.[0]
     if (!file) return
     e.target.value = ''
+    if (!discardChanges()) return
     if (file.size > 1024 * 1024) {
       setPendingFile(file)
       setData(null)
@@ -686,7 +692,7 @@ function ContentTab({ email, password, catalog, onCatalogChange }) {
           aria-label="Предмет"
           value={subject}
           disabled={loading || !subjects.length}
-          onChange={(e) => { setSelectedSubject(e.target.value); clearEditor() }}
+          onChange={(e) => { if (discardChanges()) { setSelectedSubject(e.target.value); clearEditor(); void load(e.target.value, kind) } }}
           className="min-w-0 flex-1 px-3 py-2.5 rounded-xl border-2 font-semibold text-[13px]"
           style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
         >
@@ -702,7 +708,7 @@ function ContentTab({ email, password, catalog, onCatalogChange }) {
           aria-label="Тип контента"
           value={kind}
           disabled={loading || !subject}
-          onChange={(e) => { setKind(e.target.value); clearEditor() }}
+          onChange={(e) => { if (discardChanges()) { setKind(e.target.value); clearEditor(); void load(subject, e.target.value) } }}
           className="min-w-0 flex-1 px-3 py-2.5 rounded-xl border-2 font-semibold text-[13px]"
           style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
         >
@@ -712,7 +718,7 @@ function ContentTab({ email, password, catalog, onCatalogChange }) {
 
       <div className="flex gap-2 mb-3">
         <button
-          onClick={() => load(subject, kind)}
+          onClick={() => discardChanges() && load(subject, kind)}
           disabled={loading || !subject}
           className="flex-1 py-2.5 rounded-xl font-bold text-[13px]"
           style={{ background: 'var(--surface-muted)', color: 'var(--ink)' }}
@@ -766,7 +772,7 @@ function ContentTab({ email, password, catalog, onCatalogChange }) {
               style={{ borderColor: 'var(--border)', background: 'var(--surface)', height: 420 }}
             />
           ) : (
-            <fieldset disabled={loading} className="mb-3 max-h-[520px] overflow-y-auto pr-0.5">
+            <fieldset disabled={loading} className="mb-3 min-w-0">
               {Editor && <Editor data={data} onChange={(next) => { setData(next); setDirty(true); setStatus(null) }} subject={subject} email={email} password={password} />}
             </fieldset>
           )}

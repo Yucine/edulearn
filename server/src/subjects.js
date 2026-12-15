@@ -7,7 +7,7 @@ const defaults = require('../../src/data/subjects.json')
 const subjectKey = (name) => name.normalize('NFKC').toLowerCase()
 let ready
 
-function initSubjects() {
+export function initSubjects() {
   if (!ready) {
     ready = createCatalog().catch((error) => {
       ready = null

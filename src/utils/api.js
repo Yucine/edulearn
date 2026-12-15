@@ -174,6 +174,7 @@ export const api = {
   managerSettings: (email, password, kind, update = {}) => apiPostRaw(`/api/admin/settings/${kind}`, { email, password, ...update }),
   adminLogin: (email, password) => apiPostRaw('/api/admin/login', { email, password }),
   adminUsers: (email, password) => apiPostRaw('/api/admin/users', { email, password }),
+  adminAnalytics: (email, password, days) => apiPostRaw('/api/admin/analytics', { email, password, days }),
   adminReports: (email, password, before, kind) => apiPostRaw('/api/admin/reports', { email, password, before, kind }),
   adminSubjects: (email, password) => apiPostRaw('/api/admin/subjects', { email, password }),
   adminCreateSubject: (email, password, name, id) => apiPostRaw('/api/admin/subjects/create', { email, password, name, id }),
