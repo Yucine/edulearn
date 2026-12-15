@@ -51,7 +51,7 @@ export default function TopStatsBar({ user }) {
       </button>
 
       <div className="top-stats-values flex flex-row flex-nowrap items-center justify-end gap-1.5 shrink-0">
-        <button onClick={(e) => openInfo(e, STAT_INFO.points)} className="flex items-center gap-1 px-2 py-1.5 rounded-full" style={{ background: 'var(--surface-muted)' }}>
+        <button onClick={(e) => openInfo(e, STAT_INFO.points)} className="flex items-center gap-1 px-2 py-1.5 rounded-full" style={{ background: STAT_INFO.points.bg }}>
           <Icon name="Star" size={14} className="fill-current" style={{ color: 'var(--primary)' }} />
           <span className="font-mono-num text-[12.5px] font-bold" style={{ color: 'var(--primary)' }}>{user.points}</span><small>Очки</small>
         </button>

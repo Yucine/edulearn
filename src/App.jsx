@@ -189,7 +189,7 @@ function OpenInTelegramGate() {
 
 function BootSplash() {
   return (
-    <div className="boot-splash min-h-screen flex items-center justify-center" style={{ background: 'var(--bg)', color: 'var(--ink)' }}>
+    <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--bg)', color: 'var(--ink)' }}>
       <div
         className="w-20 h-20 flex items-center justify-center animate-pulse"
       >

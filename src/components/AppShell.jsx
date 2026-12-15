@@ -14,7 +14,6 @@ export default function AppShell({ children, withBottomNav = true }) {
   const [isDesktop, setIsDesktop] = useState(false)
 
   useEffect(() => {
-    try { if (localStorage.getItem('eduquest-theme') === 'dark') document.documentElement.dataset.theme = 'dark' } catch {}
     syncTelegramTheme()
     const tg = getTelegramWebApp()
     const desktopInput = isDesktopClient()

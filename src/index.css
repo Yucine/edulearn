@@ -149,17 +149,6 @@ button {
 .match-task .grid > div > button { text-align: center; }
 
 
-/* Splash screen follows the selected theme, including before the app mounts. */
-.boot-splash {
-  background: var(--bg) !important;
-  color: var(--ink);
-  transition: background-color 180ms ease, color 180ms ease;
-}
-:root[data-theme="dark"] .boot-splash {
-  background: #171D23 !important;
-  color: #F7F6F2;
-}
-
 /* Matching activity stays centered in wide desktop layouts instead of stretching
    the two columns across the entire viewport. */
 @media (min-width: 900px) {
@@ -210,7 +199,6 @@ button.text-white[style*="background: var(--primary)"],a.text-white[style*="back
 .dashboard-sticky-header {padding-bottom:4px}
 .top-stats-bar {flex-wrap:wrap}
 .top-stats-values button {min-height:32px;padding-block:3px}
-.top-stats-values button:first-child {background:var(--orange-soft)!important}
 .top-stats-values small {font:var(--body-sm);color:var(--ink-soft)}
 .daily-goal-card > div {background:#BD5424}
 [data-theme=dark] .daily-goal-card > div {background:var(--orange-soft)}
