@@ -50,7 +50,7 @@ function AchievementFields({ catalog, setCatalog }) {
   </div>
 }
 
-export default function SettingsEditor({ kind, email, password }) {
+export default function SettingsEditor({ kind, email, password, setDirty }) {
   const [record, setRecord] = useState(null)
   const [draft, setDraft] = useState(null)
   const [status, setStatus] = useState('')
@@ -68,12 +68,13 @@ export default function SettingsEditor({ kind, email, password }) {
     try {
       const { revision } = await api.managerSettings(email, password, kind, { value: draft, revision: record.revision })
       setRecord({ value: draft, revision })
+      setDirty(false)
       if (kind === 'achievements') useAppStore.setState({ achievementCatalog: draft })
       setStatus('Изменения сохранены')
     } catch (error) { setStatus(error.message) }
     finally { setSaving(false) }
   }
-  function edit(value) { setStatus(''); setDraft(value) }
+  function edit(value) { setStatus(''); setDirty(true); setDraft(value) }
   if (!record) return <p role="status">{status || 'Загрузка…'}</p>
   return <fieldset disabled={saving} className="space-y-4 min-w-0">
     {kind === 'achievements' ? <AchievementFields catalog={draft} setCatalog={edit} /> :
@@ -88,6 +89,10 @@ export default function SettingsEditor({ kind, email, password }) {
         <label className="block text-sm font-semibold">Текст сообщения
           <textarea className={field} rows={5} maxLength={messageKey.startsWith('reminder') ? 1024 : 4000} value={draft[messageKey]} onChange={(e) => edit({ ...draft, [messageKey]: e.target.value })} />
         </label>
+        <div className="rounded-xl bg-[var(--surface-muted)] p-4">
+          <h3 className="mb-2 text-sm font-semibold">Предпросмотр сообщения</h3>
+          <p className="whitespace-pre-wrap break-words rounded-xl bg-[var(--surface)] p-3">{(draft[messageKey] || '').replaceAll('{streak}', '7')}</p>
+        </div>
       </div>}
     <button type="button" onClick={save} disabled={draft === record.value} className="rounded-xl bg-[var(--primary)] text-white font-bold px-5 py-2 disabled:opacity-40">
       {saving ? 'Сохранение…' : 'Сохранить'}

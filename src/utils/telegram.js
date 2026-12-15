@@ -52,11 +52,12 @@ export function initTelegram() {
 export function syncTelegramTheme() {
   const dark = document.documentElement.dataset.theme === 'dark'
   const bg = dark ? '#171D23' : '#F7F6F2'
+  const surface = getComputedStyle(document.documentElement).getPropertyValue('--surface').trim() || (dark ? '#222A32' : '#FFFFFF')
   document.querySelector('link[rel="icon"]')?.setAttribute('href', dark ? '/gamma-dark.png' : '/gamma-light.png')
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg)
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', surface)
   try {
     const tg = getTelegramWebApp()
-    tg?.setHeaderColor?.(bg)
+    tg?.setHeaderColor?.(surface)
     tg?.setBackgroundColor?.(bg)
   } catch { /* Older clients may only support named colors. */ }
 }

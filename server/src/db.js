@@ -164,6 +164,7 @@ async function runInit() {
 
   await client.batch([
     'CREATE TABLE IF NOT EXISTS app_visits (day TEXT NOT NULL, telegram_id TEXT NOT NULL, PRIMARY KEY(day, telegram_id))',
+    'CREATE INDEX IF NOT EXISTS idx_visits_user_day ON app_visits(telegram_id, day)',
     'CREATE TABLE IF NOT EXISTS app_settings (kind TEXT PRIMARY KEY, value TEXT NOT NULL, revision INTEGER NOT NULL)',
     'CREATE INDEX IF NOT EXISTS idx_users_streak_due ON users(last_active_date, streak_checked_through) WHERE streak > 0',
     'CREATE INDEX IF NOT EXISTS idx_users_streak_notice ON users(streak_notice_lease) WHERE streak_loss_notice IS NOT NULL',
@@ -430,7 +431,9 @@ export async function getLeagueRoster(leagueIndex, limit = 50) {
 export async function getAllUsers() {
   await init()
   const res = await client.execute(`
-    SELECT telegram_id, telegram_username, name, avatar_id, subject, points, gems,
+    SELECT telegram_id, telegram_username, name, avatar_id, subject, primary_subject, points, gems,
+           (SELECT max(day) FROM app_visits v WHERE v.telegram_id=users.telegram_id) AS last_visit,
+           (SELECT json_group_array(day) FROM app_visits v WHERE v.telegram_id=users.telegram_id AND day>=date('now','-29 days')) AS visit_days,
            streak, freezes, league_index, last_active_date, created_at, updated_at,
            completed_lessons, subscription, subject_subscriptions, donation_verified, selected_subjects, onboarded_subjects,
            ${starTotal} AS donated_stars, ${boostyReceipt} AS boosty_sale_id
@@ -440,6 +443,9 @@ export async function getAllUsers() {
   return res.rows.map((r) => ({
     telegramId: r.telegram_id,
     telegramUsername: r.telegram_username,
+    primarySubject: r.primary_subject,
+    lastVisit: r.last_visit,
+    visitDays: JSON.parse(r.visit_days),
     name: r.name,
     avatarId: r.avatar_id,
     subject: r.subject,

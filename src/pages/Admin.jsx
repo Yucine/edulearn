@@ -11,6 +11,10 @@ import FlashcardsEditor from '../components/admin/FlashcardsEditor'
 import TheoryEditor from '../components/admin/TheoryEditor'
 import TestsEditor from '../components/admin/TestsEditor'
 import Analytics from '../components/admin/Analytics'
+import UserActivity from '../components/admin/UserActivity'
+import { filterUsers } from '../components/admin/filterUsers'
+import './admin.css'
+import { formatDay } from '../utils/dates'
 
 const PANELS = [
   { id: 'analytics', label: 'Аналитика', icon: 'LayoutGrid' },
@@ -50,7 +54,7 @@ export default function Admin() {
   const [loading, setLoading] = useState(false)
   const [tab, setTab] = useState('analytics')
   const [dirty, setDirty] = useState(false)
-  const discardChanges = () => !dirty || window.confirm('Закрыть материал и потерять несохранённые изменения?')
+  const discardChanges = () => !dirty || window.confirm('Закрыть редактор и потерять несохранённые изменения?')
   const [catalog, setCatalog] = useState(null)
   const [catalogError, setCatalogError] = useState('')
 
@@ -133,18 +137,19 @@ export default function Admin() {
         </div>
         <button onClick={() => discardChanges() && navigate('/profile')} className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm font-semibold">Выйти</button>
       </header>
-      <div className="grid items-start gap-4 lg:grid-cols-[210px_minmax(0,1fr)] lg:gap-6">
-        <nav aria-label="Разделы панели" className="grid grid-cols-2 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-2 sm:grid-cols-3 lg:sticky lg:top-4 lg:grid-cols-1">
-          {PANELS.map(({ id, label, icon }) => (
+      <div className="admin-layout">
+        <nav aria-label="Разделы панели" className="admin-navigation">
+          {[['Управление', PANELS.slice(0,3)], ['Редакторы', PANELS.slice(3)]].map(([group, panels]) => <div key={group}><h2>{group}</h2>
+          {panels.map(({ id, label, icon }) => (
             <button type="button" key={id} onClick={() => { if (id !== tab && discardChanges()) { setDirty(false); setTab(id) } }} aria-current={tab === id ? 'page' : undefined}
               className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-[13px] font-semibold text-[var(--ink-soft)] hover:bg-[var(--surface-muted)] aria-[current=page]:bg-[var(--surface-muted)] aria-[current=page]:text-[var(--primary)]">
               <Icon name={icon} size={16} className="shrink-0" />{label}
             </button>
-          ))}
+          ))}</div>)}
         </nav>
         <section className="min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[var(--shadow-card)] sm:p-6">
           <h2 className="mb-4 border-b border-[var(--border)] pb-3 font-display text-xl font-bold">{PANELS.find((panel) => panel.id === tab).label}</h2>
-      {['achievements', 'messages'].includes(tab) && <SettingsEditor key={tab} kind={tab} email={email} password={password} />}
+      {['achievements', 'messages'].includes(tab) && <SettingsEditor key={tab} kind={tab} email={email} password={password} setDirty={setDirty} />}
       {tab === 'users' && <UsersTab email={email} password={password} />}
       {tab === 'analytics' && <Analytics email={email} password={password} />}
       {tab === 'content' && (catalog
@@ -161,17 +166,12 @@ export default function Admin() {
 
 function ReportsTab({ email, password }) {
   const [kind, setKind] = useState('')
+  const [revision, setRevision] = useState(0)
   return <div className="flex flex-col gap-3">
-    <label className="flex items-center gap-2 text-sm font-bold">
-      Тип обращения
-      <select value={kind} onChange={(event) => setKind(event.target.value)} className="rounded-xl p-2" style={{ background: 'var(--surface)' }}>
-        <option value="">Все обращения</option>
-        <option value="question">Жалобы на вопросы</option>
-        <option value="bug">Ошибки приложения</option>
-        <option value="payment">Вопросы по оплате</option>
-      </select>
-    </label>
-    <ReportList key={kind} email={email} password={password} kind={kind || null} />
+    <div className="admin-toolbar"><div className="admin-segments">{[['','Все'],['question','Задания'],['bug','Ошибки'],['payment','Оплата']].map(([key,label]) =>
+      <button key={key} aria-pressed={kind===key} onClick={() => setKind(key)}>{label}</button>)}</div>
+      <button onClick={() => setRevision(n => n + 1)}>Обновить</button></div>
+    <ReportList key={kind + revision} email={email} password={password} kind={kind || null} />
   </div>
 }
 
@@ -245,8 +245,14 @@ function UsersTab({ email, password }) {
   const [error, setError] = useState('')
   const [editingUser, setEditingUser] = useState(null)
   const [query, setQuery] = useState('')
+  const [subjectFilter, setSubjectFilter] = useState('')
+  const [tier, setTier] = useState('')
+  const [activity, setActivity] = useState('')
+  const [progress, setProgress] = useState('')
+  const [sort, setSort] = useState('visit')
 
   const reload = () => {
+    setError('')
     api.adminUsers(email, password).then((res) => setUsers(res.users)).catch((e) => setError(e.message))
   }
 
@@ -255,14 +261,10 @@ function UsersTab({ email, password }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  if (error) return <p className="text-[13px] font-semibold" style={{ color: 'var(--coral)' }}>{error}</p>
+  if (error) return <div role="alert">{error} <button onClick={reload}>Повторить загрузку</button></div>
   if (!users) return <p className="text-[13px]" style={{ color: 'var(--ink-soft)' }}>Загрузка…</p>
 
-  const filteredUsers = users.filter((u) => {
-    const q = query.trim().toLowerCase()
-    if (!q) return true
-    return `${u.name || ''} ${u.telegramUsername || ''} ${u.telegramId || ''}`.toLowerCase().includes(q)
-  })
+  const filteredUsers = filterUsers(users, { query, subject: subjectFilter, tier, activity, progress, sort })
 
   if (users.length === 0) {
     return (
@@ -278,7 +280,15 @@ function UsersTab({ email, password }) {
         <div className="min-w-0 flex-1"><TextSearch value={query} onChange={setQuery} placeholder="Поиск по имени или Telegram…" /></div>
         <button onClick={reload} className="grid size-10 place-items-center rounded-xl bg-[var(--surface-muted)]" aria-label="Обновить список"><Icon name="RotateCcw" size={16} /></button>
       </div>
-      <p className="my-1 text-xs text-[var(--ink-soft)]">Показано {filteredUsers.length} из {users.length}</p>
+      <div className="admin-toolbar user-filters">
+        <label>Предмет<select value={subjectFilter} onChange={e => setSubjectFilter(e.target.value)}><option value="">Все предметы</option>{subjects.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+        <label>Тариф по предмету<select value={tier} onChange={e => setTier(e.target.value)}><option value="">Все тарифы</option><option value="free">Бесплатный</option><option value="fan">Фанат</option></select></label>
+        <label>Вход в приложение<select value={activity} onChange={e => setActivity(e.target.value)}><option value="">Любая активность</option><option value="1">Сегодня</option><option value="7">За 7 дней</option><option value="30">За 30 дней</option><option value="-1">Нет истории входов</option></select></label>
+        <label>Уроки<select value={progress} onChange={e => setProgress(e.target.value)}><option value="">Все ученики</option><option value="started">Есть пройденные</option><option value="none">Ещё не проходили</option></select></label>
+        <label>Сортировка<select value={sort} onChange={e => setSort(e.target.value)}><option value="visit">По последнему входу</option><option value="lessons">По числу уроков</option><option value="name">По имени</option></select></label>
+        <button onClick={() => {setQuery(''); setActivity(''); setSubjectFilter(''); setTier(''); setProgress(''); setSort('visit')}}>Сбросить</button>
+      </div>
+      <p role="status" className="my-1 text-xs text-[var(--ink-soft)]">Показано {filteredUsers.length} из {users.length}</p>
       <div className="admin-roster">
       <div className="roster-head" aria-hidden="true"><span>Пользователь</span><span>Тариф и поддержка</span><span>Активность</span></div>
       {filteredUsers.map((u) => {
@@ -338,7 +348,8 @@ function UsersTab({ email, password }) {
               <span className="flex items-center gap-1"><Icon name="Trophy" size={12} /> {u.lessonsCompleted} уроков</span>
 
             </div>
-              <span className="mt-3 block text-[11px] text-[var(--ink-faint)]">Обновлён {new Date(u.updatedAt).toLocaleString('ru-RU')}</span>
+              <span className="mt-2 block text-xs">{u.lastVisit ? 'Последний вход ' + formatDay(u.lastVisit) : 'Истории входов пока нет'}</span>
+              <small>Дней с входом за месяц · {u.visitDays.length}</small>
             </div>
           </button>
         )
@@ -422,6 +433,7 @@ function UserEditSheet({ user, email, password, onClose, onSaved }) {
           </button>
         </div>
 
+        <UserActivity user={user} />
         <p className="text-[11px] font-bold mb-1.5" style={{ color: 'var(--ink-faint)' }}>Имя</p>
         <input
           type="text"
@@ -557,24 +569,28 @@ function ContentTab({ email, password, catalog, onCatalogChange, dirty, setDirty
     }
   }
 
-  const load = async (s, k) => {
+  const [revision, setRevision] = useState(0)
+  useEffect(() => {
+    if (!subject) return
+    let active = true
     setLoading(true)
     setStatus(null)
     setPendingFile(null)
-    try {
-      const res = await api.adminGetContent(email, password, s, k)
-      setData(res.data)
-      setRawText(rawMode ? JSON.stringify(res.data, null, 2) : '')
+    setRawMode(false)
+    setRawText('')
+    api.adminGetContent(email, password, subject, kind).then(({ data: loaded }) => {
+      if (!active) return
+      setData(loaded)
       setStatus('loaded')
       setDirty(false)
-    } catch (e) {
-      setMessage(e.message)
+    }).catch(error => {
+      if (!active) return
+      setMessage(error.message)
       setStatus('error')
       setData(null)
-    } finally {
-      setLoading(false)
-    }
-  }
+    }).finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [email, password, subject, kind, revision, setDirty])
 
   // При переключении в режим "Сырой JSON" синхронизируем текст с формой,
   // и наоборот — при возврате из сырого JSON в форму парсим текст обратно
@@ -692,7 +708,7 @@ function ContentTab({ email, password, catalog, onCatalogChange, dirty, setDirty
           aria-label="Предмет"
           value={subject}
           disabled={loading || !subjects.length}
-          onChange={(e) => { if (discardChanges()) { setSelectedSubject(e.target.value); clearEditor(); void load(e.target.value, kind) } }}
+          onChange={(e) => { if (discardChanges()) { setSelectedSubject(e.target.value); clearEditor() } }}
           className="min-w-0 flex-1 px-3 py-2.5 rounded-xl border-2 font-semibold text-[13px]"
           style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
         >
@@ -708,7 +724,7 @@ function ContentTab({ email, password, catalog, onCatalogChange, dirty, setDirty
           aria-label="Тип контента"
           value={kind}
           disabled={loading || !subject}
-          onChange={(e) => { if (discardChanges()) { setKind(e.target.value); clearEditor(); void load(subject, e.target.value) } }}
+          onChange={(e) => { if (discardChanges()) { setKind(e.target.value); clearEditor() } }}
           className="min-w-0 flex-1 px-3 py-2.5 rounded-xl border-2 font-semibold text-[13px]"
           style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
         >
@@ -718,12 +734,12 @@ function ContentTab({ email, password, catalog, onCatalogChange, dirty, setDirty
 
       <div className="flex gap-2 mb-3">
         <button
-          onClick={() => discardChanges() && load(subject, kind)}
+          onClick={() => discardChanges() && setRevision(n => n + 1)}
           disabled={loading || !subject}
           className="flex-1 py-2.5 rounded-xl font-bold text-[13px]"
           style={{ background: 'var(--surface-muted)', color: 'var(--ink)' }}
         >
-          {data || pendingFile ? 'Загрузить заново (отменит несохранённые правки)' : 'Загрузить из базы'}
+          {loading ? 'Загрузка…' : 'Обновить из базы'}
         </button>
         <button
           onClick={() => fileInputRef.current?.click()}
@@ -783,8 +799,8 @@ function ContentTab({ email, password, catalog, onCatalogChange, dirty, setDirty
       {(pendingFile || data !== null) && (
         <button
           onClick={save}
-          disabled={loading}
-          className="w-full py-3 rounded-2xl font-bold text-white"
+          disabled={loading || !dirty}
+          className="sticky bottom-2 w-full py-3 rounded-2xl font-bold text-white disabled:opacity-60"
           style={{ background: 'var(--primary)' }}
         >
           {loading ? 'Подождите…' : 'Сохранить'}

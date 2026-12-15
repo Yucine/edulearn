@@ -4,6 +4,8 @@ export function todayKey(date = new Date()) {
   return date.toISOString().slice(0, 10) // YYYY-MM-DD
 }
 
+export const formatDay = day => day.split('-').reverse().join('.')
+
 export function daysBetween(dateKeyA, dateKeyB) {
   const a = new Date(dateKeyA)
   const b = new Date(dateKeyB)

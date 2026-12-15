@@ -1,0 +1,44 @@
+.admin-layout {display:grid;grid-template-columns:188px minmax(0,1fr);align-items:start;gap:20px}
+.admin-navigation {position:sticky;top:12px;padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:16px}
+.admin-navigation h2 {margin:8px 10px 4px;color:var(--ink-soft);font-size:.77rem;font-weight:650}
+.admin-navigation button {width:100%;margin-bottom:2px}
+.admin-navigation > div + div {border-top:1px solid var(--border);margin-top:12px;padding-top:8px}
+.admin-navigation button[aria-current=page],.admin-segments button[aria-pressed=true] {background:var(--orange-soft);color:var(--accent-ink)}
+.analytics-workspace {display:grid;gap:15px}
+.analytics-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.admin-toolbar,.admin-segments,.chart-legend {display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.admin-toolbar {justify-content:space-between}
+.admin-toolbar select,.admin-toolbar > button,.admin-segments button {border:1px solid var(--border);background:var(--surface);border-radius:9px;padding:7px 10px;font-size:.86rem}
+.admin-segments {gap:4px}
+.admin-chart {border:1px solid var(--border);border-radius:16px;padding:clamp(12px,2vw,22px);min-width:0}
+.admin-chart h3,.activity-calendar h3 {font-weight:700;margin-bottom:12px}
+.admin-chart svg {display:block;width:100%;aspect-ratio:600/172}
+.admin-chart svg text {font:12px system-ui;fill:var(--ink-soft)}
+.chart-legend,.chart-day,.chart-note,.chart-table,.admin-chart details,.activity-calendar {font-size:.82rem}
+.chart-legend {gap:5px 16px}
+.chart-legend span {display:inline-flex;align-items:center;gap:5px}
+.chart-legend i {width:10px;height:4px;border-radius:4px}
+.chart-day {display:flex;align-items:center;gap:10px;margin:6px 0}
+.chart-day input {flex:1;accent-color:var(--mint);min-width:0}
+.chart-note,.chart-day,.activity-calendar small {color:var(--ink-soft)}
+.admin-chart details {border-top:1px solid var(--border);margin-top:12px;padding-top:8px}
+.admin-chart summary {cursor:pointer}
+.chart-table {max-height:240px;overflow:auto}
+.chart-table table {width:100%;text-align:right;font-variant-numeric:tabular-nums}
+.chart-table th,.chart-table td {padding:4px 8px;border-bottom:1px solid var(--border)}
+.chart-table th:first-child {text-align:left}
+.metric-row {display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:.88rem;margin-top:12px}
+.metric-row dd {font-weight:750}
+.metric-track {grid-column:1/-1;background:var(--surface-muted);border-radius:4px;height:7px;overflow:hidden}
+.metric-track i {display:block;height:100%;background:var(--mint);border-radius:4px}
+.user-filters {justify-content:start;align-items:end;padding:12px;border-radius:12px;background:var(--surface-muted)}
+.user-filters label {display:grid;font-size:.75rem;gap:2px}
+.activity-calendar {margin-bottom:14px;padding:12px;background:var(--surface-muted);border-radius:12px}
+.activity-calendar > div {display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin:8px 0}
+.activity-calendar span {background:var(--surface);border-radius:3px;text-align:center;padding:3px 0;font-size:.72rem}
+.activity-calendar span[data-visited=true] {background:var(--mint);color:white;font-weight:700}
+@media(max-width:899px){
+  .admin-layout {grid-template-columns:minmax(0,1fr);gap:12px}
+  .admin-navigation {position:static;display:grid;grid-template-columns:1fr 1fr}
+  .admin-navigation > div + div {border:0;border-left:1px solid var(--border);padding:0 0 0 8px;margin:0 0 0 8px}
+}
