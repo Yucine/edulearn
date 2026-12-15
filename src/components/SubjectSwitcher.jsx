@@ -7,10 +7,11 @@ import Icon from './Icon'
 export default function SubjectSwitcher({ activeSubject, onSelect, onboardedSubjects = [], onAddNew }) {
   const subjects = useAppStore((s) => s.subjects)
   const activated = subjects.filter((s) => onboardedSubjects.includes(s.id))
+    .sort((a, b) => Number(b.id === activeSubject) - Number(a.id === activeSubject))
   const hasMore = activated.length < subjects.length
 
   return (
-    <div className="flex gap-2 overflow-x-auto px-4 pb-1 no-scrollbar">
+    <div key={activeSubject} className="flex gap-2 overflow-x-auto px-4 pb-1 no-scrollbar">
       {activated.map((s) => {
         const active = activeSubject === s.id
         return (

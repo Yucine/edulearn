@@ -58,11 +58,13 @@ export default function LessonNode({ lesson, status, offsetX, onClick, accuracy 
         )}
       </div>
       <span
-        className="font-bold mt-1 text-center w-full line-clamp-3 leading-[1.12] [overflow-wrap:anywhere] rounded-md "
+        className="lesson-path-label font-bold mt-1 px-1 text-center max-w-full leading-[1.12] [overflow-wrap:anywhere] rounded-md"
         style={{ fontSize: titleSize, color: status === 'locked' ? 'var(--ink-faint)' : 'var(--ink)' }}
       >
-        {lesson.title}
-        <small className="block mt-1">{status === 'done' ? accuracy + '%' : status === 'current' ? 'Текущий урок' : ''}</small>
+        <span className="line-clamp-3">{lesson.title}</span>
+        {(status === 'done' || status === 'current') && (
+          <small className="block mt-1">{status === 'done' ? accuracy + '%' : 'Текущий урок'}</small>
+        )}
       </span>
     </motion.button>
   )

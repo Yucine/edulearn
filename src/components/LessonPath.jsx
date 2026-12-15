@@ -4,7 +4,7 @@ import Mascot from './Mascot'
 import Icon from './Icon'
 import { buildSmoothPath, computeNodeOffset, computeContinuousOffset, PATH_AMPLITUDE } from '../utils/path'
 
-const NODE_SPACING = 114
+const NODE_SPACING = 144
 const SECTION_HEADER_HEIGHT = 64
 const TOPIC_HEADER_HEIGHT = 42
 const MASCOT_EVERY = 5
@@ -179,7 +179,6 @@ export default function LessonPath({ course, completedLessons, onLessonClick, us
                   top: 12,
                   width: BADGE_SIZE,
                   height: BADGE_SIZE,
-                  zIndex: 2,
                   background: 'transparent',
                   border: 'none',
                   borderRadius: 0,

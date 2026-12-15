@@ -42,7 +42,9 @@ export function initTelegram() {
 }
 
 export function syncTelegramTheme() {
-  const bg = document.documentElement.dataset.theme === 'dark' ? '#171D23' : '#F7F6F2'
+  const dark = document.documentElement.dataset.theme === 'dark'
+  const bg = dark ? '#171D23' : '#F7F6F2'
+  document.querySelector('link[rel="icon"]')?.setAttribute('href', dark ? '/gamma-dark.png' : '/gamma-light.png')
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg)
   try {
     const tg = getTelegramWebApp()

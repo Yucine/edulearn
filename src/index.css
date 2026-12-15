@@ -203,6 +203,9 @@ button:not(:disabled):active {filter:brightness(.92)}
 .action:disabled {opacity:.5}
 button.text-white[style*="background: var(--primary)"],a.text-white[style*="background: var(--primary)"]{color:#20262D}
 .section-path-banner {position:sticky;top:var(--dashboard-header-height);width:fit-content;max-width:100%;margin-inline:auto}
+.gamma-logo {background: url('/gamma-light.png') center / contain no-repeat}
+:root[data-theme="dark"] .gamma-logo {background-image:url('/gamma-dark.png')}
+.lesson-path-label {background:var(--path-background,var(--bg))}
 .home-aside,.lesson-guide,.library-aside,.top-stats-values small {display:none}
 .dashboard-sticky-header {padding-bottom:4px}
 .top-stats-bar {flex-wrap:wrap}
@@ -260,7 +263,7 @@ nav a[aria-current=page]{background:var(--orange-soft);color:var(--accent-ink)!i
   .top-stats-values {width:100%;justify-content:flex-start;gap:12px}
   .top-stats-values button {min-width:100px;border-radius:14px;padding:5px 16px;background:var(--surface)!important;border:1px solid var(--border);gap:8px}
   .top-stats-values small {display:block}
-  .learning-path {grid-area:2/1/4/2;border-radius:24px;background:var(--surface);border:1px solid var(--border)}
+  .learning-path {--path-background:var(--surface);grid-area:2/1/4/2;border-radius:24px;background:var(--surface);border:1px solid var(--border)}
   .dashboard-sticky-header > .top-stats-bar {grid-column:1/-1}
   .daily-goal-card {grid-area:2/2;padding:0}
   .home-aside {display:grid;grid-area:2/2;gap:16px}
@@ -288,8 +291,9 @@ nav a[aria-current=page]{background:var(--orange-soft);color:var(--accent-ink)!i
 .reward-metrics dt {font:var(--caption);color:var(--ink-soft)}.reward-metrics dd{font:var(--h4)}
 .welcome-mascot {background:var(--orange-soft);border-radius:50%;width:min(68vw,280px);aspect-ratio:1}
 @media(min-width:1024px){
-.top-stats-values button {display:grid;grid-template-columns:32px 1fr;grid-template-rows:auto auto;text-align:left;gap:0 10px;min-width:145px;background:var(--surface)!important}
-.top-stats-values button svg {grid-row:span 2;width:32px;height:32px;padding:7px;border-radius:10px;background:var(--orange-soft)}
+.top-stats-values button {display:grid;grid-template-columns:32px max-content;justify-content:center;grid-template-rows:auto auto;text-align:center;gap:0 6px;min-width:145px;background:var(--surface)!important}
+.top-stats-values button small {grid-column:1/-1}
+.top-stats-values button svg {width:32px;height:32px;padding:7px;border-radius:10px;background:var(--orange-soft)}
 .top-stats-values button:nth-child(2) svg {background:var(--gold-soft)}.top-stats-values button:nth-child(3) svg {background:var(--blue-soft)}
 .top-stats-values button span {font:var(--h4);color:var(--ink)!important}
 }

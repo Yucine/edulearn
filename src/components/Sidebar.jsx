@@ -24,7 +24,7 @@ export default function Sidebar() {
       style={{ borderRight: '1px solid var(--border)', background: 'var(--surface)' }}
     >
       <div className="flex items-center gap-2 px-2 mb-8">
-        <img src="/Gamma.exe.png" alt="Gamma.exe" className="w-9 h-9 object-contain" />
+        <span aria-hidden="true" className="gamma-logo w-9 h-9 shrink-0" />
         <p className="font-display font-bold text-[17px]">Gamma.exe</p>
       </div>
 

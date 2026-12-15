@@ -26,8 +26,9 @@ export default function Tests() {
   const [activeTest, setActiveTest] = useState(null)
   const [previewTest, setPreviewTest] = useState(null) // тест, для которого сейчас показано превью перед стартом
   const [filter, setFilter] = useState(null)
+  const activeSubject = user.onboardedSubjects.includes(filter) && subjects.some((s) => s.id === filter) ? filter : user.subject
   const allowedSubjects = subjects.filter((s) => user.onboardedSubjects.includes(s.id))
-  const activeSubject = allowedSubjects.some((s) => s.id === filter) ? filter : user.subject
+    .sort((a, b) => Number(b.id === activeSubject) - Number(a.id === activeSubject))
   useMaterialContent(activeSubject, 'tests')
 
   // Если сюда пришли из уведомления "раздел закрыт — пройди тест" (см.

@@ -185,8 +185,10 @@ export default function Profile() {
 function StatChip({ icon, label, value, color, onClick }) {
   return (
     <button onClick={onClick} className="rounded-2xl py-1.5 flex flex-col items-center gap-1" style={{ background: 'var(--surface)', boxShadow: 'var(--shadow-card)' }}>
-      <Icon name={icon} size={17} style={{ color }} />
-      <span className="font-mono-num font-bold text-[15px]">{value}</span>
+      <span className="inline-flex items-center justify-center gap-1">
+        <Icon name={icon} size={17} style={{ color }} />
+        <span className="font-mono-num font-bold text-[15px]">{value}</span>
+      </span>
       <span className="text-[10.5px] font-semibold" style={{ color: 'var(--ink-soft)' }}>{label}</span>
     </button>
   )
