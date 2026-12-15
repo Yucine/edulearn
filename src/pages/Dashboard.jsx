@@ -1,5 +1,5 @@
 import ProgressBar from '../components/ProgressBar'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useAppStore } from '../store/useAppStore'
 import { getCourseStructure } from '../utils/course'
 import { getCachedCourse, getCourseOutline, primeCourseCache } from '../utils/courseCache'
@@ -9,10 +9,10 @@ import { getAllAchievements } from '../utils/allAchievements'
 import TopStatsBar from '../components/TopStatsBar'
 import SubjectSwitcher from '../components/SubjectSwitcher'
 import LessonPath from '../components/LessonPath'
-import LessonPreviewSheet from '../components/LessonPreviewSheet'
 import SubjectOnboardingModal from '../components/SubjectOnboardingModal'
 import AddSubjectPicker from '../components/AddSubjectPicker'
 
+const LessonPreviewSheet = lazy(() => import('../components/LessonPreviewSheet'))
 const wideHome = '(min-width:1024px), (min-width:900px) and (orientation:landscape) and (pointer:fine)'
 
 export default function Dashboard() {
@@ -24,6 +24,7 @@ export default function Dashboard() {
   const setSubject = useAppStore((s) => s.setSubject)
   const headerRef = useRef(null)
   const pathRef = useRef(null)
+  const previousSubject = useRef(user.subject)
   const [desktop, setDesktop] = useState(() => window.matchMedia(wideHome).matches)
   useLayoutEffect(() => {
     const media = window.matchMedia(wideHome)
@@ -86,6 +87,19 @@ export default function Dashboard() {
       window.removeEventListener('pagehide', save)
     }
   }, [user.subject, user.telegramId, hasLessons, desktop])
+
+  useLayoutEffect(() => {
+    const previous = previousSubject.current
+    previousSubject.current = user.subject
+    if (!previous || !user.subject || previous === user.subject) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+    const transition = pathRef.current?.animate?.([
+      { opacity: 0.35, transform: 'translateY(6px)' },
+      { opacity: 1, transform: 'translateY(0)' },
+    ], { duration: 220, easing: 'ease-out' })
+    return () => transition?.cancel()
+  }, [user.subject])
 
   const settled = loadResult?.subject === user.subject && loadResult.retry === retry
   const hasMoreSubjects = subjects.some((s) => !user.onboardedSubjects.includes(s.id))
@@ -177,6 +191,7 @@ export default function Dashboard() {
         </section>
       </aside>
       {selected && (
+        <Suspense fallback={null}>
         <LessonPreviewSheet
           lesson={selected.lesson}
           status={selected.status}
@@ -184,6 +199,7 @@ export default function Dashboard() {
           accuracy={user.lessonAccuracy[selected.lesson.id]}
           onClose={() => setSelected(null)}
         />
+        </Suspense>
       )}
 
       {newSubjectId && subjects.some(({ id }) => id === newSubjectId) && (

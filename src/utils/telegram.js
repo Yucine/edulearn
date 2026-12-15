@@ -31,8 +31,8 @@ export function initTelegram() {
   if (!tg) return
 
   tg.ready()
-  if (isTelegramMiniApp() && isDesktopClient() && !tg.isFullscreen) {
-    tg.expand?.()
+  if (isTelegramMiniApp() && isDesktopClient() && !tg.isFullscreen && tg.isVersionAtLeast?.('8.0')) {
+    try { tg.requestFullscreen?.() } catch { /* Continue opening in the current window. */ }
   }
   tg.disableVerticalSwipes?.() // чтобы свайп вниз не сворачивал приложение случайно
 
@@ -51,13 +51,12 @@ export function initTelegram() {
 
 export function syncTelegramTheme() {
   const dark = document.documentElement.dataset.theme === 'dark'
-  const bg = dark ? '#171D23' : '#F7F6F2'
-  const surface = getComputedStyle(document.documentElement).getPropertyValue('--surface').trim() || (dark ? '#222A32' : '#FFFFFF')
+  const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || (dark ? '#171D23' : '#F7F6F2')
   document.querySelector('link[rel="icon"]')?.setAttribute('href', dark ? '/gamma-dark.png' : '/gamma-light.png')
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', surface)
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg)
   try {
     const tg = getTelegramWebApp()
-    tg?.setHeaderColor?.(surface)
+    tg?.setHeaderColor?.(bg)
     tg?.setBackgroundColor?.(bg)
   } catch { /* Older clients may only support named colors. */ }
 }

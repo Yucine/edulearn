@@ -1,6 +1,7 @@
 import BottomSheet from './BottomSheet'
 import { useNavigate } from 'react-router-dom'
 import Icon from './Icon'
+import RichText from './RichText'
 
 const TYPE_LABELS = {
   new: 'Новая тема',
@@ -23,15 +24,15 @@ export default function LessonPreviewSheet({ lesson, status, reason, accuracy, o
               {TYPE_LABELS[lesson.type]}
             </span>
             <span className="text-[12px]" style={{ color: 'var(--ink-soft)' }}>
-              {lesson.topicTitle}
+              <RichText>{lesson.topicTitle}</RichText>
             </span>
           </div>
 
           <h2 className="text-left font-display text-[22px] font-bold mb-4" style={{ color: 'var(--ink)' }}>
-            {lesson.title}
+            <RichText>{lesson.title}</RichText>
           </h2>
 
-          {lesson.description && <p className="subtitle mb-4">{lesson.description}</p>}
+          {lesson.description && <p className="subtitle mb-4"><RichText>{lesson.description}</RichText></p>}
           <div className="flex gap-3 mb-6">
             <div className="flex-1 rounded-2xl p-3 flex flex-col items-center gap-1" style={{ background: 'var(--surface-muted)' }}>
               <Icon name="Timer" size={18} style={{ color: 'var(--ink-soft)' }} />

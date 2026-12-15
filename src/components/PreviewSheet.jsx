@@ -1,5 +1,6 @@
 import BottomSheet from './BottomSheet'
 import Icon from './Icon'
+import RichText from './RichText'
 
 // Тот же визуальный паттерн, что и превью урока перед стартом (LessonPreviewSheet) —
 // используется для тестов и режимов карточек, чтобы вход везде выглядел одинаково
@@ -19,17 +20,17 @@ export default function PreviewSheet({ badge, subtitle, title, description, stat
               )}
               {subtitle && (
                 <span className="text-[12px]" style={{ color: 'var(--ink-soft)' }}>
-                  {subtitle}
+                  <RichText>{subtitle}</RichText>
                 </span>
               )}
             </div>
           )}
 
           <h2 className="font-display text-[22px] font-bold mb-1" style={{ color: 'var(--ink)' }}>
-            {title}
+            <RichText>{title}</RichText>
           </h2>
           {description && (
-            <p className="text-[13px] mb-3" style={{ color: 'var(--ink-soft)' }}>{description}</p>
+            <p className="text-[13px] mb-3" style={{ color: 'var(--ink-soft)' }}><RichText>{description}</RichText></p>
           )}
 
           <div className="flex gap-3 mb-6 mt-3">
