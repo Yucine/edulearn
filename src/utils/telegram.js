@@ -18,14 +18,25 @@ export function isTelegramMiniApp() {
   return Boolean(tg && (tg.initData || tg.initDataUnsafe?.user))
 }
 
+export function isDesktopClient() {
+  const platform = getTelegramWebApp()?.platform
+  if (['tdesktop', 'macos', 'unigram'].includes(platform)) return true
+  if (['android', 'android_x', 'ios'].includes(platform)) return false
+  return window.matchMedia('(hover: hover) and (pointer: fine)').matches
+}
+
 // Вызывается один раз при старте приложения
 export function initTelegram() {
   const tg = getTelegramWebApp()
   if (!tg) return
 
   tg.ready()
-  // Do not expand here: this runs on phones too and forces the Mini App
-  // into an expanded view. AppShell may request expand on desktop only.
+  if (isTelegramMiniApp() && isDesktopClient() && !tg.isFullscreen) {
+    tg.expand?.()
+    if (tg.isVersionAtLeast?.('8.0')) {
+      try { tg.requestFullscreen?.() } catch { /* Keep the expanded window. */ }
+    }
+  }
   tg.disableVerticalSwipes?.() // чтобы свайп вниз не сворачивал приложение случайно
 
   // Красим системные элементы Telegram под наш дизайн, а не наоборот —

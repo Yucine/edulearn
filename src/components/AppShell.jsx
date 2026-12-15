@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import Sidebar from './Sidebar'
-import { isTelegramMiniApp, getTelegramWebApp, syncTelegramTheme } from '../utils/telegram'
+import { isDesktopClient, isTelegramMiniApp, getTelegramWebApp, syncTelegramTheme } from '../utils/telegram'
 
 // Оболочка приложения:
 // - На мобильном (< lg): классический "телефонный" узкий столбец, контент
@@ -17,13 +17,7 @@ export default function AppShell({ children, withBottomNav = true }) {
     try { if (localStorage.getItem('eduquest-theme') === 'dark') document.documentElement.dataset.theme = 'dark' } catch {}
     syncTelegramTheme()
     const tg = getTelegramWebApp()
-    // On desktop, ask Telegram to expand the Mini App window (not fullscreen).
-    // Layout then follows the actual viewport width so manually narrowing the
-    // window switches back to the phone layout. Phones never call expand().
-    const desktopInput = window.matchMedia('(hover: hover) and (pointer: fine)').matches
-    if (desktopInput) {
-      try { tg?.expand?.() } catch {}
-    }
+    const desktopInput = isDesktopClient()
     const detectDesktop = () => {
       // Keep desktop capability enabled even when the user narrows the window;
       // CSS switches composition at the viewport breakpoint without a JS class gap.
@@ -53,7 +47,7 @@ export default function AppShell({ children, withBottomNav = true }) {
         tg.exitFullscreen()
       } else if (document.fullscreenElement) {
         await document.exitFullscreen()
-      } else if (tg?.requestFullscreen) {
+      } else if (inTelegram && tg?.isVersionAtLeast?.('8.0') && tg.requestFullscreen) {
         tg.requestFullscreen()
       } else if (document.documentElement.requestFullscreen) {
         await document.documentElement.requestFullscreen()
