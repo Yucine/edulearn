@@ -29,12 +29,14 @@ export function getBendMascots(lessonCount, amplitude, halfWidth, spacing) {
   const count = getBendCount(lessonCount)
   const mascots = []
   const gap = 12
+  const extraSpace = Math.max(0, halfWidth - 260)
+  const pathGap = gap + Math.min(28, extraSpace * 0.3)
   const labelHalfWidth = Math.min(66, halfWidth * 0.4)
   for (let bend = 0; bend < count; bend++) {
     // At the midpoint of each half-wave the pocket is at its deepest.
     const index = (bend + 0.5) * (lessonCount - 1) / count
     const y = 32 + index * spacing
-    const size = Math.min(224, halfWidth * 0.58, 2 * (y - gap))
+    const size = Math.min(152, halfWidth * 0.58, 2 * (y - gap))
     const side = bend % 2 === 0 ? 1 : -1
     // Keep the entire image clear of lesson buttons and multi-line labels.
     const first = Math.max(0, Math.floor((y - size / 2 - gap) / spacing))
@@ -43,9 +45,10 @@ export function getBendMascots(lessonCount, amplitude, halfWidth, spacing) {
     for (let i = first; i <= last; i++) {
       innerEdge = Math.min(innerEdge, side * getPathOffset(i, lessonCount, amplitude) - labelHalfWidth)
     }
-    const fittedSize = Math.min(size, halfWidth + innerEdge - 2 * gap)
+    const fittedSize = Math.min(size, halfWidth + innerEdge - gap - pathGap)
     if (fittedSize <= 0) continue
-    const x = side * Math.min(amplitude * 0.1, innerEdge - gap - fittedSize / 2)
+    const preferredX = amplitude * 0.1 - Math.min(halfWidth * 0.28, extraSpace * 0.75)
+    const x = side * Math.min(preferredX, innerEdge - pathGap - fittedSize / 2)
     mascots.push({ x, y, size: fittedSize })
   }
   return mascots
