@@ -179,7 +179,7 @@ button, a, input:not([type=checkbox],[type=radio]), select {min-height:44px}
 button, nav a {min-width:44px}
 button:disabled {cursor:default}
 :focus-visible {outline:2px solid var(--primary);outline-offset:2px}
-@media(hover:hover){button:not(:disabled):hover,.action:hover{filter:brightness(.96)}}
+@media(hover:hover){button:not(:disabled):not(.flash-face):hover,.action:hover{filter:brightness(.96)}}
 button:not(:disabled):active {filter:brightness(.92)}
 .app-content {width:100%;margin-inline:auto;padding-top:max(env(safe-area-inset-top),var(--tg-content-safe-area-inset-top,0px));min-width:0}
 .app-content > :where(:not(.fixed,nav)) {min-width:0}
@@ -329,6 +329,29 @@ nav a[aria-current=page]{background:var(--orange-soft);color:var(--accent-ink)!i
 
 .lesson-heading {display:flex;align-items:center;gap:12px;padding:16px 20px}
 .lesson-heading > span {white-space:nowrap;color:var(--ink-soft);font:var(--body-sm)}
+.lesson-popover {
+  position:fixed;z-index:60;width:min(320px,calc(100vw - 24px));border-radius:18px;
+  background:var(--surface);color:var(--ink);border:1px solid var(--border);box-shadow:var(--shadow-pop)
+}
+.lesson-popover::before {
+  content:"";position:absolute;left:var(--tip-x);width:14px;height:14px;
+  background:var(--surface);border:solid var(--border);transform:translateX(-50%) rotate(45deg)
+}
+.lesson-popover[data-side=below]::before {top:-8px;border-width:1px 0 0 1px}
+.lesson-popover[data-side=above]::before {bottom:-8px;border-width:0 1px 1px 0}
+.lesson-popover section {position:relative;padding:16px;max-height:calc(100dvh - 48px);overflow-y:auto;overflow-wrap:anywhere}
+.lesson-popover section > :nth-child(2) {padding-right:28px}
+.lesson-popover h2 {font-size:1.15rem;margin-bottom:10px}
+.lesson-popover section > .flex.gap-3 {gap:8px;margin-bottom:12px}
+.lesson-popover section > .flex.gap-3 > div {flex-direction:row;justify-content:center;padding:7px}
+[data-fullscreen=true] {
+  --lesson-top:calc(max(env(safe-area-inset-top),var(--tg-safe-area-inset-top,0px)) + var(--tg-content-safe-area-inset-top,0px) + clamp(16px,3vh,36px))
+}
+[data-fullscreen=true] .app-content:has(.lesson-runner) {padding-top:var(--lesson-top)}
+[data-fullscreen=true] .lesson-runner {min-height:calc(100dvh - var(--lesson-top))}
+@media(min-width:1024px), (min-width:900px) and (orientation:landscape) and (pointer:fine) {
+  [data-fullscreen=true] .app-content:has(> .learning-home) {--home-top:var(--lesson-top)}
+}
 .lesson-heading > button:first-child {display:grid;place-items:center;border-radius:12px;background:var(--surface)}
 .lesson-progress {flex:1;min-width:0}
 .roster-head {display:none}

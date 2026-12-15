@@ -16,7 +16,8 @@ export default function LessonNode({ lesson, status, offsetX, onClick, accuracy 
 
   return (
     <motion.button
-      onClick={() => onClick(lesson, status, reason)}
+      aria-haspopup="dialog"
+      onClick={(event) => onClick(lesson, status, reason, event.currentTarget)}
       data-tour-target={status === 'current' ? 'lesson-current' : undefined}
       whileTap={status !== 'locked' ? { scale: 0.92 } : {}}
       title={lesson.title}

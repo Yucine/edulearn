@@ -1,5 +1,5 @@
 import ProgressBar from '../components/ProgressBar'
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useAppStore } from '../store/useAppStore'
 import { getCourseStructure } from '../utils/course'
 import { getCachedCourse, getCourseOutline, primeCourseCache } from '../utils/courseCache'
@@ -41,7 +41,8 @@ export default function Dashboard() {
     observer.observe(header)
     return () => observer.disconnect()
   }, [])
-  const [selected, setSelected] = useState(null) // { lesson, status }
+  const [selected, setSelected] = useState(null)
+  const closePreview = useCallback(() => setSelected(null), [])
   const [newSubjectId, setNewSubjectId] = useState(null) // предмет, для которого сейчас идёт мини-онбординг
   const [showPicker, setShowPicker] = useState(false) // список предметов для добавления (по кнопке "+")
   const [loadResult, setLoadResult] = useState(null)
@@ -157,7 +158,8 @@ export default function Dashboard() {
         key={user.subject}
         course={course}
         completedLessons={user.completedLessons}
-        onLessonClick={(lesson, status, reason) => setSelected({ lesson, status, reason })}
+        onLessonClick={(lesson, status, reason, anchor) => setSelected(current =>
+          current?.anchor === anchor ? null : { lesson, status, reason, anchor })}
         subjectId={user.subject}
         user={user}
         onAddSubject={() => setShowPicker(true)}
@@ -194,10 +196,11 @@ export default function Dashboard() {
         <Suspense fallback={null}>
         <LessonPreviewSheet
           lesson={selected.lesson}
+          anchor={desktop ? selected.anchor : null}
           status={selected.status}
           reason={selected.reason}
           accuracy={user.lessonAccuracy[selected.lesson.id]}
-          onClose={() => setSelected(null)}
+          onClose={closePreview}
         />
         </Suspense>
       )}

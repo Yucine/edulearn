@@ -2,6 +2,7 @@ import BottomSheet from './BottomSheet'
 import { useNavigate } from 'react-router-dom'
 import Icon from './Icon'
 import RichText from './RichText'
+import LessonPopover from './LessonPopover'
 
 const TYPE_LABELS = {
   new: 'Новая тема',
@@ -9,12 +10,13 @@ const TYPE_LABELS = {
   final: 'Итоговое занятие',
 }
 
-export default function LessonPreviewSheet({ lesson, status, reason, accuracy, onClose }) {
+export default function LessonPreviewSheet({ lesson, status, reason, accuracy, anchor, onClose }) {
   const navigate = useNavigate()
   if (!lesson) return null
 
+  const Frame = anchor ? LessonPopover : BottomSheet
   return (
-    <BottomSheet label={lesson.title} onClose={onClose}>
+    <Frame anchor={anchor} label={lesson.title} onClose={onClose}>
 
           <div className="flex flex-col items-start text-left gap-1 mb-1">
             <span
@@ -91,6 +93,6 @@ export default function LessonPreviewSheet({ lesson, status, reason, accuracy, o
               </button>
             </>
           )}
-    </BottomSheet>
+    </Frame>
   )
 }

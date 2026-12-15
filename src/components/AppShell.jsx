@@ -59,7 +59,7 @@ export default function AppShell({ children, withBottomNav = true }) {
     }
   }
   return (
-    <div className="min-h-screen w-full flex justify-start items-start" style={{ background: 'var(--bg)' }}>
+    <div data-fullscreen={isFullscreen || undefined} className="min-h-screen w-full flex justify-start items-start" style={{ background: 'var(--bg)' }}>
       {withBottomNav && <Sidebar />}
 
         <div
