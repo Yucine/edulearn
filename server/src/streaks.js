@@ -2,10 +2,10 @@ import { client, getUser, init } from './db.js'
 import { todayKey } from '../../src/utils/dates.js'
 import { previousDay, recordStreakActivity, settleStreak } from '../../src/utils/streak.js'
 
-export async function updateStreak(telegramId, activityDay, today = todayKey()) {
+export async function updateStreak(telegramId, activityDay, today = todayKey(), db = client) {
   await init()
   for (;;) {
-    const { rows: [row] } = await client.execute({
+    const { rows: [row] } = await db.execute({
       sql: `SELECT streak, freezes, last_active_date, streak_checked_through, streak_event
             FROM users WHERE telegram_id = ?`,
       args: [telegramId],
@@ -23,7 +23,7 @@ export async function updateStreak(telegramId, activityDay, today = todayKey()) 
     if (next === current) return
     const loss = [next.streakEvent, active.streakEvent].find((event) => event?.kind === 'lost' && event.id !== current.streakEvent?.id)
     const notice = loss ? JSON.stringify(loss) : null
-    const result = await client.execute({
+    const result = await db.execute({
       sql: `UPDATE users SET streak = ?, freezes = ?, last_active_date = ?, streak_checked_through = ?, streak_event = ?,
               streak_loss_notice = COALESCE(?, streak_loss_notice),
               streak_notice_lease = CASE WHEN ? IS NULL THEN streak_notice_lease ELSE 0 END

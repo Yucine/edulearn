@@ -1,3 +1,4 @@
+import { applyProgress } from './progress.js'
 import { readSetting, saveSetting } from './settings.js'
 import { answerDonationCheckout, callTelegram, createStarDonation, donationPaid, recordStarDonation } from './starDonations.js'
 import { STAR_AMOUNTS, DONATION_STARS } from '../../src/data/starDonation.js'
@@ -8,7 +9,7 @@ import { dismissTourSteps, getUser, upsertUser, getLeagueRoster, getAllUsers, ge
 import { requireTelegramAuth } from './telegramAuth.js'
 import { getAnalytics, recordVisit } from './analytics.js'
 import { verifyManager } from './managers.js'
-import { beginContentUpload, getContent, getContentPage, publishContentUpload, saveContent, writeContentPart } from './content.js'
+import { beginContentUpload, getContent, getContentVersions, getContentPage, publishContentUpload, saveContent, writeContentPart } from './content.js'
 import { acknowledgeStreakEvent, purchaseFreeze, updateStreak } from './streaks.js'
 import { dispatchNotifications } from './notifications.js'
 import { listReports, saveReport } from './reports.js'
@@ -300,12 +301,20 @@ router.post('/admin/users/update', requireManager, async (req, res, next) => {
 // которой CDN обновит в фоне (stale-while-revalidate), не заставляя
 // ученика ждать; после реального сохранения контента админом расхождение
 // живёт не больше минуты
+router.get('/courses/:subject/versions', async (req, res) => {
+  const versions = await getContentVersions(req.params.subject)
+  if (!versions) return res.sendStatus(404)
+  res.set('Cache-Control', 'no-cache').json(versions)
+})
+
 router.get('/courses/:subject/:kind', async (req, res, next) => {
   try {
     const { subject, kind } = req.params
     const content = await getContent(subject, kind)
     if (!content) return res.status(404).json({ error: 'Контент не найден' })
-    res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300')
+    const version = content.version ?? content.transfer?.version ?? content.updatedAt ?? 'empty'
+    if (req.query.v && req.query.v !== version) return res.status(409).set('Cache-Control', 'no-store').end()
+    res.set('Cache-Control', req.query.v ? 'public, max-age=31536000, s-maxage=31536000, immutable' : 'public, max-age=60, stale-while-revalidate=300')
     res.json(content)
   } catch (err) {
     next(err)
@@ -462,6 +471,11 @@ router.post('/users/onboarding', requireTelegramAuth, async (req, res, next) => 
 // Синхронизация прогресса — вызывается по ходу использования приложения
 // (после урока, теста, карточек, получения достижения и т.д.). Присылаем
 // только то, что изменилось; сервер досчитывает лигу по очкам сам
+router.post('/users/progress', requireTelegramAuth, async (req, res) => {
+  const status = await applyProgress(String(req.telegramUser.id), req.telegramUser.username, req.body)
+  res.status(status).json({ ok: status === 200 })
+})
+
 router.post('/users/sync', requireTelegramAuth, async (req, res, next) => {
   try {
     const tgUser = req.telegramUser

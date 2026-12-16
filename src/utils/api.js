@@ -112,7 +112,7 @@ async function readCourseContent(subject, kind, result) {
       if (offset === totalBytes) controller.close()
     },
   })
-  return { data: await new Response(stream).json(), updatedAt: result.updatedAt }
+  return { data: await new Response(stream).json(), version, updatedAt: result.updatedAt }
 }
 
 async function uploadRequest(stage, path, body) {
@@ -135,6 +135,7 @@ export const api = {
   registerOnboarding: (payload) => apiPost('/api/users/onboarding', payload),
 
   // Синхронизация прогресса (очки, кристаллы, стрик, достижения и т.д.)
+  sendProgress: (event) => apiPost('/api/users/progress', event),
   syncProgress: (payload) => apiPost('/api/users/sync', payload),
 
   // Состав лиги (по умолчанию — лига самого пользователя)
@@ -149,9 +150,16 @@ export const api = {
   // Контент курса из базы (публично читается приложением ученика).
   // Возвращает null, если контента ещё нет в базе (например, пока не
   // задеплоен бэкенд) — тогда приложение использует встроенные данные
-  fetchCourseContent: async (subject, kind) => {
+  fetchVersions: async (subject) => {
+    const response = await fetch(API_URL + contentPath(subject, 'versions'), { cache: 'no-cache' })
+    if (!response.ok) throw new Error('Не удалось проверить версии материалов')
+    return response.json()
+  },
+  fetchCourseContent: async (subject, kind, version) => {
     try {
-      const res = await fetch(`${API_URL}${contentPath(subject, kind)}`)
+      const url = API_URL + contentPath(subject, kind)
+      let res = await fetch(version ? url + '?v=' + encodeURIComponent(version) : url)
+      if (res.status === 409) res = await fetch(url, { cache: 'reload' })
       if (!res.ok) return null
       return await readCourseContent(subject, kind, await res.json())
     } catch {

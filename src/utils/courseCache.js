@@ -46,23 +46,39 @@ function storageUrl(subject, kind) {
   return new URL('/api/courses/' + encodeURIComponent(subject) + '/' + kind, base).href
 }
 
-async function restoreMaterial(subject, kind, key) {
+const manifests = new Map()
+
+function versionsFor(subject) {
+  if (!manifests.has(subject)) {
+    const request = api.fetchVersions(subject).catch(() => {
+      manifests.delete(subject)
+      return null
+    })
+    manifests.set(subject, request)
+  }
+  return manifests.get(subject)
+}
+
+async function restoreMaterial(subject, kind, key, field) {
   try {
     const storage = await materialStorage()
     const saved = await storage?.match(storageUrl(subject, kind))
-    const data = await saved?.json()
-    if (!cache[key] && Array.isArray(data?.[listFields[kind]])) {
-      cache[key] = data
-      notifyContent()
-    }
-  } catch { /* Хранилище WebView может быть недоступно. */ }
+    if (!saved) return null
+    const data = await saved.json()
+    if (!Array.isArray(data?.[field])) return null
+    cache[key] = data
+    notifyContent()
+    return saved.headers.get('x-content-version')
+  } catch { return null }
 }
 
-async function saveMaterial(subject, kind, data) {
+async function saveMaterial(subject, kind, data, version) {
   try {
     const storage = await materialStorage()
-    await storage?.put(storageUrl(subject, kind), new Response(JSON.stringify(data)))
-  } catch { /* Материалы доступны в памяти и при заполненном хранилище. */ }
+    await storage?.put(storageUrl(subject, kind), new Response(JSON.stringify(data), {
+      headers: { 'x-content-version': version },
+    }))
+  } catch { /* Хранилище WebView может быть заполнено. */ }
 }
 
 export function primeContent(subjectId, kind) {
@@ -70,22 +86,27 @@ export function primeContent(subjectId, kind) {
   const key = cacheKey(subjectId, kind)
   if (refreshed.has(key)) return Promise.resolve(cache[key])
   if (pending[key]) return pending[key]
-
-  const isMaterial = Object.hasOwn(listFields, kind)
-  if (isMaterial && !cache[key]) void restoreMaterial(subjectId, kind, key)
-  if (failed.delete(key)) notifyContent()
-  pending[key] = api.fetchCourseContent(subjectId, kind).then((res) => {
-    const data = res?.data
-    if (!Array.isArray(data?.[isMaterial ? listFields[kind] : 'sections'])) {
-      failed.add(key)
-      return null
+  const field = listFields[kind] || 'sections'
+  failed.delete(key)
+  pending[key] = (async () => {
+    const [saved, versions] = await Promise.all([
+      restoreMaterial(subjectId, kind, key, field), versionsFor(subjectId),
+    ])
+    if (saved && saved === versions?.[kind]) {
+      refreshed.add(key)
+      return cache[key]
     }
-    cache[key] = data
+    const result = await api.fetchCourseContent(subjectId, kind, versions?.[kind])
+    if (!Array.isArray(result?.data?.[field])) {
+      failed.add(key)
+      return cache[key] || null
+    }
+    cache[key] = result.data
     refreshed.add(key)
-    if (isMaterial) void saveMaterial(subjectId, kind, data)
-    else saveCourseOutline(subjectId, data)
-    return data
-  }).finally(() => {
+    void saveMaterial(subjectId, kind, result.data, result.version ?? result.updatedAt ?? 'empty')
+    if (kind === 'course') saveCourseOutline(subjectId, result.data)
+    return result.data
+  })().finally(() => {
     delete pending[key]
     notifyContent()
   })

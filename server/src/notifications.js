@@ -41,6 +41,7 @@ async function sendTelegram(token, method, payload) {
 export async function dispatchNotifications(token, appUrl, now = new Date()) {
   await settleOverdueStreaks(todayKey(now))
   const [due, notices] = await Promise.all([getDueReminders(now), getStreakNotices(now.getTime())])
+  if (!due.length && !notices.length) return { ok: true, sent: 0, streakNotices: 0, checked: 0 }
   const { value: messages } = await readSetting('messages')
   const replyMarkup = appUrl ? { inline_keyboard: [[{ text: 'Открыть Gamma.exe', web_app: { url: appUrl } }]] } : undefined
   let sent = 0

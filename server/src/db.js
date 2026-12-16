@@ -1,3 +1,4 @@
+import { reminderSchedule } from './reminderClock.js'
 import { createClient } from '@libsql/client'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -126,11 +127,13 @@ async function runInit() {
   `)
 
   await ensureColumns('user_reminders', {
+    next_due_at: 'INTEGER NOT NULL DEFAULT 0',
     sticker_sent_date: 'TEXT',
     last_variant: 'INTEGER',
     delivery_lease: 'INTEGER NOT NULL DEFAULT 0',
     settings_version: 'INTEGER NOT NULL DEFAULT 0',
   })
+  await client.execute('CREATE INDEX IF NOT EXISTS idx_reminders_due ON user_reminders(next_due_at) WHERE enabled = 1 AND reminder_time IS NOT NULL')
   await ensureColumns('users', {
     tests_unlocked: 'INTEGER NOT NULL DEFAULT 0',
     subscription: "TEXT NOT NULL DEFAULT 'free'",
@@ -163,6 +166,7 @@ async function runInit() {
   `)
 
   await client.batch([
+    'CREATE TABLE IF NOT EXISTS progress_receipts (telegram_id TEXT NOT NULL, id TEXT NOT NULL, PRIMARY KEY(telegram_id,id)) WITHOUT ROWID',
     'CREATE TABLE IF NOT EXISTS app_visits (day TEXT NOT NULL, telegram_id TEXT NOT NULL, PRIMARY KEY(day, telegram_id))',
     'CREATE INDEX IF NOT EXISTS idx_visits_user_day ON app_visits(telegram_id, day)',
     'CREATE TABLE IF NOT EXISTS app_settings (kind TEXT PRIMARY KEY, value TEXT NOT NULL, revision INTEGER NOT NULL)',
@@ -485,41 +489,63 @@ export async function getReminderSettings(telegramId) {
 
 export async function saveReminderSettings(telegramId, settings) {
   await init()
+  const now = Date.now()
+  const due = settings.enabled ? reminderSchedule(now, settings.timezone, settings.time, null).at : 0
   await client.execute({
-    sql: `INSERT INTO user_reminders (telegram_id, enabled, reminder_time, timezone, settings_version, updated_at)
-          VALUES (?, ?, ?, ?, ?, ?)
+    sql: `INSERT INTO user_reminders (telegram_id, enabled, reminder_time, timezone, settings_version, updated_at, next_due_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?)
           ON CONFLICT(telegram_id) DO UPDATE SET enabled=excluded.enabled, reminder_time=excluded.reminder_time,
-            timezone=excluded.timezone, settings_version=excluded.settings_version, updated_at=excluded.updated_at
+            next_due_at=excluded.next_due_at, timezone=excluded.timezone, settings_version=excluded.settings_version, updated_at=excluded.updated_at
           WHERE excluded.settings_version > user_reminders.settings_version`,
-    args: [telegramId, settings.enabled ? 1 : 0, settings.time, settings.timezone, settings.version, new Date().toISOString()],
+    args: [telegramId, settings.enabled ? 1 : 0, settings.time, settings.timezone, settings.version, new Date(now).toISOString(), due],
   })
   return getReminderSettings(telegramId)
 }
 
 export async function getDueReminders(now = new Date()) {
   await init()
-  const r = await client.execute({
-    sql: `SELECT telegram_id, reminder_time, timezone, last_sent_date, settings_version
-          FROM user_reminders WHERE enabled = 1 AND reminder_time IS NOT NULL AND delivery_lease <= ?
-          ORDER BY last_sent_date`,
-    args: [now.getTime()],
+  const instant = now.getTime()
+  const eligible = 'enabled = 1 AND reminder_time IS NOT NULL'
+  // Zero marks legacy rows and edited settings. Initialize a bounded batch,
+  // separately from already scheduled deliveries so migration cannot starve them.
+  const { rows: unscheduled } = await client.execute(
+    'SELECT * FROM user_reminders WHERE ' + eligible + ' AND next_due_at = 0 LIMIT 200')
+  if (unscheduled.length) {
+    await client.batch(unscheduled.map(row => {
+      let at
+      try {
+        at = reminderSchedule(instant, row.timezone, row.reminder_time, row.last_sent_date).at
+      } catch {
+        at = instant + 86400000
+      }
+      return {
+        sql: 'UPDATE user_reminders SET next_due_at=? WHERE telegram_id=? AND settings_version=? AND next_due_at=0',
+        args: [at, row.telegram_id, row.settings_version],
+      }
+    }), 'write')
+  }
+  const { rows } = await client.execute({
+    sql: 'SELECT * FROM user_reminders WHERE ' + eligible +
+      ' AND next_due_at > 0 AND next_due_at <= ? AND delivery_lease <= ? ORDER BY next_due_at LIMIT 100',
+    args: [instant, instant],
   })
   const due = []
-  const clocks = new Map()
-  for (const row of r.rows) {
+  for (const row of rows) {
     try {
-      if (!clocks.has(row.timezone)) {
-        const parts = new Intl.DateTimeFormat('en-CA', { timeZone: row.timezone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now)
-        clocks.set(row.timezone, Object.fromEntries(parts.map((p) => [p.type, p.value])))
+      const schedule = reminderSchedule(instant, row.timezone, row.reminder_time, row.last_sent_date)
+      if (schedule.at <= instant) {
+        due.push({ telegramId: row.telegram_id, localDate: schedule.localDate, version: Number(row.settings_version),
+          next: reminderSchedule(instant, row.timezone, row.reminder_time, schedule.localDate).at })
+        continue
       }
-      const v = clocks.get(row.timezone)
-      const localDate = `${v.year}-${v.month}-${v.day}`
-      const localTime = `${v.hour}:${v.minute}`
-      if (localTime >= row.reminder_time && (!row.last_sent_date || row.last_sent_date < localDate)) {
-        due.push({ telegramId: row.telegram_id, localDate, version: Number(row.settings_version) })
-        if (due.length === 100) break
-      }
-    } catch { console.warn('Invalid reminder timezone:', row.timezone) }
+      await client.execute({ sql: 'UPDATE user_reminders SET next_due_at=? WHERE telegram_id=? AND settings_version=? AND next_due_at=?',
+        args: [schedule.at, row.telegram_id, row.settings_version, row.next_due_at] })
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error
+      await client.execute({ sql: 'UPDATE user_reminders SET next_due_at=? WHERE telegram_id=? AND settings_version=? AND next_due_at=?',
+        args: [instant + 86400000, row.telegram_id, row.settings_version, row.next_due_at] })
+      console.warn('Invalid reminder settings:', row.telegram_id)
+    }
   }
   return due
 }
@@ -544,9 +570,9 @@ export async function markReminderStickerSent({ telegramId, localDate }, variant
   return result.rowsAffected > 0
 }
 
-export async function markReminderSent({ telegramId, localDate }, lease) {
+export async function markReminderSent({ telegramId, localDate, version, next }, lease) {
   await client.execute({
-    sql: 'UPDATE user_reminders SET last_sent_date = ?, delivery_lease = 0 WHERE telegram_id = ? AND delivery_lease = ?',
-    args: [localDate, telegramId, lease],
+    sql: 'UPDATE user_reminders SET last_sent_date = ?, next_due_at = CASE WHEN settings_version = ? THEN ? ELSE 0 END, delivery_lease = 0 WHERE telegram_id = ? AND delivery_lease = ?',
+    args: [localDate, version, next, telegramId, lease],
   })
 }

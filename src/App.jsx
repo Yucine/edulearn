@@ -241,11 +241,15 @@ export default function App() {
         try {
           const cachedSubject = useAppStore.getState().user.subject
           if (!isAdminRoute && cachedSubject) void primeCourseCache(cachedSubject)
+          const store = useAppStore.getState()
+          const owner = store.user.telegramId
+          if (owner && store.progressOutbox.some(event => event.owner === String(owner))) await store.flushProgress(owner)
           const res = await api.authMe()
           if (cancelled) return
           if (Array.isArray(res?.achievementCatalog)) useAppStore.setState({ achievementCatalog: res.achievementCatalog })
           if (res?.exists && res.profile) {
-            hydrateFromServer(res.profile)
+            const pending = useAppStore.getState().progressOutbox.some(event => event.owner === String(res.profile.telegramId))
+            if (!pending || String(owner) !== String(res.profile.telegramId)) hydrateFromServer(res.profile)
             if (!isAdminRoute) void primeCourseCache(res.profile.subject)
           } else if (res && !res.exists) {
             // Сервер не знает такого telegram-аккаунта, а локально уже
@@ -295,6 +299,8 @@ export default function App() {
     let activeDay = todayKey()
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
+        const store = useAppStore.getState()
+        if (store.progressOutbox.length) void store.flushProgress(store.user.telegramId)
         void api.getSubjects().then((subjects) => {
           if (subjects) useAppStore.getState().setSubjectCatalog(subjects)
         })
@@ -307,7 +313,11 @@ export default function App() {
       }
       void flushReminderPreferences()
     }
-    const flush = () => { void flushReminderPreferences() }
+    const flush = () => {
+      void flushReminderPreferences()
+      const store = useAppStore.getState()
+      if (store.progressOutbox.length) void store.flushProgress(store.user.telegramId)
+    }
     document.addEventListener('visibilitychange', onVisibilityChange)
     window.addEventListener('pagehide', flush)
     window.addEventListener('online', flush)

@@ -67,6 +67,20 @@ async function runSeed() {
   }
 }
 
+export async function getContentVersions(subject) {
+  if (!await isActiveSubject(subject)) return null
+  await seedContent()
+  const { rows } = await client.execute({
+    sql: `SELECT kind, updated_at AS version, 0 AS priority FROM content WHERE subject = ?
+          UNION ALL SELECT kind, id, 1 FROM content_files WHERE subject = ? AND expires_at IS NULL
+          ORDER BY priority`,
+    args: [subject, subject],
+  })
+  const versions = Object.fromEntries(Object.keys(COLLECTION).map(kind => [kind, 'empty']))
+  for (const row of rows) versions[row.kind] = row.version
+  return versions
+}
+
 export async function getContent(subject, kind) {
   if (!Object.hasOwn(COLLECTION, kind) || !await isActiveSubject(subject)) return null
   await seedContent()
@@ -79,7 +93,7 @@ export async function getContent(subject, kind) {
     const totalBytes = Number(current.total_bytes)
     if (totalBytes <= CONTENT_PART_BYTES) {
       const bytes = await readFilePage(current.id, 0)
-      return { data: JSON.parse(new TextDecoder().decode(bytes)), updatedAt }
+      return { data: JSON.parse(new TextDecoder().decode(bytes)), version: current.id, updatedAt }
     }
     return { transfer: { version: current.id, totalBytes }, updatedAt }
   }
@@ -126,14 +140,17 @@ export async function saveContent(subject, kind, data) {
   await seedContent()
   const now = Date.now()
   const updatedAt = new Date(now).toISOString()
-  await client.batch([retireCurrent(subject, kind, now), {
+  const [, saved] = await client.batch([retireCurrent(subject, kind, now), {
     sql: `
       INSERT INTO content (subject, kind, data, updated_at) VALUES (?, ?, ?, ?)
-      ON CONFLICT (subject, kind) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at
+      ON CONFLICT (subject, kind) DO UPDATE SET data = excluded.data,
+        updated_at = CASE WHEN excluded.updated_at > content.updated_at THEN excluded.updated_at
+          ELSE strftime('%Y-%m-%dT%H:%M:%fZ', content.updated_at, '+0.001 seconds') END
+      RETURNING updated_at
     `,
     args: [subject, kind, JSON.stringify(data), updatedAt],
   }], 'write')
-  return { data, updatedAt }
+  return { data, updatedAt: saved.rows[0].updated_at }
 }
 
 export async function beginContentUpload(owner, { subject, kind, totalBytes }) {

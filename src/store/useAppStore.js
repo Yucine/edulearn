@@ -1,3 +1,4 @@
+import { progressChanges } from '../utils/progressChanges.js'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import shopData from '../data/shop.json'
@@ -21,6 +22,7 @@ import { ENERGY_MAX, ENERGY_REGEN_HOURS, DONATION_PROMPT_EVERY_N_LESSONS, getSub
 // -----------------------------------------------------------------------
 
 const DEFAULT_AVATAR = 'av-fox'
+let progressBaseline
 let progressQueue = Promise.resolve()
 
 function queueProgress(action) {
@@ -85,6 +87,7 @@ const initialUser = {
 export const useAppStore = create(
   persist(
     (set, get) => ({
+      progressOutbox: [],
       onboardingDone: false,
       tourDone: false,
       tourStep: 0,
@@ -152,12 +155,13 @@ export const useAppStore = create(
         // а не к этому браузеру/устройству. Не блокируем UI ожиданием ответа:
         // если бэкенд не настроен или недоступен, приложение просто
         // продолжает работать локально (см. src/utils/api.js)
-        api.registerOnboarding({
+        progressBaseline = get().user
+        queueProgress(() => api.registerOnboarding({
           name, subjects, goal,
           minutesPerDay: minutesPerDay || 15,
           lessonsPerWeek: Math.max(5, Math.min(20, Number(plan.lessonsPerDay) || 5)) * 7,
           lessonsPerDay: Math.max(5, Math.min(20, Number(plan.lessonsPerDay) || 5)),
-        })
+        }))
       },
 
       // Короткая версия онбординга при первом переключении на НОВЫЙ предмет —
@@ -187,36 +191,27 @@ export const useAppStore = create(
       // Вызывается после уроков, тестов, карточек и открытия достижений —
       // не блокирует UI, ошибки сети просто логируются и игнорируются
       syncToServer: () => {
-        const telegramId = get().user.telegramId
-        if (!telegramId) return
-        return queueProgress(() => {
-          const { user } = get()
-          if (user.telegramId !== telegramId) return
-          return api.syncProgress({
-            name: user.name,
-            avatarId: user.avatarId,
-            subject: user.subject,
-            selectedSubjects: user.selectedSubjects,
-            onboardedSubjects: user.onboardedSubjects,
-            goal: user.goal,
-            minutesPerDay: user.minutesPerDay,
-            lessonsPerWeek: user.lessonsPerWeek,
-            lessonsPerDay: user.lessonsPerDay,
-            points: user.points,
-            gems: user.gems,
-            lastActiveDate: user.lastActiveDate,
-            testsUnlocked: user.testsUnlocked,
-            completedLessons: user.completedLessons,
-            achievementsUnlocked: user.achievementsUnlocked,
-            unlockedAvatars: user.unlockedAvatars,
-            ownedBoosters: user.ownedBoosters,
-            lessonAccuracy: user.lessonAccuracy,
-            bestFlashcardFlipByTopic: user.bestFlashcardFlipByTopic,
-            bestFlashcardMatchByTopic: user.bestFlashcardMatchByTopic,
-            bestTestScoreByTest: user.bestTestScoreByTest,
-          })
-        })
+        const { user } = get()
+        if (!user.telegramId || !progressBaseline || user.telegramId !== progressBaseline.telegramId) return
+        const change = progressChanges(progressBaseline, user)
+        progressBaseline = user
+        if (Object.keys(change).length) {
+          const event = { owner: String(user.telegramId), id: crypto.randomUUID(), change }
+          set(state => ({ progressOutbox: [...state.progressOutbox, event] }))
+        }
+        return get().flushProgress(user.telegramId)
       },
+
+      flushProgress: (id) => queueProgress(async () => {
+        const owner = String(id)
+        for (;;) {
+          const event = get().progressOutbox.find(entry => entry.owner === owner)
+          if (!event) return true
+          const response = await api.sendProgress(event)
+          if (!response?.ok) return false
+          set(state => ({ progressOutbox: state.progressOutbox.filter(entry => entry.id !== event.id) }))
+        }
+      }),
 
       // ---------------- ЗАГРУЗКА ПРОФИЛЯ С СЕРВЕРА (кросс-девайс) ----------------
       // Вызывается один раз при старте приложения (см. App.jsx), если
@@ -269,6 +264,7 @@ export const useAppStore = create(
             bestTestScoreByTest: profile.bestTestScoreByTest ?? state.user.bestTestScoreByTest,
           },
         }))
+        progressBaseline = { ...get().user, testsUnlocked: Boolean(profile.testsUnlocked) }
         if (sameUser && user.testsUnlocked && !profile.testsUnlocked) get().syncToServer()
       },
 
@@ -326,7 +322,10 @@ export const useAppStore = create(
       }),
 
       setSubject: (subjectId) => {
-        if (get().subjects.some(({ id }) => id === subjectId)) set((state) => ({ user: { ...state.user, subject: subjectId } }))
+        if (get().subjects.some(({ id }) => id === subjectId)) {
+          set((state) => ({ user: { ...state.user, subject: subjectId } }))
+          get().syncToServer()
+        }
       },
 
       // ---------------- УРОКИ ----------------
@@ -509,6 +508,7 @@ export const useAppStore = create(
             const result = await api.purchaseFreeze(purchaseId) ?? await api.purchaseFreeze(purchaseId)
             if (!result?.profile) return { ok: false, reason: 'unavailable' }
             const { profile } = result
+            if (progressBaseline) progressBaseline = { ...progressBaseline, gems: progressBaseline.gems - item.price }
             set(({ user }) => ({
               user: {
                 ...user,
@@ -536,6 +536,7 @@ export const useAppStore = create(
           owned[itemId] = (owned[itemId] || 0) + 1
           return { user: { ...state.user, gems: state.user.gems - item.price, ownedBoosters: owned } }
         })
+        get().syncToServer()
         return { ok: true }
       },
 
@@ -559,6 +560,7 @@ export const useAppStore = create(
               tourVisited: avatarId === 'av-cat' ? { ...state.user.tourVisited, catAvatarPicked: true } : state.user.tourVisited,
             },
           }))
+          get().syncToServer()
           return { ok: true }
         }
         if (gems < avatar.price) return { ok: false, reason: 'not_enough_gems' }
@@ -571,20 +573,23 @@ export const useAppStore = create(
             tourVisited: avatarId === 'av-cat' ? { ...state.user.tourVisited, catAvatarPicked: true } : state.user.tourVisited,
           },
         }))
+        get().syncToServer()
         return { ok: true }
       },
 
       // Одноразовый флаг tourVisited.catAvatarPicked (а не сравнение с
       // текущим avatarId) — так гид не будет снова требовать вернуть именно
       // котика, если ученик позже выберет другую аватарку (это был баг)
-      selectAvatar: (avatarId) =>
+      selectAvatar: (avatarId) => {
         set((state) => ({
           user: {
             ...state.user,
             avatarId,
             tourVisited: avatarId === 'av-cat' ? { ...state.user.tourVisited, catAvatarPicked: true } : state.user.tourVisited,
           },
-        })),
+        }))
+        get().syncToServer()
+      },
 
       // ---------------- ПОДПИСКА ----------------
       setSubscription: (tier, subjectId = get().user.subject) => {
@@ -776,3 +781,5 @@ export const useAppStore = create(
     }
   )
 )
+
+progressBaseline = useAppStore.getState().user
