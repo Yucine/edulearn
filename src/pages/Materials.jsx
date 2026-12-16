@@ -33,7 +33,7 @@ export default function Materials() {
   }, [materialsResetSignal])
 
   return (
-    <div className={isDeep ? "library-detail" : "library-page"}>
+    <div className={`section-page ${isDeep ? 'library-detail' : 'library-page'}`}>
       {!isDeep && (
         <div className="px-4 md:pr-0">
           <h1>Знания</h1><p className="subtitle">Библиотека тем и материалов</p>

@@ -68,7 +68,7 @@ export default function Tests() {
   }
 
   return (
-    <div className="pt-4 pb-4">
+    <div className="section-page pt-4 pb-4">
       <div className="px-4">
         <h1 className="font-display text-[22px] font-bold mb-1">Тесты</h1>
         <p className="text-[13px] mb-4" style={{ color: 'var(--ink-soft)' }}>

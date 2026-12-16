@@ -5,7 +5,7 @@ import MaterialLoadState from '../components/MaterialLoadState'
 import { useMaterialContent } from '../utils/useMaterialContent'
 import RichText from '../components/RichText'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { useAppStore } from '../store/useAppStore'
 import { getFlashcards } from '../data/flashcards'
 import { syncTelegramBackButton } from '../utils/telegram'
@@ -301,6 +301,8 @@ function FlipMode({ topic, subjectId, onExit }) {
 // Строго: слева карточки-формулы, справа — карточки-определения, никакого
 // перемешивания в одну колонку. Размер партии = min(4, карточек в теме)
 function MatchMode({ topic, subjectId, onExit }) {
+  const reducedMotion = useReducedMotion()
+  const [batchNumber, setBatchNumber] = useState(0)
   const submitResult = useAppStore((s) => s.submitFlashcardMatchResult)
   const markTourVisited = useAppStore((s) => s.markTourVisited)
   const batchSize = Math.min(4, topic.cards.length)
@@ -327,7 +329,8 @@ function MatchMode({ topic, subjectId, onExit }) {
     const picked = []
     for (let i = 0; i < batchSize; i++) {
       if (poolIdx.current >= pool.current.length) {
-        pool.current = shuffle(topic.cards)
+        const nextPool = shuffle(topic.cards)
+        pool.current = [...nextPool.filter(card => !picked.includes(card)), ...nextPool.filter(card => picked.includes(card))]
         poolIdx.current = 0
       }
       picked.push(pool.current[poolIdx.current])
@@ -335,6 +338,7 @@ function MatchMode({ topic, subjectId, onExit }) {
     }
     setLeftCards(shuffle(picked))
     setRightCards(shuffle(picked))
+    setBatchNumber(n => n + 1)
     setMatchedIds([])
     setMatchedLeftIds([])
     setMatchedRightIds([])
@@ -439,10 +443,17 @@ function MatchMode({ topic, subjectId, onExit }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <AnimatePresence mode="wait">
+      {leftCards.length > 0 && <motion.div
+        key={batchNumber}
+        initial={{ opacity: 0, y: reducedMotion ? 0 : 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: reducedMotion ? 0 : -4 }}
+        transition={{ duration: reducedMotion ? 0 : 0.16, ease: 'easeOut' }}
+        className="grid grid-cols-2 md:grid-cols-4 gap-3"
+      >
         {/* Левая колонка — строго формулы */}
         <div className="flex flex-col gap-2.5">
-          <AnimatePresence>
             {leftCards.map((card) => {
               const isDone = matchedLeftIds.includes(card.id)
               const isSelected = selectedLeft?.id === card.id
@@ -450,10 +461,8 @@ function MatchMode({ topic, subjectId, onExit }) {
               return (
                 <motion.div
                   key={card.id}
-                  layout
-                  initial={{ opacity: 0, scale: 0.85 }}
-                  animate={{ opacity: isDone ? 0.35 : 1, scale: 1, x: isWrong ? [0, -6, 6, -4, 4, 0] : 0 }}
-                  exit={{ opacity: 0, scale: 0.7 }}
+                  initial={false}
+                  animate={{ opacity: isDone ? 0.35 : 1, x: isWrong && !reducedMotion ? [0, -6, 6, -4, 4, 0] : 0 }}
                   className="relative"
                 >
                   <button
@@ -470,12 +479,10 @@ function MatchMode({ topic, subjectId, onExit }) {
                 </motion.div>
               )
             })}
-          </AnimatePresence>
         </div>
 
         {/* Правая колонка — строго определения */}
         <div className="flex flex-col gap-2.5">
-          <AnimatePresence>
             {rightCards.map((card) => {
               const isDone = matchedRightIds.includes(card.id) // блокируем только выбранную карточку; дубликаты ответа остаются доступны
               const isSelected = selectedRight?.id === card.id
@@ -483,10 +490,8 @@ function MatchMode({ topic, subjectId, onExit }) {
               return (
                 <motion.button
                   key={card.id}
-                  layout
-                  initial={{ opacity: 0, scale: 0.85 }}
-                  animate={{ opacity: isDone ? 0.35 : 1, scale: 1, x: isWrong ? [0, -6, 6, -4, 4, 0] : 0 }}
-                  exit={{ opacity: 0, scale: 0.7 }}
+                  initial={false}
+                  animate={{ opacity: isDone ? 0.35 : 1, x: isWrong && !reducedMotion ? [0, -6, 6, -4, 4, 0] : 0 }}
                   onClick={() => pickRight(card)}
                   disabled={isDone}
                   className="rounded-2xl p-3.5 min-h-[76px] flex items-center justify-center text-center border-2"
@@ -499,9 +504,9 @@ function MatchMode({ topic, subjectId, onExit }) {
                 </motion.button>
               )
             })}
-          </AnimatePresence>
         </div>
-      </div>
+      </motion.div>}
+      </AnimatePresence>
 
       <div className="flex justify-center gap-4 mt-5 text-[12.5px] font-semibold" style={{ color: 'var(--ink-soft)' }}>
         <span>Пар найдено: {correctCount}</span>

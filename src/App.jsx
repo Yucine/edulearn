@@ -1,9 +1,10 @@
-import { Suspense, lazy, useEffect, useState } from 'react'
+import { Suspense, lazy, useDeferredValue, useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { useAppStore } from './store/useAppStore'
 import AppShell from './components/AppShell'
 import Mascot from './components/Mascot'
 import BottomNav from './components/BottomNav'
+import { NAV_TABS } from './data/navTabs'
 // Dashboard и Onboarding — то, что видит студент в первые секунды после
 // открытия приложения, поэтому они остаются в основном бандле. Остальные
 // страницы подгружаются отдельными чанками по требованию (React.lazy) —
@@ -45,6 +46,10 @@ function AppRoutes() {
   const triggerMaterialsReset = useAppStore((s) => s.triggerMaterialsReset)
   const activeGameSession = useAppStore((s) => s.activeGameSession)
   const location = useLocation()
+  const deferredLocation = useDeferredValue(location)
+  const switchingTabs = NAV_TABS.some(tab => tab.to === location.pathname)
+    && NAV_TABS.some(tab => tab.to === deferredLocation.pathname)
+  const pageLocation = switchingTabs ? deferredLocation : location
   const navigate = useNavigate()
 
   // Во время активного урока, карточек или теста навигацию (нижнюю панель
@@ -99,7 +104,7 @@ function AppRoutes() {
   return (
     <AppShell withBottomNav={!hideNav}>
       <Suspense fallback={<BootSplash />}>
-      <Routes>
+      <Routes location={pageLocation}>
         <Route path="/onboarding" element={<Onboarding />} />
         <Route
           path="/dashboard"

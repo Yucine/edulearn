@@ -52,7 +52,7 @@ export default function Profile() {
   }, [user.telegramId, user.points])
 
   return (
-    <div className="pb-4">
+    <div className="section-page pb-4">
       <div className="px-4 pt-4 pb-3">
         <div className="rounded-3xl p-5 flex items-center gap-4" style={{ background: 'var(--primary)' }}>
           <AvatarBadge avatarId={user.avatarId} streak={user.streak} size={64} />

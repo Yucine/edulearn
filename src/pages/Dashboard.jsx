@@ -96,9 +96,9 @@ export default function Dashboard() {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
     const transition = pathRef.current?.animate?.([
-      { opacity: 0.35, transform: 'translateY(6px)' },
+      { opacity: 0.65, transform: 'translateY(4px)' },
       { opacity: 1, transform: 'translateY(0)' },
-    ], { duration: 220, easing: 'ease-out' })
+    ], { duration: 320, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })
     return () => transition?.cancel()
   }, [user.subject])
 
@@ -106,7 +106,7 @@ export default function Dashboard() {
   const hasMoreSubjects = subjects.some((s) => !user.onboardedSubjects.includes(s.id))
 
   return (
-    <div className="learning-home">
+    <div className="section-page learning-home">
       {/* Шапка зафиксирована — видна при любой прокрутке дороги уроков */}
       <div ref={headerRef} className="dashboard-sticky-header sticky top-0 z-30" style={{ background: 'var(--bg)' }}>
         <TopStatsBar user={user} />

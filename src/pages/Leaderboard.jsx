@@ -102,7 +102,7 @@ export default function Leaderboard() {
   }
 
   return (
-    <div className="px-4 pt-4 pb-6">
+    <div className="section-page px-4 pt-4 pb-6">
       <h1 className="font-display text-[22px] font-bold">Таблица лидеров</h1>
       <p className="subtitle mb-4">Участники лиг и награды недели</p>
       {showQuantumIntro && <div className="mb-4 rounded-3xl p-3.5 flex items-start gap-2.5" style={{ background: 'var(--surface)', border: '2px solid var(--secondary)', boxShadow: 'var(--shadow-pop)' }}>
